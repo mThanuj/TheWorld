@@ -13,6 +13,15 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>6.2.0-M1</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
     <build>
         <plugins>
             <!-- Compile/test with a JDK 25 discovered on the machine, even when Maven itself runs on an older JAVA_HOME. -->
@@ -30,6 +39,12 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <!-- Runs JUnit Platform tests on the JDK 25 toolchain selected above. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.7.0</version>
             </plugin>
         </plugins>
     </build>
