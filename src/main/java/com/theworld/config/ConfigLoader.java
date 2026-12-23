@@ -33,7 +33,13 @@ public class ConfigLoader {
                 throw new IllegalArgumentException("Configuration resource not found: " + resourcePath);
             }
 
-            return this.objectMapper.readValue(is, SimulationConfig.class);
+            SimulationConfig config = this.objectMapper.readValue(is, SimulationConfig.class);
+            if (config == null) {
+                // A top-level JSON null deserializes to null without invoking the record constructor.
+                throw new IllegalArgumentException("Configuration resource contains no configuration object: " + resourcePath);
+            }
+
+            return config;
         }
     }
 

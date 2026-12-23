@@ -49,6 +49,14 @@ public class ConfigLoaderTest {
     }
 
     @Test
+    void rejectsTopLevelNull() {
+        // Jackson maps a top-level JSON null to a null reference without invoking the record constructor.
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> configLoader.loadSimulationConfig("config/null.json"));
+        assertEquals("Configuration resource contains no configuration object: config/null.json", e.getMessage());
+    }
+
+    @Test
     void rejectsMalformedJson() {
         assertThrows(JacksonException.class,
                 () -> configLoader.loadSimulationConfig("config/malformed.json"));
