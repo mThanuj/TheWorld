@@ -1,0 +1,21 @@
+.mvn/wrapper/maven-wrapper.properties
+  h_2d5efb96d9194b 1-3
+mvnw
+  h_2d5efb96d9194b 1-295
+mvnw.cmd
+  h_2d5efb96d9194b 1-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "373baa1a7ba327934b5a3e9a969d24fd5c5d5905",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  }
+}
