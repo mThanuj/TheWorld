@@ -36,7 +36,7 @@ class MainLoggingTest {
         Main.main();
 
         assertEquals(
-                List.of("Simulation config loaded.", "Application started successfully"),
+                List.of("Simulation configuration loaded: minutesPerTick=10, ticksPerSecond=1"),
                 captured.list.stream().map(ILoggingEvent::getFormattedMessage).toList()
         );
         captured.list.forEach(event -> assertEquals(Level.INFO, event.getLevel()));
