@@ -52,4 +52,11 @@ saves/
 
 .mcp.json
 
-.claude/
+# Claude local configuration
+.claude/*
+
+# Track project documentation skill
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/world-docs/
+!.claude/skills/world-docs/**
