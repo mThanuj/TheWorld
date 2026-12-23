@@ -12,6 +12,7 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException;
 import tools.jackson.databind.exc.ValueInstantiationException;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -67,27 +68,31 @@ public class ConfigLoaderTest {
     static Stream<Arguments> invalidBindings() {
         return Stream.of(
                 Arguments.of("config/missing-ticks-per-second.json", MismatchedInputException.class,
-                        "FAIL_ON_MISSING_CREATOR_PROPERTIES"),
+                        List.of("ticksPerSecond"), null),
                 Arguments.of("config/unknown-property.json", UnrecognizedPropertyException.class,
-                        "Unrecognized property \"tickRate\""),
+                        List.of("tickRate"), null),
                 Arguments.of("config/null-minutes-per-tick.json", MismatchedInputException.class,
-                        "FAIL_ON_NULL_FOR_PRIMITIVES"),
+                        List.of("minutesPerTick"), null),
                 Arguments.of("config/string-minutes-per-tick.json", InvalidFormatException.class,
-                        "from String \"ten\""),
+                        List.of("minutesPerTick"), "ten"),
                 Arguments.of("config/fractional-minutes-per-tick.json", InvalidFormatException.class,
-                        "Cannot coerce Floating-point value (10.5)"),
+                        List.of("minutesPerTick"), 10.5),
                 Arguments.of("config/trailing-content.json", MismatchedInputException.class,
-                        "FAIL_ON_TRAILING_TOKENS")
+                        List.of(), null)
         );
     }
 
     @ParameterizedTest
     @MethodSource("invalidBindings")
     void rejectsInvalidBindings(String resourcePath, Class<? extends JacksonException> expectedType,
-                                String expectedMessageFragment) {
+                                List<String> expectedPath, Object expectedRejectedValue) {
         JacksonException e = assertThrowsExactly(expectedType,
                 () -> configLoader.loadSimulationConfig(resourcePath));
-        assertTrue(e.getMessage().contains(expectedMessageFragment),
-                () -> "Expected message containing [" + expectedMessageFragment + "] but was: " + e.getMessage());
+        List<String> actualPath = e.getPath().stream().map(JacksonException.Reference::getPropertyName).toList();
+        Object actualRejectedValue = e instanceof InvalidFormatException invalidFormat ? invalidFormat.getValue() : null;
+        assertAll(
+                () -> assertEquals(expectedPath, actualPath),
+                () -> assertEquals(expectedRejectedValue, actualRejectedValue)
+        );
     }
 }
