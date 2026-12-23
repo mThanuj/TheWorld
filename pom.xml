@@ -40,6 +40,12 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- Compiles for Java 25 (maven.compiler.release) on the JDK 25 toolchain selected above. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.16.0</version>
+            </plugin>
             <!-- Runs JUnit Platform tests on the JDK 25 toolchain selected above. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
