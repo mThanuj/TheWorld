@@ -1,0 +1,32 @@
+pom.xml
+  h_2d5efb96d9194b 16-24
+  s_0ec30992d5c4b8::t_4cfeb23349bc12 43-48
+src/test/java/com/theworld/MainTest.java
+  h_2d5efb96d9194b 1-12
+.mvn/wrapper/maven-wrapper.properties
+  h_2d5efb96d9194b 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "44d3590f7498c1b0cd4caefcdb7ae6d4c5bd78d4",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_0ec30992d5c4b8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6cc5f8f-a7e3-4387-8af8-5dc1c0c8bf7d",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
