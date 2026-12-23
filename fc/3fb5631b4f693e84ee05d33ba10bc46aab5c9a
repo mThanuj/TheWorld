@@ -1,0 +1,39 @@
+src/test/java/com/theworld/MainLoggingTest.java
+  h_2d5efb96d9194b 12-14
+  s_6c3704ba0f5a4d::t_aec0368792bae7 15-16,35,38-42
+src/main/java/com/theworld/Main.java
+  h_2d5efb96d9194b 3-4,7,9,14-26
+  h_2d5efb96d9194b 8
+src/main/java/com/theworld/config/SimulationConfig.java
+  h_2d5efb96d9194b 11,15
+src/main/java/com/theworld/config/ConfigLoader.java
+  h_2d5efb96d9194b 16,20-21,26,30
+src/test/java/com/theworld/config/ConfigLoaderTest.java
+  s_6c3704ba0f5a4d::t_3b334d9e86f6ae 7,12,31-32,35-42
+src/test/java/com/theworld/config/SimulationConfigTest.java
+  s_6c3704ba0f5a4d::t_9dbeb3da38c18a 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "fc3fb5631b4f693e84ee05d33ba10bc46aab5c9a",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_6c3704ba0f5a4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a00df0ce-8d8d-4ed3-a064-48ceef05d34c",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
