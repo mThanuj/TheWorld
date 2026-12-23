@@ -1,31 +1,23 @@
 package com.theworld.simulation.time;
 
-import com.theworld.config.ConfigLoader;
 import com.theworld.config.SimulationConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.io.IOException;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class SimulationClockTest {
 
-    ConfigLoader configLoader;
-    SimulationConfig simulationConfig;
+    int minutesPerTick = 10;
+    int ticksPerSecond = 1;
     SimulationClock simulationClock;
-
-    public SimulationClockTest() throws IOException {
-        this.configLoader = new ConfigLoader();
-        this.simulationConfig = this.configLoader.loadSimulationConfig();
-    }
 
     @BeforeEach
     void setupEach() {
-        this.simulationClock = new SimulationClock(this.simulationConfig);
+        this.simulationClock = new SimulationClock(new SimulationConfig(this.minutesPerTick, this.ticksPerSecond));
     }
 
     @Test
@@ -40,7 +32,7 @@ public class SimulationClockTest {
 
     @Test
     void retainsConfiguredMinutesPerTick() {
-        assertEquals(this.simulationConfig.minutesPerTick(), this.simulationClock.minutesPerTick());
+        assertEquals(this.minutesPerTick, this.simulationClock.minutesPerTick());
     }
 
     @Test

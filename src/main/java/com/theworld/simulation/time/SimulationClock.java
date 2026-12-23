@@ -15,8 +15,10 @@ public class SimulationClock {
     }
 
     public void advance() {
-        this.completedTicks = Math.incrementExact(this.completedTicks);
-        Math.multiplyExact(this.completedTicks, this.minutesPerTick);
+        long nextTick = Math.incrementExact(this.completedTicks);
+        Math.multiplyExact(nextTick, this.minutesPerTick);
+
+        this.completedTicks = nextTick;
     }
 
     public long elapsedMinutes() {
