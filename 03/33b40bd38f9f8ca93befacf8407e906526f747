@@ -1,0 +1,40 @@
+pom.xml
+  h_96a3cdec81ad0c 1-16,38
+  s_9e471ef3c0d9b2::t_c83d9de7165881 17-37
+src/main/java/com/theworld/Main.java
+  h_96a3cdec81ad0c 1-7
+.gitignore
+  h_2d5efb96d9194b 1-39
+.idea/.gitignore
+  h_2d5efb96d9194b 1-10
+.idea/encodings.xml
+  h_2d5efb96d9194b 1-7
+.idea/misc.xml
+  h_2d5efb96d9194b 1-14
+.idea/vcs.xml
+  h_2d5efb96d9194b 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "0333b40bd38f9f8ca93befacf8407e906526f747",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_9e471ef3c0d9b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c0bdcf77-c3be-48c5-a2c6-f853855b3dec",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
