@@ -37,7 +37,7 @@ For implementation task breakdowns, load [milestone-template.md](references/mile
 
 ## Rules
 
-1. **Every question offers options.** Present 2–4 real options in the comparison format from the [interview workflow](references/interview-workflow.md#stage-2-clarify), with a recommendation and its rationale. End with "Reply with a letter, a combination, or your own approach." By default, ask one question per message.
+1. **Choices between approaches get options.** If the question chooses between real approaches, present 2–4 options in the comparison format from the [interview workflow](references/interview-workflow.md#stage-2-clarify), with a recommendation and its rationale. End with "Reply with a letter, a combination, or your own approach." If it asks for information only the owner has and no genuine alternatives exist, ask it directly and suggest a default if one exists. Never invent alternatives to fill the format. By default, ask one question per message.
 2. **Approval is explicit, and every approval moves the discussion on.** An option selection, or "yes" in answer to a specific stated proposal, counts as approval. Silence, interest, a change of topic, or a recommendation left unanswered does not. After you persist an approval, ask the next unresolved question in the same message. Don't merely say you will ask it later.
 3. **Where content goes depends on approval.**
    - Approved content goes to its canonical locations immediately.
@@ -56,7 +56,8 @@ For implementation task breakdowns, load [milestone-template.md](references/mile
 | Thought | Reality |
 |---|---|
 | "They said 'add it', so I'll write it into the requirement or the decision entry" | A request that conflicts with CONFIRMED items is not approval to supersede. At most, record an OQ, then ask. |
-| "A yes/no question is quicker" | It hides the alternatives. Give options and a recommendation. |
+| "A yes/no question is quicker for this design choice" | If real alternatives exist, a yes/no hides them. Give options and a recommendation. |
+| "I'll add a couple of options so the question fits the format" | Padded options are invented alternatives. Ask directly when there is only one sensible way to ask. |
 | "My recommendation is clearly right, so I'll record it" | It stays PROPOSED until the owner selects it. |
 | "While I'm in this file I'll fix that sentence" | That edit is out of scope. Mention it in the report instead. |
 | "It's a docs-only change, so it doesn't need checking" | Run `check_docs.py` and read your diff. |

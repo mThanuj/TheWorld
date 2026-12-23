@@ -28,7 +28,14 @@ State your understanding back in 1–3 sentences only when the intent is ambiguo
 
 Ask one question per message. Group questions, at most three, only when they are independent and their answers don't change each other's options. Never ask something the docs or the project conventions already answer.
 
-Write each question in this shape:
+Choose the question's form by what it asks:
+
+| The question | Form |
+|---|---|
+| Chooses between real approaches (architecture, mechanics, scope, trade-offs) | The options format below |
+| Asks for information only the owner has, with no genuine alternatives (an intent, a name, a value the owner already has in mind, the meaning of a term) | A direct question in one or two sentences, with a suggested default if one exists |
+
+Write a choice between approaches in this shape:
 
 ```markdown
 ### Decision — <topic> (<OQ or requirement IDs it resolves>)
