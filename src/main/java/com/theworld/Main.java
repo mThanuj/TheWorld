@@ -17,8 +17,8 @@ public class Main {
 
         try {
             simulationConfig = configLoader.loadSimulationConfig();
-        } catch (JacksonException illegalArgumentException) {
-            LOG.error("Simulation config error: {}", illegalArgumentException.getMessage());
+        } catch (JacksonException | IllegalArgumentException e) {
+            LOG.error("Simulation config error: {}", e.getMessage());
             System.exit(1);
         }
 
