@@ -1,0 +1,157 @@
+# Contributing to The World
+
+This guide covers how to build, test, write, commit and document changes in The World. It defines the development standards and the documentation status labels used across the repository.
+
+The canonical documents are:
+
+- [docs/architecture.md](docs/architecture.md): architecture and architectural constraints.
+- [docs/phase-1/scope.md](docs/phase-1/scope.md): Phase 1 requirements, testing strategy, invariants, acceptance criteria and open questions.
+- [docs/decisions/README.md](docs/decisions/README.md): the decision register.
+- [docs/roadmap.md](docs/roadmap.md): milestones, tasks and status.
+
+## Development workflow
+
+The project follows incremental development (D-031), described in [Incremental development methodology](#incremental-development-methodology).
+
+1. Take the next task from [docs/roadmap.md](docs/roadmap.md). Check the requirements and decisions it references.
+2. Make small increments. Each one must pass `./mvnw -B verify`.
+3. Ship tests with every behaviour change.
+4. Update the affected documentation in the same change.
+
+CI runs on pushes to `main`, on pull requests and on manual dispatch. A change is complete when the CI run for its commit succeeds.
+
+On Windows, use `mvnw.cmd` in place of `./mvnw`.
+
+## Build verification
+
+Run the same command that CI runs:
+
+```sh
+./mvnw -B verify
+```
+
+The build requires a JDK 25 on the machine, discovered through a Maven toolchain. The following fail the build:
+
+| Check | What fails the build |
+|---|---|
+| Enforcer `requireMavenVersion` | Maven older than 3.9. The Maven Wrapper provides Maven 3.9.11. |
+| Enforcer `banDuplicatePomDependencyVersions` | A dependency declared more than once with versions in the POM. |
+| Enforcer `dependencyConvergence` | Transitive dependencies that resolve to different versions of the same artifact. |
+| Enforcer `banDynamicVersions` | Version ranges, `LATEST`, `RELEASE` or `SNAPSHOT` dependencies. |
+| Enforcer `requirePluginVersions` | A plugin without an explicit version. |
+| JDK toolchain | No JDK 25 toolchain found (`maven-toolchains-plugin`, version `[25,26)`). |
+| Compiler warnings | Any compiler warning. The compiler runs with `-Xlint:all` and `failOnWarning=true`. |
+| Unit tests | A failing test run by Maven Surefire. |
+| Integration tests | A failing test run by Maven Failsafe: classes named `*IT`, `IT*` or `*ITCase`. |
+| Packaging | A failure to build the shaded jar `target/theworld-1.0-SNAPSHOT.jar`. |
+
+Do not weaken these checks or skip tests to get a build through.
+
+## Testing expectations
+
+The [testing strategy](docs/phase-1/scope.md#testing-strategy) is canonical. It holds the test categories, the state invariants and the acceptance criteria. The expectations below apply to every change.
+
+- Every behaviour change has tests that would fail without it.
+- A bug fix starts with a test that reproduces the bug.
+- Name unit tests `*Test` (Surefire) and integration tests `*IT` (Failsafe).
+- Keep fixtures under `src/test/resources`, one per scenario, named after the case. Example: `config/null-minutes-per-tick.json`.
+- Use parameterized tests for families of similar cases.
+- Assert the exact exception type and message, or the exact state. Do not assert only that something failed.
+- Keep simulation tests deterministic: fixed seeds, manual tick advancement, no sleeps and no dependence on the wall clock.
+- Tests log to the console only (`src/test/resources/logback-test.xml`).
+
+## Java coding standards
+
+- Use the Java 25 language level. Code must compile cleanly under `-Xlint:all`.
+- **No comments in Java main or test source code.** Express intent through names, types, small methods and tests. Record reasoning in commit messages and documentation. This is a project owner rule. XML build files may keep comments.
+- Use records for immutable values and validate their invariants in compact constructors. `SimulationConfig` is the example.
+- Prefer composition over inheritance (D-018).
+- Use no global singletons and no static mutable state. Pass dependencies explicitly.
+- Fail fast with clear messages.
+- Log through SLF4J, with parameterized `{}` messages:
+  `private static final Logger LOG = LoggerFactory.getLogger(Owner.class);`
+  Do not use `System.out` or `System.err` outside CLI presentation code.
+- Simulation logic must not read the wall clock or use unseeded randomness (NFR-DET-002).
+- Keep configuration, simulation, persistence and presentation concerns separate (NFR-ARCH-007).
+- Use the base package `com.theworld`, with subpackages by concern. Today there is `com.theworld.config`.
+
+## Commit conventions
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/), as used in the project history.
+
+| Type | Use for |
+|---|---|
+| `feat` | A new capability or behaviour. |
+| `fix` | A bug fix. |
+| `test` | Adding or changing tests only. |
+| `build` | Build configuration, dependencies and Maven Wrapper changes. |
+| `ci` | CI workflow changes. |
+| `chore` | Maintenance that fits no other type. |
+| `docs` | Documentation changes. |
+
+- Write the subject in the imperative mood, in lower case after the type, with no trailing period and at most about 72 characters. Example: `fix: reject a top-level JSON null simulation config`.
+- Use the body to explain why, when the reason is not obvious.
+- Make one logical change per commit. Every commit builds and passes its tests.
+
+## Documentation maintenance
+
+### Canonical locations
+
+State each fact once, in its canonical file, and link to it from elsewhere.
+
+| Content | Canonical file |
+|---|---|
+| Phase 1 requirements (FR-*, NFR-*), testing strategy, invariants (INV-*), acceptance criteria (AC-*), exclusions, open questions (OQ-001..OQ-029), provisional parameters | [docs/phase-1/scope.md](docs/phase-1/scope.md) |
+| Decisions D-001..D-031 | [docs/decisions/README.md](docs/decisions/README.md) |
+| Milestones, tasks, status | [docs/roadmap.md](docs/roadmap.md) |
+| Architecture, architectural constraints | [docs/architecture.md](docs/architecture.md) |
+| Vision | [docs/vision.md](docs/vision.md) |
+| Development standards, status labels | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Build, run, technology versions | [README.md](README.md) |
+
+### Documentation status labels
+
+| Label | Meaning |
+|---|---|
+| CONFIRMED | Explicitly approved requirement or decision. |
+| IMPLEMENTED | Present in repository source code or build configuration. |
+| VERIFIED | Supported by passing automated tests or a successful CI run. |
+| PROPOSED | Recommendation awaiting approval; not binding. |
+| DEFERRED | Intentionally excluded from the current phase. |
+| OPEN | Unresolved question, tracked in docs/phase-1/scope.md#open-questions. |
+| TBD | A value that has not been specified yet. |
+
+Write labels in uppercase. Use bold (`**PROPOSED**`) when a label introduces a paragraph or section.
+
+### Keeping documents current
+
+- Record status changes in [docs/roadmap.md](docs/roadmap.md) and in the status line of [README.md](README.md).
+- Record requirement changes in [docs/phase-1/scope.md](docs/phase-1/scope.md). Requirement IDs are stable and are never reused.
+- Record decisions in the [decision register](docs/decisions/README.md), following its "Recording new decisions" section.
+- Mark something VERIFIED only with test or CI evidence.
+- Never describe planned features as operational.
+- Record version changes in the technology stack in [README.md](README.md).
+
+## Architectural constraints
+
+The canonical list is in [docs/architecture.md](docs/architecture.md#architectural-constraints). Every change must respect it. Do not copy the list into other documents.
+
+## Dependency management
+
+- Give every dependency and plugin an explicit version. Pin lifecycle plugins in `pluginManagement`.
+- Do not use version ranges, `LATEST`, `RELEASE` or `SNAPSHOT` dependencies.
+- Keep transitive versions convergent. When they diverge, pin the agreed version. For example, `slf4j-api` 2.0.19 matches the version `logback-classic` 1.6.10 is built against.
+- Add a dependency only for a concrete need. Phase 1 excludes frameworks beyond the current stack, databases and game engines (see the [architectural constraints](docs/architecture.md#architectural-constraints)). Record significant additions as decisions.
+- Use the narrowest scope, such as `runtime` or `test`.
+- For each new dependency group ID, add a `META-INF/MANIFEST.MF` exclusion filter in the `maven-shade-plugin` configuration, and check how the group's LICENSE and NOTICE files are handled.
+- After a dependency change, run `./mvnw -B verify` and update the technology stack in [README.md](README.md).
+
+## Incremental development methodology
+
+The project uses incremental simulation development (D-031).
+
+- Build one capability at a time, in [roadmap](docs/roadmap.md) order.
+- Make each increment runnable or testable on its own, and keep earlier behaviour working.
+- Start from the simplest model that meets the requirement. Calibrate parameters later (see the [provisional parameters](docs/phase-1/scope.md#provisional-parameters)).
+- Add no speculative abstractions. Add extension points when a confirmed requirement needs them.
+- Keep deferred work deferred until [docs/phase-1/scope.md](docs/phase-1/scope.md) changes.

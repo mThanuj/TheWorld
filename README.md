@@ -1,0 +1,146 @@
+# The World
+
+[![CI](https://github.com/mThanuj/TheWorld/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mThanuj/TheWorld/actions/workflows/ci.yml)
+
+The World is a long-term civilization simulation and geopolitical strategy game. Humans, communities, economies, settlements and, eventually, nations develop through autonomous simulation. The player shapes civilization through strategic influence instead of controlling individual humans.
+
+> **Current status:** Phase 1, Milestone 1.2 (Project initialization), Task 1.2.7 (Project documentation).
+> The simulation engine is not implemented yet. Running the application today loads and validates the simulation configuration, logs it, and exits.
+> Progress is tracked in the [roadmap](docs/roadmap.md).
+
+Status labels used in this repository (CONFIRMED, IMPLEMENTED, VERIFIED, PROPOSED, DEFERRED, OPEN, TBD) are defined in [CONTRIBUTING.md](CONTRIBUTING.md#documentation-status-labels).
+
+## Vision summary
+
+- Every human is an individual autonomous agent with their own needs, attributes and decisions.
+- The player steers civilization indirectly, through priorities and incentives, without micromanaging individuals.
+- Settlements, occupations and economies emerge from interactions between agents, resources, the environment and social structures.
+- The long-term ambition is a world that progresses from primitive human civilization towards complex societies, national economies and geopolitical competition.
+- The simulation engine stays independent of its presentation layer.
+
+Read the full [vision](docs/vision.md).
+
+## Current capabilities
+
+### Implemented
+
+| Capability | Details | Evidence |
+|---|---|---|
+| Build tooling | Maven through the Maven Wrapper. The JDK 25 toolchain is selected automatically. Every plugin version is pinned. Enforcer rules check the Maven version, plugin versions and dependency versions. Compiler warnings (`-Xlint:all`) fail the build. | VERIFIED by CI |
+| Runnable jar | `./mvnw verify` produces a self-contained `target/theworld-1.0-SNAPSHOT.jar` whose entry point is `com.theworld.Main`. | IMPLEMENTED; packaging VERIFIED by CI |
+| Simulation configuration | `config/simulation.json` is bound to a validated `SimulationConfig` (`minutesPerTick`, `ticksPerSecond`). Missing, unknown, null, non-numeric, fractional and non-positive values are rejected, as are trailing content and a top-level `null`. On invalid configuration the application logs the error and exits with status 1. | VERIFIED by `ConfigLoaderTest` and `SimulationConfigTest` |
+| Logging | SLF4J with Logback, writing to the console and to a rolling file at `logs/theworld.log`. The format is plain text. | VERIFIED by `MainLoggingTest` (startup log line) |
+| Automated tests | JUnit Jupiter tests on Maven Surefire. Maven Failsafe is configured for `*IT` integration tests, though none exist yet. | VERIFIED by CI |
+| Continuous integration | GitHub Actions runs `./mvnw -B -V verify` on Temurin JDK 25 for pushes to `main`, pull requests and manual runs. | VERIFIED by a successful run |
+
+### Planned for Phase 1
+
+None of the following is operational yet. The authoritative requirements are in the [Phase 1 scope](docs/phase-1/scope.md).
+
+- A fixed-tick simulation engine on a dedicated thread, with start, pause, resume, stop and manual stepping.
+- Seeded procedural generation of a hexagonal world with terrain, resources and a dynamic environment.
+- Individual humans with biological needs, health, inventories and Utility AI decision-making.
+- Duration-based actions and A* pathfinding.
+- Renewable and non-renewable resources, recipe-based production and shelter construction.
+- Emergent settlements, a barter economy and occupational specialization.
+- Aging, reproduction and mortality.
+- Indirect player influence and inspection through a CLI.
+- Save and restore as local JSON files.
+- Structured logging, events, metrics and AI decision inspection.
+
+## Technology stack
+
+`pom.xml`, `.mvn/wrapper/maven-wrapper.properties` and `.github/workflows/ci.yml` are the source of truth for versions.
+
+| Area | Technology | Version |
+|---|---|---|
+| Language | Java | 25 (LTS) |
+| Build | Apache Maven through the Maven Wrapper | Maven 3.9.11, wrapper 3.3.4 |
+| JSON | Jackson Databind (`tools.jackson.core`) | 3.3.1 |
+| Logging API | SLF4J | 2.0.19 |
+| Logging backend | Logback Classic | 1.6.10 |
+| Testing | JUnit Jupiter | 6.1.3 |
+| CI | GitHub Actions with `actions/checkout` and `actions/setup-java` (Eclipse Temurin) | v7, v6, JDK 25 |
+
+## Prerequisites
+
+- **JDK 25.** CI uses Eclipse Temurin 25. Maven compiles and tests on a JDK 25 selected by `maven-toolchains-plugin`. That is the JDK running Maven if it is version 25, or otherwise a JDK 25 the plugin discovers on the machine. Running the jar requires a Java 25 runtime.
+- **Internet access for the first build.** The wrapper downloads Maven 3.9.11 and the project dependencies.
+- No separate Maven installation is needed.
+
+## Build, test and run
+
+Run these commands from the repository root. On Windows, use `mvnw.cmd` instead of `./mvnw`.
+
+Full build, identical to CI. It runs enforcer checks, compilation, unit tests, packaging and the integration-test phase:
+
+```sh
+./mvnw -B verify
+```
+
+Unit tests only, or a single test class:
+
+```sh
+./mvnw test
+./mvnw test -Dtest=ConfigLoaderTest
+```
+
+Run the packaged application:
+
+```sh
+java -jar target/theworld-1.0-SNAPSHOT.jar
+```
+
+It logs one line and exits with status 0:
+
+```text
+HH:mm:ss.SSS INFO  [main] com.theworld.Main - Simulation configuration loaded: minutesPerTick=10, ticksPerSecond=1
+```
+
+Logs are written to `logs/theworld.log` under the working directory. To use another directory, pass `-DLOG_DIR`:
+
+```sh
+java -DLOG_DIR=/path/to/logs -jar target/theworld-1.0-SNAPSHOT.jar
+```
+
+The configuration file is packaged inside the jar. To change it, edit `src/main/resources/config/simulation.json` and rebuild. Loading configuration from outside the jar is an [open question](docs/phase-1/scope.md#open-questions) (OQ-026).
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Vision](docs/vision.md) | Long-term vision and non-goals |
+| [Phase 1 scope](docs/phase-1/scope.md) | Authoritative Phase 1 requirements, testing strategy, acceptance criteria and open questions |
+| [Architecture](docs/architecture.md) | Implemented and planned technical architecture and architectural constraints |
+| [Roadmap](docs/roadmap.md) | Milestones, current task and progress |
+| [Decision register](docs/decisions/README.md) | Confirmed decisions D-001 to D-031 |
+| [Contributing](CONTRIBUTING.md) | Development workflow, standards and conventions |
+
+## Repository structure
+
+```text
+TheWorld/
+├── .github/workflows/ci.yml          GitHub Actions workflow
+├── .mvn/wrapper/                     Maven Wrapper configuration
+├── docs/                             Project documentation
+│   ├── vision.md
+│   ├── architecture.md
+│   ├── roadmap.md
+│   ├── phase-1/scope.md
+│   └── decisions/README.md
+├── src/
+│   ├── main/
+│   │   ├── java/com/theworld/
+│   │   │   ├── Main.java             Application entry point
+│   │   │   └── config/               Configuration loading and validation
+│   │   └── resources/
+│   │       ├── config/simulation.json  Default simulation configuration
+│   │       └── logback.xml           Runtime logging configuration
+│   └── test/
+│       ├── java/com/theworld/        Unit tests
+│       └── resources/                Test fixtures and test logging configuration
+├── CONTRIBUTING.md
+├── README.md
+├── mvnw, mvnw.cmd                    Maven Wrapper scripts
+└── pom.xml                           Build definition
+```

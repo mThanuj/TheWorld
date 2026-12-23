@@ -1,0 +1,381 @@
+# Phase 1 scope
+
+This is the authoritative specification of Phase 1 of The World. Requirements are stated here once and referenced elsewhere by identifier. Each requirement traces to a confirmed decision in the [decision register](../decisions/README.md). Status labels (CONFIRMED, IMPLEMENTED, VERIFIED, PROPOSED, DEFERRED, OPEN, TBD) are defined in [CONTRIBUTING.md](../../CONTRIBUTING.md#documentation-status-labels).
+
+Unless a requirement says otherwise, its status is **CONFIRMED**: approved, but not implemented. The simulation engine does not exist yet. The only Phase 1 capabilities in the repository are the build, configuration loading, logging, test and CI infrastructure described in the [architecture](../architecture.md#current-implemented-architecture).
+
+## Contents
+
+- [Objectives](#objectives)
+- [Functional requirements](#functional-requirements)
+  - [World representation](#world-representation)
+  - [Simulation time](#simulation-time)
+  - [Human simulation](#human-simulation)
+  - [Human intelligence](#human-intelligence)
+  - [Actions and movement](#actions-and-movement)
+  - [Resources](#resources)
+  - [Production](#production)
+  - [Settlements](#settlements)
+  - [Economy](#economy)
+  - [Population lifecycle](#population-lifecycle)
+  - [Player interaction](#player-interaction)
+  - [Persistence](#persistence)
+  - [Observability](#observability)
+- [Non-functional requirements](#non-functional-requirements)
+- [Performance targets](#performance-targets)
+- [Testing strategy](#testing-strategy)
+- [Acceptance criteria](#acceptance-criteria)
+- [Explicit exclusions](#explicit-exclusions)
+- [Open questions](#open-questions)
+- [Provisional parameters](#provisional-parameters)
+
+## Objectives
+
+Phase 1 produces a playable prototype of a small autonomous civilization (D-002):
+
+| ID | Objective | Decisions |
+|---|---|---|
+| OBJ-01 | Simulate a configurable, medium-scale hexagonal world generated reproducibly from a seed. | D-003, D-004, D-005, D-022 |
+| OBJ-02 | Advance the world in fixed ticks of 10 simulated minutes, independent of real time. | D-006, D-023 |
+| OBJ-03 | Represent every human as an individual autonomous agent with biological needs who chooses actions through Utility AI. | D-007, D-008, D-009 |
+| OBJ-04 | Let settlements, occupations and a barter economy emerge from agent behaviour, resources and environment. | D-010, D-013, D-014, D-024, D-026, D-027 |
+| OBJ-05 | Model aging, reproduction and mortality so the population grows and declines. | D-015 |
+| OBJ-06 | Give the player indirect influence through priorities and incentives in a CLI prototype whose simulation engine is independent of the CLI. | D-001, D-016 |
+| OBJ-07 | Save and restore simulations as local JSON files. | D-021 |
+| OBJ-08 | Make the simulation observable and verifiable through structured logging, inspection, events, metrics and comprehensive automated tests. | D-029, D-030 |
+
+## Functional requirements
+
+### World representation
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-WORLD-001 | The world consists of hexagonal geographical tiles. | D-003, D-004 | CONFIRMED |
+| FR-WORLD-002 | Tiles are addressed with axial coordinates. | D-004 | PROPOSED as the initial coordinate representation; see [OQ-001](#open-questions) |
+| FR-WORLD-003 | World dimensions are configurable. | D-022 | CONFIRMED |
+| FR-WORLD-004 | World generation is procedural and seeded: the same seed and configuration always produce the same world. | D-005 | CONFIRMED |
+| FR-WORLD-005 | Tiles have a terrain type and geographical properties. | D-003 | CONFIRMED; catalogue [OQ-003](#open-questions) |
+| FR-WORLD-006 | Generation distributes natural resources across tiles. | D-005, D-010 | CONFIRMED |
+| FR-WORLD-007 | Generation places the initial human population. | D-005 | CONFIRMED; rules [OQ-015](#open-questions) |
+| FR-WORLD-008 | Terrain determines accessibility and movement cost. | D-011 | CONFIRMED |
+| FR-WORLD-009 | The environment is dynamic, with simplified temperature, precipitation, day/night cycles and seasons. | D-024 | CONFIRMED; model [OQ-014](#open-questions) |
+
+### Simulation time
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-TIME-001 | The simulation advances in fixed ticks. | D-006 | CONFIRMED |
+| FR-TIME-002 | A tick represents 10 simulated minutes by default. | D-023 | CONFIRMED. IMPLEMENTED as the configuration value `minutesPerTick: 10`, validated as positive and VERIFIED by tests. No tick engine exists yet. |
+| FR-TIME-003 | Execution speed is configurable. | D-006 | CONFIRMED. The configuration value `ticksPerSecond` (default 1) is IMPLEMENTED and validated; nothing uses it yet. |
+| FR-TIME-004 | Simulated time is separate from real-world time. | D-006 | CONFIRMED |
+| FR-TIME-005 | The simulation can be started, paused, resumed and stopped. | D-006, D-017 | CONFIRMED; lifecycle details [OQ-028](#open-questions) |
+| FR-TIME-006 | Ticks can be advanced manually, one at a time, for debugging. | D-006 | CONFIRMED |
+| FR-TIME-007 | Simulation systems run in a deterministic order within each tick. | D-006, D-017 | CONFIRMED |
+
+### Human simulation
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-HUMAN-001 | Every human is represented individually. | D-007 | CONFIRMED |
+| FR-HUMAN-002 | Every human has a unique identity. | D-007 | CONFIRMED |
+| FR-HUMAN-003 | Every human has a location in the world. | D-003, D-007 | CONFIRMED |
+| FR-HUMAN-004 | Every human has physical attributes. | D-007 | CONFIRMED; attribute set [OQ-006](#open-questions) |
+| FR-HUMAN-005 | Every human has biological needs: hunger, thirst, energy, shelter, temperature, hygiene and safety. | D-009 | CONFIRMED; model [OQ-007](#open-questions) |
+| FR-HUMAN-006 | Health is a condition of each human, influenced by their other needs and by environmental factors. | D-009, D-024 | CONFIRMED; see [OQ-007](#open-questions) |
+| FR-HUMAN-007 | Every human has an inventory. | D-014 | CONFIRMED |
+| FR-HUMAN-008 | Every human has an active action state. | D-012 | CONFIRMED |
+| FR-HUMAN-009 | Every human makes decisions autonomously, as specified in [Human intelligence](#human-intelligence). | D-007, D-008 | CONFIRMED |
+
+Psychological needs and advanced social behaviour are [excluded](#explicit-exclusions).
+
+### Human intelligence
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-AI-001 | Utility AI evaluates the actions available to a human. | D-008 | CONFIRMED |
+| FR-AI-002 | Each available action receives a utility score based on the human's needs, attributes and circumstances and on environmental conditions. | D-008 | CONFIRMED; scoring model [OQ-008](#open-questions) |
+| FR-AI-003 | Each human selects their own actions. | D-007, D-008 | CONFIRMED |
+| FR-AI-004 | Player priorities may influence decisions but never guarantee compliance. | D-016 | CONFIRMED |
+| FR-AI-005 | Humans perceive the world through a dedicated perception interface. In Phase 1 it provides global knowledge. | D-025 | CONFIRMED |
+
+Local perception, memory and individual learning may be introduced later and are [excluded](#explicit-exclusions) from Phase 1.
+
+### Actions and movement
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-ACT-001 | A human performs at most one primary action at a time. | D-012 | CONFIRMED |
+| FR-ACT-002 | Actions take simulated time to execute. | D-012 | CONFIRMED |
+| FR-ACT-003 | Action progress is tracked. | D-012 | CONFIRMED |
+| FR-ACT-004 | Every action has completion, cancellation and failure conditions. | D-012 | CONFIRMED |
+| FR-ACT-005 | Actions can be interrupted. | D-012 | CONFIRMED; rules [OQ-009](#open-questions) |
+| FR-ACT-006 | Humans find paths across the hexagonal world with A* pathfinding. | D-011 | CONFIRMED |
+| FR-ACT-007 | Movement cost depends on terrain. | D-011 | CONFIRMED |
+| FR-ACT-008 | Navigation is destination-based: a human chooses a destination and pathfinding produces the route. | D-011 | CONFIRMED |
+
+### Resources
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-RES-001 | Natural resources are located on tiles. | D-010 | CONFIRMED |
+| FR-RES-002 | Resources have quantities and can be extracted. | D-010 | CONFIRMED |
+| FR-RES-003 | Every resource is renewable or non-renewable. | D-010 | CONFIRMED |
+| FR-RES-004 | Resources have maximum capacities where applicable. | D-010 | CONFIRMED |
+| FR-RES-005 | Regeneration rates are configurable. | D-010, D-028 | CONFIRMED |
+| FR-RES-006 | Resources can become scarce and be depleted. | D-010 | CONFIRMED |
+| FR-RES-007 | Resources have basic environmental dependencies. | D-010, D-024 | CONFIRMED; model [OQ-004](#open-questions) |
+
+Candidate resource categories are water, wild food, wood, stone and minerals. The catalogue is provisional ([OQ-004](#open-questions)).
+
+### Production
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-PROD-001 | Production is defined by data-driven recipes. | D-026, D-028 | CONFIRMED |
+| FR-PROD-002 | Recipes transform raw materials into usable goods. | D-026 | CONFIRMED |
+| FR-PROD-003 | Production requires resources, labour and time. | D-012, D-026 | CONFIRMED |
+| FR-PROD-004 | Humans can produce tools. | D-026 | CONFIRMED |
+| FR-PROD-005 | Humans can construct basic shelters. | D-013, D-026 | CONFIRMED |
+| FR-PROD-006 | Basic production facilities exist where recipes require them. | D-026 | CONFIRMED |
+
+Exact recipes, production durations and agricultural mechanics are not specified yet ([OQ-005](#open-questions)).
+
+### Settlements
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-SETTLE-001 | Humans can identify suitable locations to settle. | D-013 | CONFIRMED |
+| FR-SETTLE-002 | Humans construct shelters autonomously. | D-013 | CONFIRMED |
+| FR-SETTLE-003 | Settlements emerge from population concentration and infrastructure. They are not created directly. | D-013 | CONFIRMED |
+| FR-SETTLE-004 | The criteria for recognizing a settlement are configurable. | D-013, D-028 | CONFIRMED; defaults [OQ-010](#open-questions) |
+| FR-SETTLE-005 | Settlements expand organically. | D-013 | CONFIRMED |
+
+Formal government and political administration are [excluded](#explicit-exclusions).
+
+### Economy
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-ECON-001 | Humans have individual inventories and own resources. | D-014 | CONFIRMED; ownership rules [OQ-011](#open-questions) |
+| FR-ECON-002 | Resources are produced and consumed. | D-014, D-026 | CONFIRMED |
+| FR-ECON-003 | Humans identify their surpluses and deficits. | D-014 | CONFIRMED |
+| FR-ECON-004 | Humans exchange goods through autonomous barter. | D-014 | CONFIRMED |
+| FR-ECON-005 | The value a human places on a resource depends on its scarcity and on that human's needs. | D-014 | CONFIRMED; model [OQ-011](#open-questions) |
+| FR-ECON-006 | Occupational specialization emerges from behaviour. It is not assigned. | D-027 | CONFIRMED; mechanism [OQ-012](#open-questions) |
+| FR-ECON-007 | The simulation produces basic economic statistics. | D-014, D-029 | CONFIRMED |
+
+Currency, banking, taxation and formal financial institutions are [excluded](#explicit-exclusions).
+
+### Population lifecycle
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-POP-001 | Humans age. | D-015 | CONFIRMED |
+| FR-POP-002 | Humans reproduce. | D-015 | CONFIRMED |
+| FR-POP-003 | Humans pass through childhood and adulthood. | D-015 | CONFIRMED |
+| FR-POP-004 | Humans die of natural causes. | D-015 | CONFIRMED |
+| FR-POP-005 | Humans die when survival conditions are adverse. | D-009, D-015 | CONFIRMED |
+| FR-POP-006 | The simulation tracks basic family relationships. | D-015 | CONFIRMED |
+| FR-POP-007 | Population grows and declines as a result of births and deaths. | D-015 | CONFIRMED |
+
+Lifecycle parameters are open ([OQ-013](#open-questions)). Advanced genetic inheritance, education and cultural inheritance are [excluded](#explicit-exclusions).
+
+### Player interaction
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-PLAYER-001 | The player can inspect humans, tiles, settlements and economic activity. | D-016, D-029 | CONFIRMED |
+| FR-PLAYER-002 | The player controls simulation execution and speed. | D-006, D-016 | CONFIRMED |
+| FR-PLAYER-003 | The player can set resource-gathering priorities. | D-016 | CONFIRMED |
+| FR-PLAYER-004 | The player can encourage particular occupations. | D-016, D-027 | CONFIRMED |
+| FR-PLAYER-005 | The player can designate preferred development and construction locations. | D-016 | CONFIRMED |
+| FR-PLAYER-006 | The player influences human decisions through priorities and incentives. | D-016 | CONFIRMED; mechanics [OQ-016](#open-questions) |
+| FR-PLAYER-007 | During normal gameplay the player cannot directly override an individual human's decisions. | D-016 | CONFIRMED |
+
+All player interaction in Phase 1 goes through the CLI (D-001). The command set is open ([OQ-017](#open-questions)).
+
+### Persistence
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-PERSIST-001 | Active simulation state is held in memory. | D-021 | CONFIRMED |
+| FR-PERSIST-002 | Simulations are saved as local JSON files. | D-021 | CONFIRMED |
+| FR-PERSIST-003 | A saved simulation can be restored. | D-021 | CONFIRMED |
+| FR-PERSIST-004 | Save formats are versioned. | D-021 | CONFIRMED; policy [OQ-018](#open-questions) |
+| FR-PERSIST-005 | A save preserves simulation time, entity state, resources, active actions, player priorities and the relevant random generator state. | D-005, D-021 | CONFIRMED; generator state [OQ-019](#open-questions) |
+
+The persistence implementation is independent of the simulation engine ([NFR-ARCH-006](#non-functional-requirements)).
+
+### Observability
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| FR-OBS-001 | The application produces structured logs. | D-029 | CONFIRMED. Plain-text logging through SLF4J and Logback is IMPLEMENTED; a structured format is not ([OQ-022](#open-questions)). |
+| FR-OBS-002 | World statistics are available. | D-029 | CONFIRMED |
+| FR-OBS-003 | Individual humans can be inspected. | D-029 | CONFIRMED |
+| FR-OBS-004 | Tiles can be inspected. | D-029 | CONFIRMED |
+| FR-OBS-005 | Settlements can be inspected. | D-029 | CONFIRMED |
+| FR-OBS-006 | Economic and population statistics are available. | D-029 | CONFIRMED |
+| FR-OBS-007 | Simulation events are tracked. | D-029 | CONFIRMED |
+| FR-OBS-008 | AI decisions can be inspected. | D-008, D-029 | CONFIRMED |
+| FR-OBS-009 | Basic performance metrics are collected. | D-029 | CONFIRMED |
+| FR-OBS-010 | Event retention is configurable. | D-029 | CONFIRMED; defaults [OQ-023](#open-questions) |
+| FR-OBS-011 | Detailed debugging can be enabled selectively. | D-029 | CONFIRMED |
+
+## Non-functional requirements
+
+| ID | Requirement | Decisions | Status |
+|---|---|---|---|
+| NFR-DET-001 | Execution is deterministic where practical: the same seed, configuration and command sequence produce the same simulation state. | D-005, D-006, D-017 | CONFIRMED; scope of "where practical" [OQ-020](#open-questions) |
+| NFR-DET-002 | All randomness comes from seeded random generators. Simulation logic does not depend on wall-clock time. | D-005 | CONFIRMED |
+| NFR-ARCH-001 | The simulation engine is independent of its presentation layer. | D-001 | CONFIRMED |
+| NFR-ARCH-002 | The simulation runs on a dedicated thread that is the single writer of world state. | D-017 | CONFIRMED |
+| NFR-ARCH-003 | The CLI never mutates simulation state directly. It submits commands through a thread-safe queue, and the simulation processes them at tick boundaries. | D-001, D-017 | CONFIRMED |
+| NFR-ARCH-004 | Readers outside the simulation thread see world state only through immutable or otherwise safely published read-only snapshots. | D-017 | CONFIRMED |
+| NFR-ARCH-005 | Entities are composed of components, and simulation systems are separate from entity data. | D-018 | CONFIRMED |
+| NFR-ARCH-006 | Persistence is independent of the simulation engine. | D-021 | CONFIRMED |
+| NFR-ARCH-007 | Configuration, simulation, persistence and presentation concerns are kept separate. | D-001, D-021, D-028 | CONFIRMED |
+| NFR-ARCH-008 | The design obeys the [architectural constraints](../architecture.md#architectural-constraints). | D-017, D-018, D-031 | CONFIRMED |
+| NFR-CFG-001 | Configuration is data-driven JSON, validated when loaded. Invalid configuration stops startup with a clear error. | D-028 | CONFIRMED. IMPLEMENTED and VERIFIED for the simulation configuration. |
+| NFR-SCALE-001 | World scale is configurable through the profiles in [Performance targets](#performance-targets). | D-022 | CONFIRMED |
+| NFR-PERF-001 | The Standard profile is the Phase 1 performance evaluation target. | D-022 | CONFIRMED; numeric targets [OQ-024](#open-questions) |
+| NFR-PERF-002 | The Stress profile is exploratory and is not required for Phase 1 completion. | D-022 | CONFIRMED |
+| NFR-TECH-001 | The application is written in Java 25 and built with Maven through the Maven Wrapper as a single Maven module. | D-019, D-020 | CONFIRMED, IMPLEMENTED, VERIFIED by CI |
+| NFR-TECH-002 | Phase 1 uses no database and no external game engine. | D-021 | CONFIRMED |
+| NFR-TEST-001 | Behaviour is covered by comprehensive automated tests, as described in the [Testing strategy](#testing-strategy). | D-030 | CONFIRMED. Test infrastructure IMPLEMENTED and VERIFIED by CI. |
+
+## Performance targets
+
+| Profile | Dimensions | Tiles | Initial humans | Role |
+|---|---|---:|---:|---|
+| Debug | 16 × 16 | 256 | 10 | Development and debugging |
+| Development | 32 × 32 | 1,024 | 100 | Development and debugging |
+| Standard | 128 × 128 | 16,384 | 1,000 | Phase 1 evaluation target |
+| Stress | 512 × 512 | 262,144 | 10,000 | Exploratory; not required for Phase 1 completion |
+
+These profiles are development targets, not verified performance guarantees. No benchmark has been run. These numeric targets are **TBD** ([OQ-024](#open-questions)):
+
+- Sustained tick rate or tick duration for the Standard profile.
+- Memory use.
+- Save and load time.
+- Reference hardware.
+
+## Testing strategy
+
+This is the canonical testing strategy. Contributor expectations are in [CONTRIBUTING.md](../../CONTRIBUTING.md#testing-expectations).
+
+| Category | Purpose | Status |
+|---|---|---|
+| Unit tests | Verify components, systems, configuration and utilities in isolation. JUnit Jupiter on Maven Surefire; classes named `*Test`. | IMPLEMENTED for configuration loading and startup logging; VERIFIED by CI |
+| Integration tests | Verify collaboration across boundaries, such as configuration to engine, engine to persistence and CLI to engine. Maven Failsafe; classes named `*IT`, `IT*` or `*ITCase`. | Failsafe IMPLEMENTED; no integration tests yet |
+| Simulation scenario tests | Run small, seeded worlds for a fixed number of manually advanced ticks and assert outcomes, such as a hungry human with food nearby eating. | Pending |
+| Determinism tests | Run the same seed, configuration and command script twice, and compare the resulting state ([NFR-DET-001](#non-functional-requirements)). | Pending |
+| State invariant tests | Assert the invariants below after every tick of scenario runs and in targeted unit tests. | Pending |
+| Basic performance benchmarks | Measure tick duration and related metrics for the scale profiles. | Pending; tooling [OQ-025](#open-questions) |
+
+### State invariants
+
+| ID | Invariant |
+|---|---|
+| INV-001 | Resource quantities never become negative. |
+| INV-002 | Entity identifiers remain unique. |
+| INV-003 | Humans never occupy invalid positions. |
+| INV-004 | Dead humans cannot execute actions. |
+| INV-005 | Resource exchanges preserve total resource quantities, except for explicitly modelled production and consumption. |
+| INV-006 | Renewable resources never exceed their configured capacities. |
+| INV-007 | Simulated time does not advance while paused, except through explicit manual advancement. |
+| INV-008 | Save and load preserve the required simulation state ([FR-PERSIST-005](#persistence)). |
+
+## Acceptance criteria
+
+**PROPOSED.** These criteria are derived from the confirmed requirements above and await approval. Where they need a number that has not been agreed, the value is TBD.
+
+| ID | Criterion |
+|---|---|
+| AC-001 | Every CONFIRMED functional requirement is IMPLEMENTED and VERIFIED by automated tests, or has been re-scoped through a recorded decision. |
+| AC-002 | A Standard-profile world (128 × 128, 1,000 humans) generates from a seed and runs unattended for a duration TBD while meeting performance targets TBD ([OQ-024](#open-questions)). |
+| AC-003 | Two runs with the same seed, configuration and command script produce identical state after the same number of ticks. |
+| AC-004 | Continuing a simulation saved at tick N and restored produces the same state as an uninterrupted run at every later tick that is compared. |
+| AC-005 | Invariants INV-001 to INV-008 are enforced by automated tests. |
+| AC-006 | Simulation statistics show the following, with thresholds TBD: humans meet their biological needs without player orders, settlements are recognized, barter exchanges take place, occupations specialize, and births and deaths change the population. |
+| AC-007 | Scenario tests show that player priorities change the actions humans choose, without overriding individual decisions ([FR-PLAYER-007](#player-interaction)). |
+| AC-008 | Through the CLI, the player can start, pause, resume, stop, advance and change the speed of the simulation, and can inspect humans, tiles, settlements, economic activity and AI decisions. |
+| AC-009 | The CI workflow succeeds on the release commit. |
+
+## Explicit exclusions
+
+**DEFERRED.** These are outside Phase 1.
+
+| Exclusion | Source |
+|---|---|
+| Psychological needs and advanced social behaviour | Phase 1 requirements (human simulation) |
+| Local perception, memory and individual learning | Phase 1 requirements (human intelligence), D-025 |
+| Formal government and political administration | Phase 1 requirements (settlements) |
+| Currency, banking, taxation and formal financial institutions | D-014 |
+| Advanced genetic inheritance, education and cultural inheritance | Phase 1 requirements (population lifecycle) |
+| Parallel simulation execution | D-017; [architecture](../architecture.md#future-parallelization) |
+| Full ECS storage | D-018; [architecture](../architecture.md#component-based-entity-architecture) |
+| Databases | Architectural constraints |
+| External game engines | Architectural constraints |
+| Distributed architecture and multi-module decomposition | Architectural constraints |
+| Nations and geopolitical competition | Inferred from D-002 (small autonomous civilization); part of the long-term [vision](../vision.md) |
+| Presentation layers other than the CLI | Inferred from D-001 |
+
+## Open questions
+
+**OPEN.** This is the canonical list. Other documents refer to these identifiers.
+
+| ID | Question | Affects |
+|---|---|---|
+| OQ-001 | Are hexes pointy-topped or flat-topped? How do `width × height` profile dimensions map to hex coordinates and storage? Axial coordinates are proposed but not confirmed. | FR-WORLD-001, FR-WORLD-002 |
+| OQ-002 | Is the world bounded at its edges, or does it wrap? | FR-WORLD, FR-ACT-006 |
+| OQ-003 | What is the terrain catalogue, which geographical properties does each tile carry, and what are the movement costs? | FR-WORLD-005, FR-WORLD-008, FR-ACT-007 |
+| OQ-004 | What is the resource catalogue? Which resources are renewable, what are their capacities and regeneration models, and how do they depend on the environment? | FR-RES |
+| OQ-005 | What are the production recipes, durations, tools, facilities and agricultural mechanics? | FR-PROD |
+| OQ-006 | Which physical attributes does a human have? | FR-HUMAN-004 |
+| OQ-007 | What are the need decay rates, thresholds and interactions? How do needs and environment affect health? Health appears in the list of biological needs but is defined as a condition; this scope treats it as a condition. | FR-HUMAN-005, FR-HUMAN-006, FR-POP-005 |
+| OQ-008 | What are the Utility AI considerations, response curves and weights? Does a human choose the highest score or select by weighted random? How are ties broken, and how often are decisions re-evaluated? | FR-AI |
+| OQ-009 | When can an action be interrupted, and what takes priority? | FR-ACT-005 |
+| OQ-010 | What are the default criteria for site suitability, settlement recognition and expansion? | FR-SETTLE |
+| OQ-011 | What are the ownership rules? How do humans find barter partners and agree on exchanges, and how is value calculated? | FR-ECON-001, FR-ECON-004, FR-ECON-005 |
+| OQ-012 | How does occupational specialization emerge, and how does player encouragement affect it? | FR-ECON-006, FR-PLAYER-004 |
+| OQ-013 | How long are a simulated day, season and year? What are the age stages, lifespan and reproduction conditions, and how are family relationships represented? | FR-POP, FR-WORLD-009 |
+| OQ-014 | How are temperature, precipitation, day/night and seasons modelled? | FR-WORLD-009 |
+| OQ-015 | How is the initial population placed? | FR-WORLD-007 |
+| OQ-016 | How are priorities and incentives represented, and how strong are they? May debug tools override individual decisions outside normal gameplay? | FR-PLAYER |
+| OQ-017 | What is the CLI command set, and what is its output format? | FR-PLAYER, FR-OBS |
+| OQ-018 | What are the save file schema, versioning and migration policy, save location and file naming? | FR-PERSIST |
+| OQ-019 | Which random generator algorithm is used, and how is its state captured in saves? The JDK's built-in generators do not expose their internal state. | FR-PERSIST-005, NFR-DET-002 |
+| OQ-020 | What does "deterministic where practical" allow? Must determinism hold across platforms and JDK builds? Are player commands logged with tick numbers for replay? | NFR-DET-001 |
+| OQ-021 | How are snapshots produced at Standard and Stress scale: a full copy per tick, incremental, or on demand? | NFR-ARCH-004, NFR-PERF |
+| OQ-022 | Which structured log format is used, and which log events are defined? | FR-OBS-001 |
+| OQ-023 | What are the default event retention settings, and which metrics are collected? | FR-OBS-007, FR-OBS-009, FR-OBS-010 |
+| OQ-024 | What are the numeric performance targets for the Standard profile, and what is the reference hardware? | NFR-PERF-001, AC-002 |
+| OQ-025 | Which benchmarking tool is used? No benchmarking dependency has been approved. | Testing strategy |
+| OQ-026 | Should configuration also load from the file system? Today it loads only from the classpath, so changing it requires a rebuild. | NFR-CFG-001 |
+| OQ-027 | Should configuration parsing also reject numeric strings, such as `"10"` for an integer, and duplicate keys? Both are accepted today; a duplicate key keeps the last value. | NFR-CFG-001 |
+| OQ-028 | Is stopping final, or can a stopped simulation be restarted? What happens when a tick takes longer than its real-time budget? | FR-TIME-005, FR-TIME-003 |
+| OQ-029 | Milestone 1.8 (biological needs) comes before 1.11 (dynamic environment) and 1.12 (construction), but the temperature and shelter needs depend on both. Should 1.8 implement those needs in a simplified form, or should they be completed in the later milestones? | FR-HUMAN-005, [roadmap](../roadmap.md) |
+
+## Provisional parameters
+
+These values need calibration once the systems that use them exist. Only the first three rows have values today.
+
+| Parameter | Current value | Status | Reference |
+|---|---|---|---|
+| Simulated minutes per tick | 10 | CONFIRMED (D-023); IMPLEMENTED as the default in `src/main/resources/config/simulation.json` | FR-TIME-002 |
+| Real-time execution speed (`ticksPerSecond`) | 1 | IMPLEMENTED default; calibration TBD | FR-TIME-003 |
+| Ticks per simulated day | 144 | Follows from 10 minutes per tick and a 24-hour day | FR-WORLD-009 |
+| World profile dimensions and initial populations | See [Performance targets](#performance-targets) | CONFIRMED as development targets | NFR-SCALE-001 |
+| Terrain movement costs | TBD | OPEN | OQ-003 |
+| Resource capacities and regeneration rates | TBD | OPEN | OQ-004 |
+| Recipe inputs, outputs and durations | TBD | OPEN | OQ-005 |
+| Need decay rates, thresholds and health effects | TBD | OPEN | OQ-007 |
+| Utility weights and response curves | TBD | OPEN | OQ-008 |
+| Action durations | TBD | OPEN | OQ-005, OQ-009 |
+| Settlement recognition thresholds | TBD | OPEN | OQ-010 |
+| Valuation parameters | TBD | OPEN | OQ-011 |
+| Lifecycle parameters | TBD | OPEN | OQ-013 |
+| Environment parameters | TBD | OPEN | OQ-014 |
+| Player influence strength | TBD | OPEN | OQ-016 |
+| Event retention | TBD | OPEN | OQ-023 |
