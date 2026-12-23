@@ -1,0 +1,28 @@
+.github/workflows/ci.yml
+  h_2d5efb96d9194b 1-2
+  s_2fa6f6e9124a57::t_6b7bd0566f7adf 3-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "5d9da286bc3ec71780fd13fbfc4ebb1cc91c09ed",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_2fa6f6e9124a57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1863371f-7f79-4ac3-9e01-103374dacd12",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
