@@ -1,0 +1,27 @@
+src/test/java/com/theworld/config/ConfigLoaderTest.java
+  s_2fa6f6e9124a57::t_c90bf9899f87bc 15,71,73,75,77,79,81,88,91-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "d4834ea77786930deeec9847d1367c4bd9d25324",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_2fa6f6e9124a57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1863371f-7f79-4ac3-9e01-103374dacd12",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
