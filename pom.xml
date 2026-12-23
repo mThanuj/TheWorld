@@ -24,6 +24,30 @@
 
     <build>
         <plugins>
+            <!-- Fails fast in validate on an unsupported Maven, conflicting or floating dependency versions. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.7.0</version>
+                <executions>
+                    <execution>
+                        <id>enforce</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireMavenVersion>
+                                    <version>[3.9,)</version>
+                                </requireMavenVersion>
+                                <banDuplicatePomDependencyVersions/>
+                                <dependencyConvergence/>
+                                <banDynamicVersions/>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- Compile/test with a JDK 25 discovered on the machine, even when Maven itself runs on an older JAVA_HOME. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
