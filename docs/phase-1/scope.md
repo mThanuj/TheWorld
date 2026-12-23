@@ -64,13 +64,19 @@ Phase 1 produces a playable prototype of a small autonomous civilization (D-002)
 
 | ID | Requirement | Decisions | Status |
 |---|---|---|---|
-| FR-TIME-001 | The simulation advances in fixed ticks. | D-006 | CONFIRMED |
-| FR-TIME-002 | A tick represents 10 simulated minutes by default. | D-023 | CONFIRMED. IMPLEMENTED as the configuration value `minutesPerTick: 10`, validated as positive and VERIFIED by tests. No tick engine exists yet. |
-| FR-TIME-003 | Execution speed is configurable. | D-006 | CONFIRMED. The configuration value `ticksPerSecond` (default 1) is IMPLEMENTED and validated; nothing uses it yet. |
-| FR-TIME-004 | Simulated time is separate from real-world time. | D-006 | CONFIRMED |
-| FR-TIME-005 | The simulation can be started, paused, resumed and stopped. | D-006, D-017 | CONFIRMED; lifecycle details [OQ-028](#open-questions) |
-| FR-TIME-006 | Ticks can be advanced manually, one at a time, for debugging. | D-006 | CONFIRMED |
-| FR-TIME-007 | Simulation systems run in a deterministic order within each tick. | D-006, D-017 | CONFIRMED |
+| FR-TIME-001 | The simulation advances in fixed ticks. | D-006, D-034, D-039 | CONFIRMED |
+| FR-TIME-002 | A tick represents 10 simulated minutes by default. | D-023, D-052 | CONFIRMED. IMPLEMENTED as the configuration value `minutesPerTick: 10`, validated as positive and VERIFIED by tests. No tick engine exists yet. |
+| FR-TIME-003 | Execution speed is configurable. | D-006, D-033, D-052 | CONFIRMED. The configuration value `ticksPerSecond` (default 1) is IMPLEMENTED and validated; nothing uses it yet. Runtime speed values [OQ-032](#open-questions). |
+| FR-TIME-004 | Simulated time is separate from real-world time. | D-006, D-034, D-067 | CONFIRMED |
+| FR-TIME-005 | The simulation can be started, paused, resumed and stopped. | D-006, D-017, D-032, D-047, D-050 | CONFIRMED; command acceptance per state [OQ-031](#open-questions) |
+| FR-TIME-006 | Ticks can be advanced manually, one at a time, for debugging. | D-006, D-051 | CONFIRMED |
+| FR-TIME-007 | Simulation systems run in a deterministic order within each tick. | D-006, D-017, D-038, D-062 | CONFIRMED |
+| FR-TIME-008 | The tick count is the authoritative simulated time. A calendar derived from it presents 24-hour days, 30-day months and 12-month years of 360 days, with no leap years. | D-034, D-035 | CONFIRMED; supported minutes-per-tick values [OQ-030](#open-questions) |
+| FR-TIME-009 | Tick zero is Year 1, Month 1, Day 1, 00:00. | D-036 | CONFIRMED |
+| FR-TIME-010 | Stopping is final. A stopped or failed simulation cannot be restarted. | D-032 | CONFIRMED |
+| FR-TIME-011 | An unexpected exception during execution moves the simulation to a terminal FAILED state. The last valid snapshot stays available, and partially modified state is never published. | D-040, D-055 | CONFIRMED |
+
+Detailed engine behaviour, including the lifecycle, tick sequence, pacing, commands, snapshots and shutdown, is specified in the [core simulation engine specification](systems/core-simulation-engine.md).
 
 ### Human simulation
 
@@ -185,14 +191,15 @@ Lifecycle parameters are open ([OQ-013](#open-questions)). Advanced genetic inhe
 | ID | Requirement | Decisions | Status |
 |---|---|---|---|
 | FR-PLAYER-001 | The player can inspect humans, tiles, settlements and economic activity. | D-016, D-029 | CONFIRMED |
-| FR-PLAYER-002 | The player controls simulation execution and speed. | D-006, D-016 | CONFIRMED |
+| FR-PLAYER-002 | The player controls simulation execution and speed. | D-006, D-016, D-051, D-052 | CONFIRMED |
 | FR-PLAYER-003 | The player can set resource-gathering priorities. | D-016 | CONFIRMED |
 | FR-PLAYER-004 | The player can encourage particular occupations. | D-016, D-027 | CONFIRMED |
 | FR-PLAYER-005 | The player can designate preferred development and construction locations. | D-016 | CONFIRMED |
 | FR-PLAYER-006 | The player influences human decisions through priorities and incentives. | D-016 | CONFIRMED; mechanics [OQ-016](#open-questions) |
 | FR-PLAYER-007 | During normal gameplay the player cannot directly override an individual human's decisions. | D-016 | CONFIRMED |
+| FR-PLAYER-008 | The CLI provides the commands start, pause, resume, stop, step, speed, status, time, tick, metrics, help and exit. | D-001, D-006, D-068, D-069 | CONFIRMED; argument syntax and output format [OQ-017](#open-questions) |
 
-All player interaction in Phase 1 goes through the CLI (D-001). The command set is open ([OQ-017](#open-questions)).
+All player interaction in Phase 1 goes through the CLI (D-001). The engine-control commands are FR-PLAYER-008. The remaining commands and the output format are open ([OQ-017](#open-questions)).
 
 ### Persistence
 
@@ -216,33 +223,36 @@ The persistence implementation is independent of the simulation engine ([NFR-ARC
 | FR-OBS-004 | Tiles can be inspected. | D-029 | CONFIRMED |
 | FR-OBS-005 | Settlements can be inspected. | D-029 | CONFIRMED |
 | FR-OBS-006 | Economic and population statistics are available. | D-029 | CONFIRMED |
-| FR-OBS-007 | Simulation events are tracked. | D-029 | CONFIRMED |
+| FR-OBS-007 | Simulation events are tracked. | D-029, D-065, D-066 | CONFIRMED |
 | FR-OBS-008 | AI decisions can be inspected. | D-008, D-029 | CONFIRMED |
-| FR-OBS-009 | Basic performance metrics are collected. | D-029 | CONFIRMED |
-| FR-OBS-010 | Event retention is configurable. | D-029 | CONFIRMED; defaults [OQ-023](#open-questions) |
+| FR-OBS-009 | Basic performance metrics are collected. | D-029, D-067 | CONFIRMED |
+| FR-OBS-010 | Event retention is configurable. | D-029, D-066 | CONFIRMED; provisional default history capacity of 1,024 events (D-066); configuration [OQ-033](#open-questions), other defaults [OQ-023](#open-questions) |
 | FR-OBS-011 | Detailed debugging can be enabled selectively. | D-029 | CONFIRMED |
 
 ## Non-functional requirements
 
 | ID | Requirement | Decisions | Status |
 |---|---|---|---|
-| NFR-DET-001 | Execution is deterministic where practical: the same seed, configuration and command sequence produce the same simulation state. | D-005, D-006, D-017 | CONFIRMED; scope of "where practical" [OQ-020](#open-questions) |
-| NFR-DET-002 | All randomness comes from seeded random generators. Simulation logic does not depend on wall-clock time. | D-005 | CONFIRMED |
-| NFR-ARCH-001 | The simulation engine is independent of its presentation layer. | D-001 | CONFIRMED |
-| NFR-ARCH-002 | The simulation runs on a dedicated thread that is the single writer of world state. | D-017 | CONFIRMED |
-| NFR-ARCH-003 | The CLI never mutates simulation state directly. It submits commands through a thread-safe queue, and the simulation processes them at tick boundaries. | D-001, D-017 | CONFIRMED |
-| NFR-ARCH-004 | Readers outside the simulation thread see world state only through immutable or otherwise safely published read-only snapshots. | D-017 | CONFIRMED |
+| NFR-DET-001 | Execution is deterministic where practical: the same seed, configuration and command sequence produce the same simulation state. | D-005, D-006, D-017, D-059, D-061 | CONFIRMED; required for the same implementation, configuration, seed and applied command sequence (D-061); cross-platform and cross-JDK scope [OQ-020](#open-questions) |
+| NFR-DET-002 | All randomness comes from seeded random generators. Simulation logic does not depend on wall-clock time. | D-005, D-060, D-067 | CONFIRMED |
+| NFR-ARCH-001 | The simulation engine is independent of its presentation layer. | D-001, D-069 | CONFIRMED |
+| NFR-ARCH-002 | The simulation runs on a dedicated thread that is the single writer of world state. | D-017, D-049, D-063 | CONFIRMED |
+| NFR-ARCH-003 | The CLI never mutates simulation state directly. It submits commands through a thread-safe queue, and the simulation processes them at tick boundaries. | D-001, D-017, D-039, D-041, D-043, D-045, D-046 | CONFIRMED |
+| NFR-ARCH-004 | Readers outside the simulation thread see world state only through immutable or otherwise safely published read-only snapshots. | D-017, D-053, D-054, D-055, D-056 | CONFIRMED |
 | NFR-ARCH-005 | Entities are composed of components, and simulation systems are separate from entity data. | D-018 | CONFIRMED |
 | NFR-ARCH-006 | Persistence is independent of the simulation engine. | D-021 | CONFIRMED |
 | NFR-ARCH-007 | Configuration, simulation, persistence and presentation concerns are kept separate. | D-001, D-021, D-028 | CONFIRMED |
-| NFR-ARCH-008 | The design obeys the [architectural constraints](../architecture.md#architectural-constraints). | D-017, D-018, D-031 | CONFIRMED |
+| NFR-ARCH-008 | The design obeys the [architectural constraints](../architecture.md#architectural-constraints). | D-017, D-018, D-031, D-064, D-068 | CONFIRMED |
+| NFR-ARCH-009 | Submitting a command never blocks the caller. Each command queue is bounded, and a command whose queue is full is rejected immediately. | D-043, D-044, D-046 | CONFIRMED; capacities are provisional ([Provisional parameters](#provisional-parameters)) |
+| NFR-ARCH-010 | Every submitted command receives an asynchronous, structured result. A rejection carries a machine-readable reason code. Completing a result never blocks the simulation thread. | D-042, D-057, D-058 | CONFIRMED |
+| NFR-ARCH-011 | Shutdown is graceful and idempotent: an active tick finishes, pending commands are resolved, and the simulation thread terminates. The caller's wait for termination is bounded. | D-047, D-070 | CONFIRMED; the timeout is provisional ([Provisional parameters](#provisional-parameters)) |
 | NFR-CFG-001 | Configuration is data-driven JSON, validated when loaded. Invalid configuration stops startup with a clear error. | D-028 | CONFIRMED. IMPLEMENTED and VERIFIED for the simulation configuration. |
 | NFR-SCALE-001 | World scale is configurable through the profiles in [Performance targets](#performance-targets). | D-022 | CONFIRMED |
 | NFR-PERF-001 | The Standard profile is the Phase 1 performance evaluation target. | D-022 | CONFIRMED; numeric targets [OQ-024](#open-questions) |
 | NFR-PERF-002 | The Stress profile is exploratory and is not required for Phase 1 completion. | D-022 | CONFIRMED |
 | NFR-TECH-001 | The application is written in Java 25 and built with Maven through the Maven Wrapper as a single Maven module. | D-019, D-020 | CONFIRMED, IMPLEMENTED, VERIFIED by CI |
 | NFR-TECH-002 | Phase 1 uses no database and no external game engine. | D-021 | CONFIRMED |
-| NFR-TEST-001 | Behaviour is covered by comprehensive automated tests, as described in the [Testing strategy](#testing-strategy). | D-030 | CONFIRMED. Test infrastructure IMPLEMENTED and VERIFIED by CI. |
+| NFR-TEST-001 | Behaviour is covered by comprehensive automated tests, as described in the [Testing strategy](#testing-strategy). | D-030, D-071 | CONFIRMED. Test infrastructure IMPLEMENTED and VERIFIED by CI. |
 
 ## Performance targets
 
@@ -302,6 +312,8 @@ This is the canonical testing strategy. Contributor expectations are in [CONTRIB
 | AC-008 | Through the CLI, the player can start, pause, resume, stop, advance and change the speed of the simulation, and can inspect humans, tiles, settlements, economic activity and AI decisions. |
 | AC-009 | The CI workflow succeeds on the release commit. |
 
+Milestone-level acceptance criteria for the simulation engine (`AC-ENGINE-01` to `AC-ENGINE-48`) are in the [core simulation engine specification](systems/core-simulation-engine.md#acceptance-criteria).
+
 ## Explicit exclusions
 
 **DEFERRED.** These are outside Phase 1.
@@ -339,33 +351,49 @@ This is the canonical testing strategy. Contributor expectations are in [CONTRIB
 | OQ-010 | What are the default criteria for site suitability, settlement recognition and expansion? | FR-SETTLE |
 | OQ-011 | What are the ownership rules? How do humans find barter partners and agree on exchanges, and how is value calculated? | FR-ECON-001, FR-ECON-004, FR-ECON-005 |
 | OQ-012 | How does occupational specialization emerge, and how does player encouragement affect it? | FR-ECON-006, FR-PLAYER-004 |
-| OQ-013 | How long are a simulated day, season and year? What are the age stages, lifespan and reproduction conditions, and how are family relationships represented? | FR-POP, FR-WORLD-009 |
+| OQ-013 | How long is a season? What are the age stages, lifespan and reproduction conditions, and how are family relationships represented? The day, month and year lengths are resolved by [D-035](../decisions/README.md#d-035-simulation-calendar). | FR-POP, FR-WORLD-009 |
 | OQ-014 | How are temperature, precipitation, day/night and seasons modelled? | FR-WORLD-009 |
 | OQ-015 | How is the initial population placed? | FR-WORLD-007 |
 | OQ-016 | How are priorities and incentives represented, and how strong are they? May debug tools override individual decisions outside normal gameplay? | FR-PLAYER |
-| OQ-017 | What is the CLI command set, and what is its output format? | FR-PLAYER, FR-OBS |
+| OQ-017 | What are the player-influence and inspection commands, the argument syntax of each command, and the output format? What does the CLI do after the engine stops or fails? The engine-control command set is resolved by [FR-PLAYER-008](#player-interaction), and CLI input, output and parsing by [D-068](../decisions/README.md#d-068-cli-input-and-output) and [D-069](../decisions/README.md#d-069-cli-command-parsing). | FR-PLAYER, FR-OBS |
 | OQ-018 | What are the save file schema, versioning and migration policy, save location and file naming? | FR-PERSIST |
-| OQ-019 | Which random generator algorithm is used, and how is its state captured in saves? The JDK's built-in generators do not expose their internal state. | FR-PERSIST-005, NFR-DET-002 |
-| OQ-020 | What does "deterministic where practical" allow? Must determinism hold across platforms and JDK builds? Are player commands logged with tick numbers for replay? | NFR-DET-001 |
-| OQ-021 | How are snapshots produced at Standard and Stress scale: a full copy per tick, incremental, or on demand? | NFR-ARCH-004, NFR-PERF |
+| OQ-019 | Which random generator algorithm is used, and how is its state captured in saves? The JDK's built-in generators do not expose their internal state. A dedicated seeded random source abstraction is resolved by [D-060](../decisions/README.md#d-060-random-source). | FR-PERSIST-005, NFR-DET-002 |
+| OQ-020 | Must determinism hold across platforms and JDK builds? The required scope (the same implementation, configuration, seed and applied command sequence) is resolved by [D-061](../decisions/README.md#d-061-determinism-scope), and recording each applied command with its order and tick by [D-059](../decisions/README.md#d-059-applied-command-record). Full replay is deferred (D-059). | NFR-DET-001 |
+| OQ-021 | How are snapshots produced at Standard and Stress scale: a full copy per tick, incremental, or on demand? Lightweight engine metadata snapshots for Milestone 1.3 are resolved by [D-056](../decisions/README.md#d-056-initial-snapshot-content); the full-world strategy stays open until the relevant systems exist. | NFR-ARCH-004, NFR-PERF |
 | OQ-022 | Which structured log format is used, and which log events are defined? | FR-OBS-001 |
-| OQ-023 | What are the default event retention settings, and which metrics are collected? | FR-OBS-007, FR-OBS-009, FR-OBS-010 |
+| OQ-023 | Which retention settings exist beyond the event history capacity, and which metrics are collected? A bounded in-memory event history with a provisional capacity of 1,024 events is resolved by [D-066](../decisions/README.md#d-066-event-history), and engine-level and per-system metrics by [D-067](../decisions/README.md#d-067-performance-metrics). | FR-OBS-007, FR-OBS-009, FR-OBS-010 |
 | OQ-024 | What are the numeric performance targets for the Standard profile, and what is the reference hardware? | NFR-PERF-001, AC-002 |
 | OQ-025 | Which benchmarking tool is used? No benchmarking dependency has been approved. | Testing strategy |
 | OQ-026 | Should configuration also load from the file system? Today it loads only from the classpath, so changing it requires a rebuild. | NFR-CFG-001 |
 | OQ-027 | Should configuration parsing also reject numeric strings, such as `"10"` for an integer, and duplicate keys? Both are accepted today; a duplicate key keeps the last value. | NFR-CFG-001 |
-| OQ-028 | Is stopping final, or can a stopped simulation be restarted? What happens when a tick takes longer than its real-time budget? | FR-TIME-005, FR-TIME-003 |
 | OQ-029 | Milestone 1.8 (biological needs) comes before 1.11 (dynamic environment) and 1.12 (construction), but the temperature and shelter needs depend on both. Should 1.8 implement those needs in a simplified form, or should they be completed in the later milestones? | FR-HUMAN-005, [roadmap](../roadmap.md) |
+| OQ-030 | Which minutes-per-tick values does the calendar support? Must the value divide the 1,440-minute day evenly, or is any positive value accepted, with dates derived from the total elapsed minutes? At the default of 10 minutes a day is exactly 144 ticks. | FR-TIME-002, FR-TIME-008 |
+| OQ-031 | Which commands are accepted in each lifecycle state? The open cases are step while READY or RUNNING, stop or shutdown before start, speed while READY or PAUSED, and redundant commands such as pause while PAUSED or resume while RUNNING: do they succeed or are they rejected? Does a failure during startup initialization end in FAILED? Does the CLI `stop` command use the shutdown signal (D-047) or a queued control command? | FR-TIME-005, FR-TIME-006, FR-TIME-010, FR-TIME-011, NFR-ARCH-011 |
+| OQ-032 | Which runtime speed values are allowed? Only whole ticks per second, as `ticksPerSecond` accepts today, or fractional rates as well? Is there a maximum, or an unpaced mode that runs as fast as possible? | FR-TIME-003, FR-PLAYER-002 |
+| OQ-033 | Which provisional engine defaults become JSON configuration, and in which milestone: the queue capacities, the per-boundary command limits, the event history capacity and the termination wait? FR-OBS-010 already requires event retention to be configurable. Where does the random seed come from in Milestone 1.3? | NFR-CFG-001, FR-OBS-010, NFR-DET-002 |
+
+### Resolved questions
+
+| ID | Question | Resolution | Decision |
+|---|---|---|---|
+| OQ-028 | Is stopping final, or can a stopped simulation be restarted? What happens when a tick takes longer than its real-time budget? | Stopping is final: stopped and failed engines cannot restart. An overrunning tick is never skipped or merged, pacing neither catches up nor accumulates timing debt, and overruns are recorded. | [D-032](../decisions/README.md#d-032-engine-lifecycle), [D-033](../decisions/README.md#d-033-tick-pacing) |
 
 ## Provisional parameters
 
-These values need calibration once the systems that use them exist. Only the first three rows have values today.
+These values need calibration once the systems that use them exist. A current value of TBD means no value has been set yet.
 
 | Parameter | Current value | Status | Reference |
 |---|---|---|---|
-| Simulated minutes per tick | 10 | CONFIRMED (D-023); IMPLEMENTED as the default in `src/main/resources/config/simulation.json` | FR-TIME-002 |
-| Real-time execution speed (`ticksPerSecond`) | 1 | IMPLEMENTED default; calibration TBD | FR-TIME-003 |
-| Ticks per simulated day | 144 | Follows from 10 minutes per tick and a 24-hour day | FR-WORLD-009 |
+| Simulated minutes per tick | 10 | CONFIRMED (D-023); IMPLEMENTED as the default in `src/main/resources/config/simulation.json`; constant for an engine instance (D-052) | FR-TIME-002, OQ-030 |
+| Real-time execution speed (`ticksPerSecond`) | 1 | IMPLEMENTED default; calibration TBD; changeable at runtime (D-052) | FR-TIME-003, OQ-032 |
+| Ticks per simulated day | 144 | CONFIRMED at the default configuration: 10 minutes per tick and a 24-hour day (D-035) | FR-TIME-008, FR-WORLD-009 |
+| Ticks per simulated month | 4,320 | CONFIRMED at the default configuration: 30 days of 144 ticks (D-035) | FR-TIME-008 |
+| Ticks per simulated year | 51,840 | CONFIRMED at the default configuration: 12 months of 30 days, 360 days (D-035) | FR-TIME-008 |
+| Simulation command queue capacity | 1,024 | CONFIRMED as a provisional default (D-046); calibration TBD | NFR-ARCH-009, OQ-033 |
+| Control command queue capacity | 64 | CONFIRMED as a provisional default (D-046); calibration TBD | NFR-ARCH-009, OQ-033 |
+| Simulation commands processed per execution boundary | 128 | CONFIRMED as a provisional default (D-046); calibration TBD | NFR-ARCH-003, OQ-033 |
+| Control commands processed per execution boundary | 64 | CONFIRMED as a provisional default (D-046); calibration TBD | NFR-ARCH-003, OQ-033 |
+| Engine termination wait | 10 seconds | CONFIRMED as a provisional default (D-070); calibration TBD | NFR-ARCH-011, OQ-033 |
 | World profile dimensions and initial populations | See [Performance targets](#performance-targets) | CONFIRMED as development targets | NFR-SCALE-001 |
 | Terrain movement costs | TBD | OPEN | OQ-003 |
 | Resource capacities and regeneration rates | TBD | OPEN | OQ-004 |
@@ -378,4 +406,4 @@ These values need calibration once the systems that use them exist. Only the fir
 | Lifecycle parameters | TBD | OPEN | OQ-013 |
 | Environment parameters | TBD | OPEN | OQ-014 |
 | Player influence strength | TBD | OPEN | OQ-016 |
-| Event retention | TBD | OPEN | OQ-023 |
+| Event retention | 1,024 events of in-memory history | CONFIRMED as a provisional default (D-066); calibration TBD; other retention settings OPEN | FR-OBS-010, OQ-023, OQ-033 |

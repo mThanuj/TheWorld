@@ -101,8 +101,8 @@ State each fact once, in its canonical file, and link to it from elsewhere.
 
 | Content | Canonical file |
 |---|---|
-| Phase 1 requirements (FR-*, NFR-*), testing strategy, invariants (INV-*), acceptance criteria (AC-*), exclusions, open questions (OQ-001..OQ-029), provisional parameters | [docs/phase-1/scope.md](docs/phase-1/scope.md) |
-| Decisions D-001..D-031 | [docs/decisions/README.md](docs/decisions/README.md) |
+| Phase 1 requirements (FR-*, NFR-*), testing strategy, invariants (INV-*), acceptance criteria (AC-*), exclusions, open questions (OQ-001..OQ-033), provisional parameters | [docs/phase-1/scope.md](docs/phase-1/scope.md) |
+| Decisions D-001..D-071 | [docs/decisions/README.md](docs/decisions/README.md) |
 | Milestones, tasks, status | [docs/roadmap.md](docs/roadmap.md) |
 | Architecture, architectural constraints | [docs/architecture.md](docs/architecture.md) |
 | Vision | [docs/vision.md](docs/vision.md) |

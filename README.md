@@ -4,7 +4,7 @@
 
 The World is a long-term civilization simulation and geopolitical strategy game. Humans, communities, economies, settlements and, eventually, nations develop through autonomous simulation. The player shapes civilization through strategic influence instead of controlling individual humans.
 
-> **Current status:** Phase 1, Milestone 1.3 (Core simulation engine), Task 1.3.1 (Detailed engine requirements and architecture). Milestone 1.2 (Project initialization) is complete.
+> **Current status:** Phase 1, Milestone 1.3 (Core simulation engine), Task 1.3.2 (Simulation clock and calendar). Milestone 1.2 (Project initialization) is complete.
 > The simulation engine is not implemented yet. Running the application today loads and validates the simulation configuration, logs it, and exits.
 > Progress is tracked in the [roadmap](docs/roadmap.md).
 
@@ -113,7 +113,7 @@ The configuration file is packaged inside the jar. To change it, edit `src/main/
 | [Phase 1 scope](docs/phase-1/scope.md) | Authoritative Phase 1 requirements, testing strategy, acceptance criteria and open questions |
 | [Architecture](docs/architecture.md) | Implemented and planned technical architecture and architectural constraints |
 | [Roadmap](docs/roadmap.md) | Milestones, current task and progress |
-| [Decision register](docs/decisions/README.md) | Confirmed decisions D-001 to D-031 |
+| [Decision register](docs/decisions/README.md) | Confirmed decisions D-001 to D-071 |
 | [Contributing](CONTRIBUTING.md) | Development workflow, standards and conventions |
 
 ## Repository structure
@@ -127,6 +127,8 @@ TheWorld/
 │   ├── architecture.md
 │   ├── roadmap.md
 │   ├── phase-1/scope.md
+│   ├── phase-1/systems/core-simulation-engine.md
+│   ├── phase-1/milestones/1.3-core-simulation-engine.md
 │   └── decisions/README.md
 ├── src/
 │   ├── main/

@@ -14,7 +14,9 @@ docs/
 ├── phase-1/
 │   ├── scope.md               Authoritative Phase 1 requirements
 │   ├── systems/               Detailed system specifications (created on demand)
+│   │   └── core-simulation-engine.md        Core simulation engine (Milestone 1.3)
 │   └── milestones/            Milestone implementation plans (created on demand)
+│       └── 1.3-core-simulation-engine.md    Milestone 1.3 tasks
 └── decisions/
     └── README.md              Decision register
 ```
@@ -83,6 +85,7 @@ These are authoritative. Never rename or renumber them. A new area gets a short 
 | `NFR-DET-` `NFR-ARCH-` `NFR-CFG-` `NFR-SCALE-` `NFR-PERF-` `NFR-TECH-` `NFR-TEST-` | Non-functional requirements | Non-functional requirements |
 | `INV-` | State invariants | State invariants |
 | `AC-` | Acceptance criteria | Acceptance criteria |
+| `AC-ENGINE-` | Simulation engine acceptance criteria | `systems/core-simulation-engine.md#acceptance-criteria` |
 | `OQ-` | Open questions | Open questions |
 | `D-` (three digits) | Decisions | `decisions/README.md` |
 

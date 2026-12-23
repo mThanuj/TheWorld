@@ -1,10 +1,12 @@
 # Decision register
 
-This register is the canonical record of the architectural and product decisions for The World. All 31 decisions (D-001 to D-031) were confirmed before this register was written. Milestone 1.1, scope definition, is complete. No decision dates are recorded.
+This register is the canonical record of the architectural and product decisions for The World. The 31 decisions D-001 to D-031 were confirmed before this register was written. Milestone 1.1, scope definition, is complete. No decision dates are recorded for D-001 to D-031.
 
 Status labels are defined in [CONTRIBUTING.md](../../CONTRIBUTING.md#documentation-status-labels). Requirements that implement each decision are in the [Phase 1 scope](../phase-1/scope.md), which this register links to instead of restating. Open questions (OQ-xxx) are tracked in the [scope's open questions](../phase-1/scope.md#open-questions).
 
-Rationale was not recorded when the decisions were confirmed. Every rationale below begins with "Inferred:" and is a reconstruction from the [vision](../vision.md) and the other decisions, not a historical record. Implementation status reflects the repository at the time of writing. The simulation engine does not exist yet; see the [architecture](../architecture.md#current-implemented-architecture).
+Rationale was not recorded when D-001 to D-031 were confirmed. Every rationale in those entries begins with "Inferred:" and is a reconstruction from the [vision](../vision.md) and the other decisions, not a historical record. Implementation status reflects the repository at the time of writing. The simulation engine does not exist yet; see the [architecture](../architecture.md#current-implemented-architecture).
+
+Decisions D-032 to D-071 were approved by the owner on 2026-12-23, at the end of the Milestone 1.3 core simulation engine discussion. Each keeps its discussion identifier (ED-001 to ED-040) as an alias. The owner selected D-032 to D-047 (ED-001 to ED-016) individually, and approved D-048 to D-071 (ED-017 to ED-040) by adopting the recommended approaches. The options compared in that discussion and the reasons for each choice were not supplied with the approval, so these entries record their alternatives and rationale as not recorded. They can be completed if the owner supplies them. Detailed behaviour is in the [core simulation engine specification](../phase-1/systems/core-simulation-engine.md), and the implementing tasks are in the [Milestone 1.3 plan](../phase-1/milestones/1.3-core-simulation-engine.md).
 
 ## Summary
 
@@ -43,6 +45,46 @@ All decisions are **CONFIRMED**.
 | [D-029](#d-029-observability) | Observability | Structured logging, inspection, events and metrics | CONFIRMED | Partially IMPLEMENTED: plain-text SLF4J and Logback logging only |
 | [D-030](#d-030-testing) | Testing | Comprehensive automated testing | CONFIRMED | Test infrastructure IMPLEMENTED and VERIFIED by CI; comprehensive coverage is pending |
 | [D-031](#d-031-development-methodology) | Development methodology | Incremental simulation development | CONFIRMED | Process decision, applied through the [roadmap](../roadmap.md) |
+| [D-032](#d-032-engine-lifecycle) | Engine lifecycle | Single engine lifecycle; stopped and failed engines cannot restart | CONFIRMED | Not implemented |
+| [D-033](#d-033-tick-pacing) | Tick pacing | Fixed-rate pacing without catch-up or timing debt; overruns recorded | CONFIRMED | Not implemented |
+| [D-034](#d-034-tick-counter-and-calendar-separation) | Tick counter and calendar separation | Authoritative `long` tick counter with a separate calendar abstraction | CONFIRMED | Not implemented |
+| [D-035](#d-035-simulation-calendar) | Simulation calendar | 24-hour days, 30-day months, 12-month years of 360 days, no leap years | CONFIRMED | Not implemented |
+| [D-036](#d-036-calendar-epoch) | Calendar epoch | Year 1, Month 1, Day 1, 00:00 at tick zero | CONFIRMED | Not implemented |
+| [D-037](#d-037-simulation-system-abstraction) | Simulation system abstraction | Context-based systems through `SimulationContext` | CONFIRMED | Not implemented |
+| [D-038](#d-038-system-execution-order) | System execution order | Sequential, in registration order; unique identifiers; schedule immutable after startup | CONFIRMED | Not implemented |
+| [D-039](#d-039-tick-execution-sequence) | Tick execution sequence | Commands, systems, clock advance, snapshot, pacing | CONFIRMED | Not implemented |
+| [D-040](#d-040-tick-failure-handling) | Tick failure handling | Fail fast into a terminal FAILED state; no rollback in Phase 1 | CONFIRMED | Not implemented |
+| [D-041](#d-041-command-representation) | Command representation | Immutable typed records implementing `SimulationCommand` | CONFIRMED | Not implemented |
+| [D-042](#d-042-command-acknowledgement) | Command acknowledgement | Asynchronous `CompletableFuture` with structured results | CONFIRMED | Not implemented |
+| [D-043](#d-043-command-queue-implementation) | Command queue implementation | `LinkedBlockingQueue` | CONFIRMED | Not implemented |
+| [D-044](#d-044-command-queue-bounds) | Command queue bounds | Bounded queues; non-blocking submission; immediate rejection when full | CONFIRMED | Not implemented |
+| [D-045](#d-045-control-and-simulation-queues) | Control and simulation queues | Separate queues, FIFO within each, control first | CONFIRMED | Not implemented |
+| [D-046](#d-046-command-processing-limits) | Command processing limits | Fixed per-boundary limits with provisional defaults | CONFIRMED | Not implemented |
+| [D-047](#d-047-shutdown-signal) | Shutdown signal | Independent, thread-safe, idempotent graceful shutdown | CONFIRMED | Not implemented |
+| [D-048](#d-048-thread-coordination) | Thread coordination | `ReentrantLock` and `Condition` across queues, deadlines and shutdown | CONFIRMED | Not implemented |
+| [D-049](#d-049-simulation-thread-type) | Simulation thread type | Dedicated Java platform thread initially | CONFIRMED | Not implemented |
+| [D-050](#d-050-startup-and-lifecycle-ownership) | Startup and lifecycle ownership | Synchronized startup; the simulation thread owns later transitions | CONFIRMED | Not implemented |
+| [D-051](#d-051-manual-stepping) | Manual stepping | Steps while paused, each one complete tick | CONFIRMED | Not implemented |
+| [D-052](#d-052-runtime-speed-control) | Runtime speed control | Speed changes affect real-time pacing only | CONFIRMED | Not implemented |
+| [D-053](#d-053-snapshot-representation) | Snapshot representation | Immutable records, with immutable or copied nested data | CONFIRMED | Not implemented |
+| [D-054](#d-054-snapshot-publication) | Snapshot publication | `AtomicReference` | CONFIRMED | Not implemented |
+| [D-055](#d-055-snapshot-publication-points) | Snapshot publication points | After successful ticks and relevant command-driven changes; failure status without partial state | CONFIRMED | Not implemented |
+| [D-056](#d-056-initial-snapshot-content) | Initial snapshot content | Lightweight engine metadata | CONFIRMED | Not implemented |
+| [D-057](#d-057-command-rejection-results) | Command rejection results | Structured rejections with machine-readable reason codes | CONFIRMED | Not implemented |
+| [D-058](#d-058-command-result-delivery) | Command result delivery | Result completion isolated from simulation execution | CONFIRMED | Not implemented |
+| [D-059](#d-059-applied-command-record) | Applied command record | Record applied command order and tick; replay deferred | CONFIRMED | Not implemented |
+| [D-060](#d-060-random-source) | Random source | Dedicated seeded random source abstraction | CONFIRMED | Not implemented |
+| [D-061](#d-061-determinism-scope) | Determinism scope | Same implementation, configuration, seed and applied commands | CONFIRMED | Not implemented |
+| [D-062](#d-062-system-identifiers) | System identifiers | Unique stable string identifiers | CONFIRMED | Not implemented |
+| [D-063](#d-063-simulation-state-ownership) | Simulation state ownership | Single writer of mutable simulation state | CONFIRMED | Not implemented |
+| [D-064](#d-064-dependency-wiring) | Dependency wiring | Explicit constructor injection without a DI framework | CONFIRMED | Not implemented |
+| [D-065](#d-065-simulation-events) | Simulation events | Lightweight immutable events | CONFIRMED | Not implemented |
+| [D-066](#d-066-event-history) | Event history | Bounded in-memory history, provisional capacity 1,024 | CONFIRMED | Not implemented |
+| [D-067](#d-067-performance-metrics) | Performance metrics | Engine-level and per-system metrics that never influence the simulation | CONFIRMED | Not implemented |
+| [D-068](#d-068-cli-input-and-output) | CLI input and output | Standard Java input and output, no CLI framework | CONFIRMED | Not implemented |
+| [D-069](#d-069-cli-command-parsing) | CLI command parsing | Dedicated parser separate from engine command processing | CONFIRMED | Not implemented |
+| [D-070](#d-070-application-shutdown) | Application shutdown | Graceful shutdown with a bounded wait, provisional 10 seconds | CONFIRMED | Not implemented |
+| [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Not implemented |
 
 ## Decisions
 
@@ -62,6 +104,8 @@ All decisions are **CONFIRMED**.
 - The engine can be tested without a CLI.
 
 **Future considerations:** Presentation layers other than the CLI are excluded from Phase 1 and no later layer has been recorded. The CLI command set and output format are open ([OQ-017](../phase-1/scope.md#open-questions)).
+
+CLI command set: the engine-control commands are resolved by [FR-PLAYER-008](../phase-1/scope.md#player-interaction), CLI input and output by [D-068](#d-068-cli-input-and-output), and parsing by [D-069](#d-069-cli-command-parsing).
 
 **Related requirements:** [NFR-ARCH-001, NFR-ARCH-003](../phase-1/scope.md#non-functional-requirements); [Player interaction](../phase-1/scope.md#player-interaction); [Explicit exclusions](../phase-1/scope.md#explicit-exclusions).
 
@@ -144,6 +188,8 @@ All decisions are **CONFIRMED**.
 
 **Future considerations:** The generator algorithm and how its state is captured in saves are open ([OQ-019](../phase-1/scope.md#open-questions)). The initial population placement rules are open ([OQ-015](../phase-1/scope.md#open-questions)).
 
+Random source: narrowed by [D-060](#d-060-random-source); the generator algorithm remains open.
+
 **Related requirements:** [FR-WORLD-004, FR-WORLD-006, FR-WORLD-007](../phase-1/scope.md#world-representation); [NFR-DET-001, NFR-DET-002](../phase-1/scope.md#non-functional-requirements); [FR-PERSIST-005](../phase-1/scope.md#persistence).
 
 **Implementation:** Not implemented.
@@ -165,6 +211,8 @@ All decisions are **CONFIRMED**.
 - Systems run in a deterministic order within each tick.
 
 **Future considerations:** The semantics of stopping, and the behaviour when a tick exceeds its real-time budget, are open ([OQ-028](../phase-1/scope.md#open-questions)).
+
+Stopping and overruns: resolved by [D-032](#d-032-engine-lifecycle) and [D-033](#d-033-tick-pacing).
 
 **Related requirements:** [Simulation time](../phase-1/scope.md#simulation-time) (FR-TIME-001 to FR-TIME-007); [INV-007](../phase-1/scope.md#state-invariants); [FR-PLAYER-002](../phase-1/scope.md#player-interaction).
 
@@ -355,6 +403,8 @@ All decisions are **CONFIRMED**.
 
 **Future considerations:** Day, season and year lengths, age stages, lifespan, reproduction conditions and family representation are open ([OQ-013](../phase-1/scope.md#open-questions)).
 
+Day and year lengths: resolved by [D-035](#d-035-simulation-calendar); season length remains open.
+
 **Related requirements:** [Population lifecycle](../phase-1/scope.md#population-lifecycle) (FR-POP-001 to FR-POP-007); [INV-004](../phase-1/scope.md#state-invariants); [Explicit exclusions](../phase-1/scope.md#explicit-exclusions).
 
 **Implementation:** Not implemented.
@@ -397,6 +447,8 @@ All decisions are **CONFIRMED**.
 - Parallel execution is not implemented in Phase 1, but the design must not block it.
 
 **Future considerations:** Future parallelization is the stated direction. See the [architecture](../architecture.md#future-parallelization). Snapshot production strategy at scale is open ([OQ-021](../phase-1/scope.md#open-questions)). Stop and restart semantics are open ([OQ-028](../phase-1/scope.md#open-questions)).
+
+Stop and restart: resolved by [D-032](#d-032-engine-lifecycle). Initial snapshot content: narrowed by [D-056](#d-056-initial-snapshot-content).
 
 **Related requirements:** [NFR-ARCH-002 to NFR-ARCH-004](../phase-1/scope.md#non-functional-requirements); [NFR-DET-001](../phase-1/scope.md#non-functional-requirements); [FR-TIME-005, FR-TIME-007](../phase-1/scope.md#simulation-time); [Explicit exclusions](../phase-1/scope.md#explicit-exclusions).
 
@@ -500,6 +552,8 @@ All decisions are **CONFIRMED**.
 
 **Future considerations:** Numeric performance targets and reference hardware are TBD ([OQ-024](../phase-1/scope.md#open-questions)). Snapshot cost at scale is open ([OQ-021](../phase-1/scope.md#open-questions)).
 
+Snapshot content: narrowed by [D-056](#d-056-initial-snapshot-content); the strategy at scale remains open.
+
 **Related requirements:** [FR-WORLD-003](../phase-1/scope.md#world-representation); [NFR-SCALE-001, NFR-PERF-001, NFR-PERF-002](../phase-1/scope.md#non-functional-requirements); [Performance targets](../phase-1/scope.md#performance-targets).
 
 **Implementation:** Not implemented. No world configuration exists yet.
@@ -519,6 +573,8 @@ All decisions are **CONFIRMED**.
 - The configuration rejects non-positive values.
 
 **Future considerations:** Day, season and year lengths are open ([OQ-013](../phase-1/scope.md#open-questions)).
+
+Day and year lengths: resolved by [D-035](#d-035-simulation-calendar); season length remains open.
 
 **Related requirements:** [FR-TIME-002](../phase-1/scope.md#simulation-time); [Provisional parameters](../phase-1/scope.md#provisional-parameters).
 
@@ -643,6 +699,8 @@ All decisions are **CONFIRMED**.
 
 **Future considerations:** The structured log format and events are open ([OQ-022](../phase-1/scope.md#open-questions)). Default event retention and collected metrics are open ([OQ-023](../phase-1/scope.md#open-questions)).
 
+Event retention and metrics: narrowed by [D-066](#d-066-event-history) and [D-067](#d-067-performance-metrics).
+
 **Related requirements:** [Observability](../phase-1/scope.md#observability) (FR-OBS-001 to FR-OBS-011); [FR-PLAYER-001](../phase-1/scope.md#player-interaction); [FR-ECON-007](../phase-1/scope.md#economy).
 
 **Implementation:** Partially IMPLEMENTED. SLF4J 2.0.19 with Logback Classic 1.6.10 provides plain-text console and rolling-file logging (`src/main/resources/logback.xml`), and `MainLoggingTest` checks the startup log line. Structured logging, events, metrics and inspection are not implemented.
@@ -686,6 +744,1085 @@ All decisions are **CONFIRMED**.
 **Related requirements:** [NFR-ARCH-008](../phase-1/scope.md#non-functional-requirements); [architectural constraints](../architecture.md#architectural-constraints); [OQ-029](../phase-1/scope.md#open-questions).
 
 **Implementation:** A process decision, applied through the [roadmap](../roadmap.md). It has no source code artifact.
+
+### D-032 Engine lifecycle
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-001
+
+**Context:** [FR-TIME-005](../phase-1/scope.md#simulation-time) requires start, pause, resume and stop. [OQ-028](../phase-1/scope.md#resolved-questions) asked whether a stopped simulation can be restarted.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Single engine lifecycle. Stopped and failed engines cannot restart.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- The lifecycle states are READY, RUNNING, PAUSED, STOPPED and FAILED. STOPPED and FAILED are terminal.
+- An engine instance runs at most once. Whether the CLI can create a new engine after a stop is open ([OQ-017](../phase-1/scope.md#open-questions)).
+- Command acceptance in each state is open ([OQ-031](../phase-1/scope.md#open-questions)).
+
+**Affected requirements:** [FR-TIME-005](../phase-1/scope.md#simulation-time); [FR-TIME-010](../phase-1/scope.md#simulation-time) (new); resolves [OQ-028](../phase-1/scope.md#resolved-questions) together with D-033.
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.3.
+
+### D-033 Tick pacing
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-002
+
+**Context:** [FR-TIME-003](../phase-1/scope.md#simulation-time) makes execution speed configurable. [OQ-028](../phase-1/scope.md#resolved-questions) asked what happens when a tick takes longer than its real-time budget.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Fixed-rate pacing without catch-up or accumulated timing debt. Never skip or merge ticks. Record overruns.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- At S ticks per second, ticks are paced 1/S seconds apart.
+- After an overrun, the next tick starts late. No burst of catch-up ticks follows, and simulated time per tick is unchanged.
+- Each overrun is recorded in the engine metrics (D-067).
+
+**Affected requirements:** [FR-TIME-003, FR-TIME-004](../phase-1/scope.md#simulation-time); resolves [OQ-028](../phase-1/scope.md#resolved-questions) together with D-032.
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.7.
+
+### D-034 Tick counter and calendar separation
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-003
+
+**Context:** [FR-TIME-001](../phase-1/scope.md#simulation-time) requires fixed ticks, and [FR-TIME-004](../phase-1/scope.md#simulation-time) separates simulated time from real time. Calendar units are needed for later systems such as the environment.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Authoritative long tick counter with a separate calendar abstraction.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- A Java `long` tick counter is the only authoritative simulated time.
+- Calendar dates are derived from the counter and the minutes per tick. They are never stored or advanced separately.
+
+**Affected requirements:** [FR-TIME-001, FR-TIME-004](../phase-1/scope.md#simulation-time); [FR-TIME-008](../phase-1/scope.md#simulation-time) (new); [FR-PERSIST-005](../phase-1/scope.md#persistence).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.2.
+
+### D-035 Simulation calendar
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-004
+
+**Context:** [OQ-013](../phase-1/scope.md#open-questions) asked how long a simulated day, season and year are. The [provisional parameters](../phase-1/scope.md#provisional-parameters) already assumed a 24-hour day of 144 ticks.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Simplified calendar containing 24-hour days, 30-day months, 12-month years, 360-day years and no leap years.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- At the default of 10 minutes per tick, a day is 144 ticks, a month 4,320 ticks and a year 51,840 ticks.
+- Seasons are not defined by this decision ([OQ-013](../phase-1/scope.md#open-questions)).
+
+**Affected requirements:** [FR-TIME-008](../phase-1/scope.md#simulation-time) (new); [FR-WORLD-009](../phase-1/scope.md#world-representation); [Provisional parameters](../phase-1/scope.md#provisional-parameters); narrows [OQ-013](../phase-1/scope.md#open-questions).
+
+**Future considerations:** Calendar support for minutes-per-tick values other than the default is open ([OQ-030](../phase-1/scope.md#open-questions)).
+
+**Implementation:** Not implemented. Planned in task 1.3.2.
+
+### D-036 Calendar epoch
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-005
+
+**Context:** The calendar needs a fixed origin for tick zero.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Fixed epoch of Year 1, Month 1, Day 1, 00:00 at tick zero.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- Years, months and days are numbered from 1. Hours and minutes start at 00:00.
+- The first tick executes at the epoch and advances the counter to 1.
+
+**Affected requirements:** [FR-TIME-009](../phase-1/scope.md#simulation-time) (new).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.2.
+
+### D-037 Simulation system abstraction
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-006
+
+**Context:** [NFR-ARCH-005](../phase-1/scope.md#non-functional-requirements) keeps simulation systems separate from entity data. Systems need a defined way to reach engine services during a tick.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Context-based simulation system abstraction through SimulationContext.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- Each system executes with a `SimulationContext` supplied by the engine.
+- The contents of the context are defined in task 1.3.4 and are provisional until then.
+
+**Affected requirements:** [NFR-ARCH-005](../phase-1/scope.md#non-functional-requirements); [FR-TIME-007](../phase-1/scope.md#simulation-time).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.4.
+
+### D-038 System execution order
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-007
+
+**Context:** [FR-TIME-007](../phase-1/scope.md#simulation-time) requires a deterministic system order within each tick.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Sequential execution in registration order. Unique system identifiers. Schedule immutable after startup.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- The registration order is the execution order.
+- Registering a duplicate identifier fails, and so does any registration after startup.
+- Systems never run in parallel (D-017).
+
+**Affected requirements:** [FR-TIME-007](../phase-1/scope.md#simulation-time); [NFR-DET-001](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.5.
+
+### D-039 Tick execution sequence
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-008
+
+**Context:** [NFR-ARCH-003](../phase-1/scope.md#non-functional-requirements) requires commands to be processed at tick boundaries. The architecture proposed a tick sequence.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Process commands, execute systems, advance clock after successful execution, publish snapshot and apply pacing.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- Systems in a tick observe the tick value from before the advance.
+- The clock advances only after every system has succeeded.
+- Command processing is an engine step before the systems, not a registered system.
+
+**Affected requirements:** [FR-TIME-001](../phase-1/scope.md#simulation-time); [NFR-ARCH-003, NFR-ARCH-004](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.6.
+
+### D-040 Tick failure handling
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-009
+
+**Context:** An unexpected exception during a tick can leave simulation state partially updated. No failure behaviour had been defined.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Fail fast on unexpected exceptions. Introduce terminal FAILED lifecycle state. Preserve the last valid snapshot. No transactional rollback during Phase 1.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- FAILED joins the lifecycle as a terminal state (D-032).
+- The remaining systems in the tick do not run, and the clock does not advance.
+- Readers keep the last valid snapshot, and a failure status is published (D-055). Partially modified state is not rolled back, so a FAILED engine runs no further ticks.
+
+**Affected requirements:** [FR-TIME-010, FR-TIME-011](../phase-1/scope.md#simulation-time) (new); [NFR-ARCH-004](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** Rollback is excluded during Phase 1. No later direction is recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.6.
+
+### D-041 Command representation
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-010
+
+**Context:** [NFR-ARCH-003](../phase-1/scope.md#non-functional-requirements) requires commands submitted through a queue. The architecture proposed immutable command records.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Immutable typed command records implementing a common SimulationCommand interface. Structural validation in constructors and contextual validation in the processor.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- A command with structurally invalid arguments cannot be constructed.
+- Validation that depends on the current state happens in the command processor on the simulation thread, and produces a rejection result (D-057).
+- Whether `SimulationCommand` is sealed is decided in task 1.3.8.
+
+**Affected requirements:** [NFR-ARCH-003](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.8.
+
+### D-042 Command acknowledgement
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-011
+
+**Context:** Callers on other threads need each command's outcome without blocking the simulation thread.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Asynchronous command acknowledgement using CompletableFuture and structured command results.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- Submitting a command returns a `CompletableFuture` of a structured result.
+- The completion of results is isolated from simulation execution (D-058).
+
+**Affected requirements:** [NFR-ARCH-010](../phase-1/scope.md#non-functional-requirements) (new).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.8.
+
+### D-043 Command queue implementation
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-012
+
+**Context:** [NFR-ARCH-003](../phase-1/scope.md#non-functional-requirements) requires a thread-safe queue. The architecture proposed a `java.util.concurrent` queue without naming one.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** LinkedBlockingQueue for command storage.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- Each command queue (D-045) is a bounded `LinkedBlockingQueue` (D-044).
+
+**Affected requirements:** [NFR-ARCH-003](../phase-1/scope.md#non-functional-requirements); [NFR-ARCH-009](../phase-1/scope.md#non-functional-requirements) (new).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.8.
+
+### D-044 Command queue bounds
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-013
+
+**Context:** An unbounded queue can grow without limit, and a blocking submission would stall the caller.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Bounded command queues with non-blocking submission and immediate rejection when full.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- When a queue is full, the command's future completes at once with a rejection and a reason code (D-057).
+- The capacities are provisional defaults (D-046, [provisional parameters](../phase-1/scope.md#provisional-parameters)).
+
+**Affected requirements:** [NFR-ARCH-009](../phase-1/scope.md#non-functional-requirements) (new).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.8.
+
+### D-045 Control and simulation queues
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-014
+
+**Context:** The architecture proposed one queue for control commands, such as pause and step, and for simulation commands, such as player influence.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Separate control and simulation command queues. FIFO within each queue. Control commands receive priority.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- Commands from each queue are processed in submission order.
+- At each execution boundary, pending control commands are processed before simulation commands.
+
+**Affected requirements:** [NFR-ARCH-003](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.8.
+
+### D-046 Command processing limits
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-015
+
+**Context:** Processing every pending command at a boundary would make the work per tick unbounded.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Fixed command-processing limits per execution boundary. Initial defaults: simulation queue capacity 1024, control queue capacity 64, simulation command limit 128 and control command limit 64.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- The four values are provisional defaults, recorded in the [provisional parameters](../phase-1/scope.md#provisional-parameters).
+- Commands beyond a limit stay queued, in order, for the next boundary.
+- Whether these values become JSON configuration is open ([OQ-033](../phase-1/scope.md#open-questions)).
+
+**Affected requirements:** [NFR-ARCH-003](../phase-1/scope.md#non-functional-requirements); [NFR-ARCH-009](../phase-1/scope.md#non-functional-requirements) (new).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.8.
+
+### D-047 Shutdown signal
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-016
+
+**Context:** [FR-TIME-005](../phase-1/scope.md#simulation-time) requires stopping, and callers on other threads may hold futures for pending commands (D-042).
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Independent, thread-safe, idempotent shutdown signal. Gracefully finish an active tick, resolve pending commands and terminate.
+
+**Rationale:** Selected individually by the owner. The reasons were not recorded with the approval.
+
+**Consequences:**
+
+- Shutdown is signalled independently of the command queues.
+- An active tick finishes. The futures of pending commands are completed, and then the simulation thread terminates.
+- Repeated or concurrent signals have the effect of one.
+- Whether the CLI `stop` command uses this signal, and shutdown before start, are open ([OQ-031](../phase-1/scope.md#open-questions)).
+
+**Affected requirements:** [FR-TIME-005](../phase-1/scope.md#simulation-time); [NFR-ARCH-011](../phase-1/scope.md#non-functional-requirements) (new).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.9.
+
+### D-048 Thread coordination
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-017
+
+**Context:** The simulation thread must wait for commands in two queues (D-045), for its pacing deadline (D-033) and for shutdown (D-047) at the same time.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** ReentrantLock and Condition for coordinating waiting across both queues, pacing deadlines and shutdown. Prevent lost notifications and spurious-wakeup errors. Do not hold the coordination lock while executing systems or completing futures.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- A submission or shutdown signal that arrives just before the thread starts waiting still wakes it.
+- Every wake-up re-checks the conditions.
+- Systems execute, and futures complete, outside the lock.
+
+**Affected requirements:** [NFR-ARCH-002](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.9.
+
+### D-049 Simulation thread type
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-018
+
+**Context:** D-017 requires a dedicated simulation thread initially, without choosing the kind of thread.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Dedicated Java platform thread initially.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- The simulation runs on one platform thread, not a virtual thread or a pool.
+
+**Affected requirements:** [NFR-ARCH-002](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** The approval says "initially". No later direction is recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.7.
+
+### D-050 Startup and lifecycle ownership
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-019
+
+**Context:** Lifecycle changes requested from other threads could race with the simulation thread ([NFR-ARCH-002](../phase-1/scope.md#non-functional-requirements)).
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Synchronized startup and initialization. The simulation thread owns lifecycle transitions after startup.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Starting the engine is synchronized with the simulation thread's initialization.
+- After startup, only the simulation thread changes the lifecycle state.
+- The outcome of a failure during initialization is open ([OQ-031](../phase-1/scope.md#open-questions)).
+
+**Affected requirements:** [FR-TIME-005](../phase-1/scope.md#simulation-time); [NFR-ARCH-002](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in tasks 1.3.3 and 1.3.7.
+
+### D-051 Manual stepping
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-020
+
+**Context:** [FR-TIME-006](../phase-1/scope.md#simulation-time) requires manual advancement one tick at a time, and [INV-007](../phase-1/scope.md#state-invariants) allows time to advance while paused only through it.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Manual stepping is allowed while paused. Each accepted step executes one complete tick through the normal tick-execution mechanism.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- A step runs the same sequence as a running tick (D-039).
+- Whether step is accepted in other states is open ([OQ-031](../phase-1/scope.md#open-questions)).
+
+**Affected requirements:** [FR-TIME-006](../phase-1/scope.md#simulation-time); [INV-007](../phase-1/scope.md#state-invariants).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.10.
+
+### D-052 Runtime speed control
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-021
+
+**Context:** [FR-PLAYER-002](../phase-1/scope.md#player-interaction) lets the player control the speed, and [FR-TIME-002](../phase-1/scope.md#simulation-time) fixes the simulated length of a tick.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Runtime speed changes affect real-time pacing only. Simulated minutes per tick remain constant for an engine instance.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- A speed change alters only the pacing period (D-033). The calendar is unaffected.
+- The allowed speed values are open ([OQ-032](../phase-1/scope.md#open-questions)).
+
+**Affected requirements:** [FR-TIME-002, FR-TIME-003](../phase-1/scope.md#simulation-time); [FR-PLAYER-002](../phase-1/scope.md#player-interaction).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.10.
+
+### D-053 Snapshot representation
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-022
+
+**Context:** [NFR-ARCH-004](../phase-1/scope.md#non-functional-requirements) requires immutable or otherwise safely published snapshots.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Immutable records for simulation snapshots. Nested snapshot data must also be immutable or safely copied.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Snapshot types are records. Collections and nested values in them are immutable or defensive copies.
+
+**Affected requirements:** [NFR-ARCH-004](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.11.
+
+### D-054 Snapshot publication
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-023
+
+**Context:** The architecture proposed publishing snapshots through a single volatile or atomic reference.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** AtomicReference for snapshot publication.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Readers obtain the latest complete snapshot with one read of the reference.
+
+**Affected requirements:** [NFR-ARCH-004](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.11.
+
+### D-055 Snapshot publication points
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-024
+
+**Context:** Readers need current snapshots, and a failed tick must not expose partial state ([NFR-ARCH-004](../phase-1/scope.md#non-functional-requirements)).
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Publish snapshots following successful ticks and relevant command-driven changes. Publish failure status without exposing partially modified world state.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- A snapshot is published after every successful tick, and after command-driven changes such as a lifecycle or speed change. Which changes count is settled in task 1.3.11.
+- On failure, readers see a FAILED status together with the last valid data (D-040).
+
+**Affected requirements:** [NFR-ARCH-004](../phase-1/scope.md#non-functional-requirements); [FR-TIME-011](../phase-1/scope.md#simulation-time) (new).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.11.
+
+### D-056 Initial snapshot content
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-025
+
+**Context:** [OQ-021](../phase-1/scope.md#open-questions) asks how snapshots are produced at Standard and Stress scale. No world systems exist yet.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Lightweight engine metadata snapshots initially. Full-world snapshot strategies remain open until the relevant systems exist.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Milestone 1.3 snapshots carry engine metadata only, such as the lifecycle state, tick and calendar time. The field list is settled in task 1.3.11.
+
+**Affected requirements:** [NFR-ARCH-004](../phase-1/scope.md#non-functional-requirements); narrows [OQ-021](../phase-1/scope.md#open-questions).
+
+**Future considerations:** Full-world snapshot strategies remain open until the relevant systems exist ([OQ-021](../phase-1/scope.md#open-questions)).
+
+**Implementation:** Not implemented. Planned in task 1.3.11.
+
+### D-057 Command rejection results
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-026
+
+**Context:** Callers, including the CLI, need to tell why a command was rejected.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Structured command rejection results with machine-readable reason codes.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- A rejection carries a reason code that callers can branch on, for example for a full queue, an invalid state or a terminated engine. The code set is settled in task 1.3.8.
+
+**Affected requirements:** [NFR-ARCH-010](../phase-1/scope.md#non-functional-requirements) (new).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.8.
+
+### D-058 Command result delivery
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-027
+
+**Context:** Completing a `CompletableFuture` can run callbacks that callers attached to it.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Command result completion must be isolated from simulation execution so caller callbacks cannot block the simulation thread. Design and test the completion-delivery mechanism carefully.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- A blocking or failing callback must not delay or fail the simulation thread.
+- The delivery mechanism is designed and tested in task 1.3.8.
+
+**Affected requirements:** [NFR-ARCH-002](../phase-1/scope.md#non-functional-requirements); [NFR-ARCH-010](../phase-1/scope.md#non-functional-requirements) (new).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.8.
+
+### D-059 Applied command record
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-028
+
+**Context:** [OQ-020](../phase-1/scope.md#open-questions) asked whether player commands are logged with tick numbers for replay.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Record actual applied command order and associated tick for future deterministic replay. Full replay functionality is deferred.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- The engine records each applied command with its order and the tick at which it was applied.
+- Determinism tests compare these records (D-061). Milestone 1.3 builds no replay facility.
+
+**Affected requirements:** [NFR-DET-001](../phase-1/scope.md#non-functional-requirements); narrows [OQ-020](../phase-1/scope.md#open-questions).
+
+**Future considerations:** Full replay is deferred. No milestone is recorded for it.
+
+**Implementation:** Not implemented. Planned in task 1.3.8.
+
+### D-060 Random source
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-029
+
+**Context:** [NFR-DET-002](../phase-1/scope.md#non-functional-requirements) requires seeded randomness. [OQ-019](../phase-1/scope.md#open-questions) asks which generator is used and how its state is saved.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Dedicated seeded random source abstraction. The exact persistence-compatible generator algorithm remains open.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Simulation code draws randomness only through this abstraction.
+
+**Affected requirements:** [NFR-DET-002](../phase-1/scope.md#non-functional-requirements); [FR-PERSIST-005](../phase-1/scope.md#persistence); narrows [OQ-019](../phase-1/scope.md#open-questions).
+
+**Future considerations:** The persistence-compatible generator algorithm remains open ([OQ-019](../phase-1/scope.md#open-questions)).
+
+**Implementation:** Not implemented. Planned in task 1.3.12.
+
+### D-061 Determinism scope
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-030
+
+**Context:** [NFR-DET-001](../phase-1/scope.md#non-functional-requirements) requires determinism "where practical", and [OQ-020](../phase-1/scope.md#open-questions) asked what that allows.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Determinism is required for the same implementation, configuration, seed and applied command sequence. Cross-platform and cross-JDK determinism guarantees remain open.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Determinism tests repeat runs with the same implementation, configuration, seed and applied command sequence, and compare the results.
+
+**Affected requirements:** [NFR-DET-001](../phase-1/scope.md#non-functional-requirements); [AC-003](../phase-1/scope.md#acceptance-criteria); narrows [OQ-020](../phase-1/scope.md#open-questions).
+
+**Future considerations:** Cross-platform and cross-JDK guarantees remain open ([OQ-020](../phase-1/scope.md#open-questions)).
+
+**Implementation:** Not implemented. Planned in task 1.3.14.
+
+### D-062 System identifiers
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-031
+
+**Context:** Systems need identities for duplicate detection, metrics and failure reports.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Unique stable string identifiers for simulation systems.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Identifiers detect duplicate registrations (D-038) and key the per-system metrics (D-067).
+- The identifier format rules are settled in task 1.3.4.
+
+**Affected requirements:** [FR-TIME-007](../phase-1/scope.md#simulation-time); [FR-OBS-009](../phase-1/scope.md#observability).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in tasks 1.3.4 and 1.3.5.
+
+### D-063 Simulation state ownership
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-032
+
+**Context:** [NFR-ARCH-002](../phase-1/scope.md#non-functional-requirements) makes the simulation thread the single writer of world state.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Single-writer ownership of mutable simulation state.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Only the simulation thread writes mutable simulation state. Other threads use commands and snapshots.
+
+**Affected requirements:** [NFR-ARCH-002, NFR-ARCH-003, NFR-ARCH-004](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Applies from task 1.3.6 onward.
+
+### D-064 Dependency wiring
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-033
+
+**Context:** The [architectural constraints](../architecture.md#architectural-constraints) exclude unnecessary frameworks and global singletons.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Explicit constructor dependency injection without a dependency injection framework.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Components receive their collaborators through constructors. No DI framework is added.
+
+**Affected requirements:** [NFR-ARCH-008](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Applies to every Milestone 1.3 task.
+
+### D-065 Simulation events
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-034
+
+**Context:** [FR-OBS-007](../phase-1/scope.md#observability) requires simulation events to be tracked.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Lightweight immutable simulation events.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Events are small immutable values. The engine event types are settled in task 1.3.12.
+
+**Affected requirements:** [FR-OBS-007](../phase-1/scope.md#observability).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.12.
+
+### D-066 Event history
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-035
+
+**Context:** [FR-OBS-010](../phase-1/scope.md#observability) requires configurable event retention, and [OQ-023](../phase-1/scope.md#open-questions) asks for its defaults.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Bounded in-memory event history. Initial provisional capacity 1024.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- The history never exceeds its capacity.
+- The capacity is a provisional default ([provisional parameters](../phase-1/scope.md#provisional-parameters)). Whether it becomes JSON configuration is open ([OQ-033](../phase-1/scope.md#open-questions)).
+
+**Affected requirements:** [FR-OBS-007, FR-OBS-010](../phase-1/scope.md#observability); narrows [OQ-023](../phase-1/scope.md#open-questions).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.12.
+
+### D-067 Performance metrics
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-036
+
+**Context:** [FR-OBS-009](../phase-1/scope.md#observability) requires basic performance metrics, and [NFR-DET-002](../phase-1/scope.md#non-functional-requirements) forbids simulation logic that depends on wall-clock time.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Engine-level and per-system performance metrics. Real-time measurements must not influence simulation decisions.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- The engine measures itself, including overruns (D-033), and each system by identifier (D-062).
+- No simulation decision reads a metric.
+
+**Affected requirements:** [FR-OBS-009](../phase-1/scope.md#observability); [NFR-DET-002](../phase-1/scope.md#non-functional-requirements); narrows [OQ-023](../phase-1/scope.md#open-questions).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.12.
+
+### D-068 CLI input and output
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-037
+
+**Context:** D-001 makes a CLI the Phase 1 prototype format, and the architectural constraints exclude unnecessary frameworks.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Standard Java input/output for the CLI, without introducing a CLI framework.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- The CLI reads standard input and writes standard output. No CLI library is added.
+
+**Affected requirements:** [FR-PLAYER-008](../phase-1/scope.md#player-interaction) (new); [NFR-ARCH-008](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.13.
+
+### D-069 CLI command parsing
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-038
+
+**Context:** [NFR-ARCH-001](../phase-1/scope.md#non-functional-requirements) keeps the engine independent of its presentation layer.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Dedicated command parser separated from engine command processing.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Text parsing lives in the presentation layer, and the engine receives typed commands only.
+- The parser can be tested without an engine.
+
+**Affected requirements:** [FR-PLAYER-008](../phase-1/scope.md#player-interaction) (new); [NFR-ARCH-001, NFR-ARCH-007](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in task 1.3.13.
+
+### D-070 Application shutdown
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-039
+
+**Context:** Exiting the application must stop the engine (D-047) without waiting forever.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Graceful application shutdown and bounded termination waiting. Initial provisional caller waiting timeout 10 seconds. Do not claim that uncooperative systems can be forcibly terminated safely.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- On exit, the application signals shutdown and waits for termination for at most the provisional timeout.
+- If the wait expires, the application reports it and does not claim a forced termination. What it does next is settled in task 1.3.9.
+
+**Affected requirements:** [NFR-ARCH-011](../phase-1/scope.md#non-functional-requirements) (new).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Planned in tasks 1.3.9 and 1.3.13.
+
+### D-071 Engine testing approach
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-23
+
+**Alias:** ED-040
+
+**Context:** [NFR-TEST-001](../phase-1/scope.md#non-functional-requirements) requires comprehensive automated tests, and the engine combines deterministic logic with threads and real-time pacing.
+
+**Alternatives considered:** Not recorded with the approval.
+
+**Selected approach:** Deterministic unit testing and controlled concurrency integration testing. Avoid relying on arbitrary sleeps for correctness tests.
+
+**Rationale:** Recommendation accepted. The recommendation's rationale was not recorded with the approval.
+
+**Consequences:**
+
+- Tick logic can be tested synchronously without the simulation thread.
+- Concurrency tests wait on observable conditions instead of fixed sleeps.
+
+**Affected requirements:** [NFR-TEST-001](../phase-1/scope.md#non-functional-requirements).
+
+**Future considerations:** None recorded.
+
+**Implementation:** Not implemented. Applies to every Milestone 1.3 task, and 1.3.14 in particular.
 
 ## Recording new decisions
 

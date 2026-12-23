@@ -10,7 +10,6 @@ import java.io.InputStream;
 public class ConfigLoader {
 
     private final ObjectMapper objectMapper;
-
     private static final String DEFAULT_SIMULATION_CONFIG = "config/simulation.json";
 
     public ConfigLoader() {

@@ -1,0 +1,548 @@
+# Core simulation engine
+
+## Metadata
+
+| Field | Value |
+|---|---|
+| Requirement IDs | [FR-TIME-001 to FR-TIME-011](../scope.md#simulation-time); [FR-PLAYER-002, FR-PLAYER-008](../scope.md#player-interaction); the engine-level parts of [FR-OBS-007, FR-OBS-009 and FR-OBS-010](../scope.md#observability); [NFR-DET-001, NFR-DET-002, NFR-ARCH-001 to NFR-ARCH-004, NFR-ARCH-009 to NFR-ARCH-011 and NFR-TEST-001](../scope.md#non-functional-requirements); [INV-007](../scope.md#state-invariants) |
+| Related decisions | D-001, D-006, D-017, D-023, and D-032 to D-071 ([decision register](../../decisions/README.md); see [Decision traceability](#decision-traceability)) |
+| Phase | 1 |
+| Milestone | 1.3 ([roadmap](../../roadmap.md#milestone-13-tasks), [implementation plan](../milestones/1.3-core-simulation-engine.md)) |
+| Approval status | The decisions are CONFIRMED (D-032 to D-071, 2026-12-23). The acceptance criteria, and every class, field and reason-code name that no decision names, are PROPOSED until owner review or their implementation task. |
+| Implementation status | Not implemented |
+
+## Overview
+
+The core simulation engine advances simulated time in fixed ticks on a dedicated simulation thread. It owns the tick counter and calendar, the lifecycle, the ordered schedule of simulation systems, the command queues and the published snapshots. Callers on other threads, such as the CLI, interact with it only through commands, the startup and shutdown operations, and published snapshots. Milestone 1.3 builds the engine without world content: the world, resource and human systems of later milestones register with it as simulation systems.
+
+## Objectives
+
+| Objective | Traces to |
+|---|---|
+| Advance simulated time in fixed ticks, independent of real time, at a real-time pace the player can change. | OBJ-02, FR-TIME-001 to FR-TIME-004 |
+| Let the player start, pause, resume, stop, step and change the speed of the simulation through the CLI. | FR-TIME-005, FR-TIME-006, FR-PLAYER-002, FR-PLAYER-008 |
+| Run simulation systems in a deterministic order with reproducible results. | FR-TIME-007, NFR-DET-001, NFR-DET-002 |
+| Keep simulation state single-writer and expose it only through immutable snapshots. | NFR-ARCH-002 to NFR-ARCH-004 |
+| Fail safely, and shut down gracefully within a bounded wait. | FR-TIME-010, FR-TIME-011, NFR-ARCH-011 |
+| Provide the engine-level events and metrics that later milestones build on. | FR-OBS-007, FR-OBS-009 |
+
+## Scope
+
+- The authoritative tick counter and the simulation calendar.
+- The engine lifecycle: READY, RUNNING, PAUSED, STOPPED and FAILED.
+- The simulation system abstraction, `SimulationContext`, system registration and the fixed schedule.
+- Synchronous execution of one tick, and the dedicated simulation thread with real-time pacing.
+- Command infrastructure: typed commands, the control and simulation queues, structured results and rejections, and the applied-command record.
+- Thread coordination, the shutdown signal and graceful application shutdown.
+- Manual stepping and runtime speed control.
+- Immutable engine metadata snapshots.
+- The seeded random source abstraction, simulation events with a bounded history, and engine-level and per-system metrics.
+- The CLI commands of [FR-PLAYER-008](../scope.md#player-interaction), through standard Java input and output.
+
+## Out of scope
+
+- World, resource, human and other gameplay systems (Milestones 1.4 onward). Milestone 1.3 registers no gameplay systems.
+- Player-influence commands ([FR-PLAYER-003 to FR-PLAYER-006](../scope.md#player-interaction)) and inspection of humans, tiles, settlements and economic activity ([FR-PLAYER-001](../scope.md#player-interaction), [FR-OBS-003 to FR-OBS-006](../scope.md#observability)).
+- Full-world snapshots and their strategy at scale (D-056, [OQ-021](../scope.md#open-questions)).
+- Full deterministic replay (D-059).
+- Persistence of engine state (Milestone 1.17, [FR-PERSIST-005](../scope.md#persistence)).
+- The structured log format ([OQ-022](../scope.md#open-questions)) and the remaining observability work of Milestone 1.18.
+- Transactional rollback of a failed tick, which D-040 excludes during Phase 1.
+- Parallel system execution, which is [deferred](../scope.md#explicit-exclusions) (D-017).
+- Forced termination of uncooperative systems (D-070).
+
+## Functional requirements
+
+| ID | Summary |
+|---|---|
+| [FR-TIME-001](../scope.md#simulation-time) | The simulation advances in fixed ticks. |
+| [FR-TIME-002](../scope.md#simulation-time) | A tick represents 10 simulated minutes by default. |
+| [FR-TIME-003](../scope.md#simulation-time) | Execution speed is configurable. |
+| [FR-TIME-004](../scope.md#simulation-time) | Simulated time is separate from real time. |
+| [FR-TIME-005](../scope.md#simulation-time) | Start, pause, resume and stop. |
+| [FR-TIME-006](../scope.md#simulation-time) | Manual advancement one tick at a time. |
+| [FR-TIME-007](../scope.md#simulation-time) | Deterministic system order within each tick. |
+| [FR-TIME-008](../scope.md#simulation-time) | The tick count is authoritative, and a 360-day calendar is derived from it. |
+| [FR-TIME-009](../scope.md#simulation-time) | Tick zero is Year 1, Month 1, Day 1, 00:00. |
+| [FR-TIME-010](../scope.md#simulation-time) | Stopped and failed simulations cannot restart. |
+| [FR-TIME-011](../scope.md#simulation-time) | An unexpected exception ends in the terminal FAILED state. |
+| [FR-PLAYER-002](../scope.md#player-interaction) | The player controls execution and speed. |
+| [FR-PLAYER-008](../scope.md#player-interaction) | The CLI command set. |
+| [FR-OBS-007](../scope.md#observability) | Simulation events are tracked (engine-level part). |
+| [FR-OBS-009](../scope.md#observability) | Basic performance metrics (engine-level part). |
+| [FR-OBS-010](../scope.md#observability) | Event retention (the provisional history capacity only). |
+
+## Non-functional requirements
+
+| ID | Summary |
+|---|---|
+| [NFR-DET-001](../scope.md#non-functional-requirements) | Determinism, in the scope set by D-061. |
+| [NFR-DET-002](../scope.md#non-functional-requirements) | Seeded randomness; no dependence on wall-clock time. |
+| [NFR-ARCH-001](../scope.md#non-functional-requirements) | The engine is independent of its presentation layer. |
+| [NFR-ARCH-002](../scope.md#non-functional-requirements) | A dedicated simulation thread is the single writer. |
+| [NFR-ARCH-003](../scope.md#non-functional-requirements) | Commands reach the engine through thread-safe queues and are processed at tick boundaries. |
+| [NFR-ARCH-004](../scope.md#non-functional-requirements) | Readers see only immutable, safely published snapshots. |
+| [NFR-ARCH-009](../scope.md#non-functional-requirements) | Command submission never blocks; full queues reject immediately. |
+| [NFR-ARCH-010](../scope.md#non-functional-requirements) | Every command receives an asynchronous structured result. |
+| [NFR-ARCH-011](../scope.md#non-functional-requirements) | Shutdown is graceful, idempotent and bounded. |
+| [NFR-TEST-001](../scope.md#non-functional-requirements) | Behaviour is covered by automated tests. |
+
+## Domain model
+
+Names in code font that appear in a decision are CONFIRMED: `SimulationContext`, `SimulationCommand`, and the JDK types `CompletableFuture`, `LinkedBlockingQueue`, `AtomicReference`, `ReentrantLock` and `Condition`. The other entries describe responsibilities. Their class names, fields and method signatures are PROPOSED until their implementation task.
+
+```mermaid
+flowchart TB
+    subgraph Callers["Caller threads: CLI and tests"]
+        Parser["CLI command parser (D-069)"]
+    end
+    subgraph Engine["Simulation engine"]
+        Loop["Tick loop on the simulation thread (D-039, D-049)"]
+        Processor["Command processor (D-041, D-046)"]
+        Lifecycle["Lifecycle state (D-032, D-040)"]
+        Record["Applied-command record (D-059)"]
+        Schedule["System schedule (D-038, D-062)"]
+        Context["SimulationContext (D-037)"]
+        Clock["Tick counter (D-034)"]
+        Calendar["Calendar (D-035, D-036)"]
+        Metrics["Metrics (D-067)"]
+    end
+    ControlQ[["Control queue (D-045)"]]
+    SimQ[["Simulation queue (D-045)"]]
+    Signal(["Shutdown signal (D-047)"])
+    Snapshot[["Snapshot reference (D-054)"]]
+
+    Parser -->|"submit, never blocks"| ControlQ
+    Parser -->|"submit, never blocks"| SimQ
+    Parser -->|"request shutdown"| Signal
+    ControlQ -->|"first, FIFO"| Processor
+    SimQ -->|"second, FIFO"| Processor
+    Signal --> Loop
+    Loop --> Processor
+    Processor --> Lifecycle
+    Processor --> Record
+    Loop -->|"registration order"| Schedule
+    Schedule --> Context
+    Loop -->|"advance after success"| Clock
+    Clock --> Calendar
+    Loop --> Metrics
+    Loop -->|"publish"| Snapshot
+    Snapshot -->|"read only"| Parser
+```
+
+| Component | Responsibility | Decisions |
+|---|---|---|
+| Tick counter | The authoritative simulated time: a Java `long` that is zero at the epoch and increases by one after each successful tick. | D-034, D-036, D-039 |
+| Calendar | Derives year, month, day, hour and minute from the tick counter and the minutes per tick. It stores no time of its own. | D-034, D-035, D-036 |
+| Lifecycle state | One of READY, RUNNING, PAUSED, STOPPED and FAILED. | D-032, D-040, D-050 |
+| Simulation system | A unit of simulation behaviour with a unique, stable string identifier. It executes once per tick and receives a `SimulationContext`. | D-037, D-062 |
+| `SimulationContext` | What a system receives when it executes. Its contents are defined in task 1.3.4. | D-037 |
+| System schedule | The registered systems, in registration order. It cannot change after startup. | D-038 |
+| Command | An immutable typed record implementing `SimulationCommand`. Its constructor performs structural validation. | D-041 |
+| Command queues | A control queue and a simulation queue, each a bounded `LinkedBlockingQueue`. | D-043, D-044, D-045 |
+| Command processor | Takes commands from the queues within the per-boundary limits, validates them in context, and applies or rejects them. | D-041, D-045, D-046 |
+| Command result | The structured outcome of a command, delivered through a `CompletableFuture`: applied, or rejected with a reason code. | D-042, D-057, D-058 |
+| Applied-command record | The order in which commands were applied, and the tick of each. | D-059 |
+| Snapshot | An immutable record of engine metadata, published through an `AtomicReference`. | D-053, D-054, D-055, D-056 |
+| Shutdown signal | A thread-safe, idempotent request to terminate, signalled independently of the command queues. | D-047 |
+| Coordination lock | A `ReentrantLock` whose `Condition` waits cover both queues, the pacing deadline and shutdown. | D-048 |
+| Random source | The dedicated, seeded source of all simulation randomness. | D-060 |
+| Event | A lightweight immutable record of something that happened in the simulation. | D-065 |
+| Event history | A bounded in-memory history of events. | D-066 |
+| Metrics | Engine-level and per-system performance measurements. | D-067 |
+
+### Commands in Milestone 1.3
+
+| Command | Queue | Source |
+|---|---|---|
+| pause, resume | Control | FR-TIME-005 |
+| step | Control | FR-TIME-006, D-051 |
+| speed | Control | FR-TIME-003, FR-PLAYER-002, D-052 |
+| stop | Control command or the shutdown signal ([OQ-031](../scope.md#open-questions)) | FR-TIME-005, D-047 |
+
+Inferred from D-050: `start` is the synchronized startup operation, not a queued command. Inferred: Milestone 1.3 defines no simulation-queue commands. Player-influence commands arrive with Milestone 1.16, so tests exercise the simulation queue with test-only commands.
+
+A rejection needs a reason code for each of these causes. The code names and the final set are PROPOSED in task 1.3.8.
+
+- The command's queue is full (D-044).
+- The command is not valid in the current lifecycle state (D-041).
+- A contextual argument check fails (D-041). The speed values that are allowed are [OQ-032](../scope.md#open-questions).
+- The engine is shutting down or has terminated (D-032, D-047).
+
+## System behaviour
+
+### Tick execution
+
+Each tick runs these steps in order (D-039):
+
+1. **Process commands.** Take up to the control limit from the control queue, then up to the simulation limit from the simulation queue, each in FIFO order (D-045, D-046). Validate each command in the current context, then apply it or reject it with a reason code (D-041, D-057). Record each applied command with its order and tick (D-059). Complete each result so that caller code cannot block the simulation thread (D-058).
+2. **Execute systems.** Run every registered system once, in registration order, each with a `SimulationContext` (D-037, D-038). Every system in the tick observes the tick counter's value from before the advance.
+3. **Advance the clock.** After every system has succeeded, increase the tick counter by one (D-039).
+4. **Publish a snapshot** of the new tick (D-055).
+5. **Apply pacing.** Wait for the next real-time deadline, while staying responsive to commands and shutdown (D-033, D-048).
+
+Inferred from [INV-007](../scope.md#state-invariants): when command processing leaves the engine in a state other than RUNNING, for example after an applied pause, steps 2 to 4 do not run for that tick.
+
+The first tick executes at tick 0, which is Year 1, Month 1, Day 1, 00:00 (D-036). When it completes, the counter is 1, which is 00:10 at the default of 10 minutes per tick.
+
+### Running and pacing
+
+- At a speed of S ticks per second, the pacing period is 1/S seconds (FR-TIME-003, D-033).
+- Pacing is fixed-rate. It never skips or merges ticks, never catches up, and accumulates no timing debt. Overruns are recorded in the metrics (D-033, D-067).
+- **PROPOSED** formalization of D-033, to settle in task 1.3.7: each deadline is one period after the previous one. When a tick ends after the next deadline (an overrun), the next tick starts at once and the schedule restarts from that tick's start, so no debt carries forward.
+- Pacing reads real time. Real-time measurements never feed simulation decisions (D-067, NFR-DET-002).
+- A speed change alters the pacing period only. Minutes per tick stay constant for the engine instance (D-052).
+
+### Pausing and stepping
+
+- While PAUSED, no tick runs, and the tick counter advances only through accepted step commands ([INV-007](../scope.md#state-invariants), D-051).
+- Each accepted step runs one complete tick through the same steps as a running tick (D-051).
+- The simulation thread waits on the coordination condition and wakes for commands or shutdown (D-048).
+
+### Startup
+
+- A new engine is READY. Systems are registered before startup, and the schedule cannot change after it (D-038).
+- Startup and initialization are synchronized (D-050). Inferred: the start operation returns once the simulation thread has finished initializing, and the engine is then RUNNING.
+- After startup, only the simulation thread changes the lifecycle state (D-050).
+
+### Shutdown
+
+- Shutdown is a thread-safe, idempotent signal that does not go through the command queues (D-047).
+- An active tick finishes, including its snapshot publication. Pending commands are then resolved, each future completing with a rejection reason. The thread terminates, and the engine is STOPPED unless it has already FAILED (D-047, D-057).
+- Inferred: commands submitted after shutdown are rejected at once, because no future may stay incomplete.
+- The application waits for engine termination for a bounded time, provisionally 10 seconds (D-070). If the wait expires, the application reports that termination did not complete. It never claims that an uncooperative system was terminated safely.
+
+## State transitions
+
+```mermaid
+stateDiagram-v2
+    [*] --> READY
+    READY --> RUNNING: start (synchronized startup)
+    RUNNING --> PAUSED: pause
+    PAUSED --> RUNNING: resume
+    PAUSED --> PAUSED: step (one complete tick)
+    RUNNING --> STOPPED: stop or shutdown
+    PAUSED --> STOPPED: stop or shutdown
+    RUNNING --> FAILED: unexpected exception
+    PAUSED --> FAILED: unexpected exception during a step
+    STOPPED --> [*]
+    FAILED --> [*]
+```
+
+| From | Event | To | Source |
+|---|---|---|---|
+| READY | start | RUNNING | FR-TIME-005, D-050 |
+| RUNNING | pause | PAUSED | FR-TIME-005 |
+| PAUSED | resume | RUNNING | FR-TIME-005 |
+| PAUSED | step | PAUSED, one tick later | FR-TIME-006, D-051 |
+| RUNNING or PAUSED | stop or shutdown | STOPPED | FR-TIME-005, D-047 |
+| RUNNING or PAUSED | unexpected exception | FAILED | FR-TIME-011, D-040 |
+| STOPPED or FAILED | anything | Unchanged; commands are rejected | FR-TIME-010, D-032 |
+
+These cases are open ([OQ-031](../scope.md#open-questions)): step while READY or RUNNING; stop or shutdown before start; speed in each state; redundant commands such as pause while PAUSED; a failure during startup initialization; and whether `stop` uses the shutdown signal.
+
+## Configuration
+
+The values are recorded in the [provisional parameters](../scope.md#provisional-parameters). Which provisional defaults become JSON configuration is [OQ-033](../scope.md#open-questions).
+
+| Parameter | Value | Status | Notes |
+|---|---|---|---|
+| Minutes per tick (`minutesPerTick`) | 10 | CONFIRMED (D-023); IMPLEMENTED in `SimulationConfig` | Constant for an engine instance (D-052). Supported values: [OQ-030](../scope.md#open-questions). |
+| Initial speed (`ticksPerSecond`) | 1 | IMPLEMENTED default | Changeable at runtime (D-052). Allowed values: [OQ-032](../scope.md#open-questions). |
+| Simulation queue capacity | 1,024 | CONFIRMED provisional default (D-046) | |
+| Control queue capacity | 64 | CONFIRMED provisional default (D-046) | |
+| Simulation commands per execution boundary | 128 | CONFIRMED provisional default (D-046) | |
+| Control commands per execution boundary | 64 | CONFIRMED provisional default (D-046) | |
+| Event history capacity | 1,024 events | CONFIRMED provisional default (D-066) | |
+| Engine termination wait | 10 seconds | CONFIRMED provisional default (D-070) | |
+| Random seed | TBD | OPEN | Source: [OQ-033](../scope.md#open-questions) |
+
+At the default configuration, a day is 144 ticks, a month 4,320 ticks and a year 51,840 ticks (D-035).
+
+## System interactions
+
+| Interacts with | Direction | Detail |
+|---|---|---|
+| Configuration | Engine reads | The validated `SimulationConfig` (`minutesPerTick`, `ticksPerSecond`) is passed in through the constructor (D-064, [NFR-CFG-001](../scope.md#non-functional-requirements)). |
+| CLI | CLI calls the engine | A dedicated parser turns text into engine operations (D-069). The CLI reads snapshots and uses standard Java input and output (D-068). The engine has no dependency on the CLI ([NFR-ARCH-001](../scope.md#non-functional-requirements)). |
+| Later simulation systems | Register with the engine | Systems from Milestone 1.4 onward register at explicit positions in the schedule. See the [architecture](../../architecture.md#simulation-system-scheduling). |
+| Persistence (Milestone 1.17) | Reads engine state | A save must preserve simulation time and the generator state ([FR-PERSIST-005](../scope.md#persistence), [OQ-019](../scope.md#open-questions)). |
+| Observability | Engine writes | Events, metrics and SLF4J logging. |
+
+## Error handling
+
+| Failure | Behaviour | Source |
+|---|---|---|
+| Invalid configuration | Startup stops with a clear error before the engine is created, as today. | NFR-CFG-001 |
+| Structurally invalid command arguments | The command's constructor throws, so nothing is submitted. | D-041 |
+| A command that is invalid in the current context | Rejected with a reason code; the state is unchanged. | D-041, D-057 |
+| A full queue | Rejected immediately; the caller is not blocked. | D-044, D-057 |
+| A duplicate system identifier, or registration after startup | Registration fails. The failure type is PROPOSED in task 1.3.5. | D-038, D-062 |
+| An unexpected exception during execution | The engine moves to FAILED. The remaining systems in the tick do not run and the counter does not advance. A failure status is published without exposing partially modified state, and the last valid snapshot is preserved. There is no rollback. | D-040, D-055 |
+| A result callback that blocks or throws | It does not block or fail the simulation thread. | D-058 |
+| The termination wait expires | The application reports it and does not claim a forced termination. | D-070 |
+
+## Concurrency and determinism
+
+| Thread | Does | Must not |
+|---|---|---|
+| Simulation thread: one dedicated platform thread (D-049) | Writes all mutable simulation state (D-063): the tick counter, the lifecycle after startup (D-050), the applied-command record, the random source, the event history and the metrics. Processes commands, runs systems and publishes snapshots. | Hold the coordination lock while systems execute or while futures complete (D-048). Be blocked by caller callbacks (D-058). Use real-time measurements in simulation decisions (D-067). |
+| Caller threads: the CLI and tests | Submit commands without blocking, start the engine, signal shutdown and read snapshots. | Mutate simulation state ([NFR-ARCH-003](../scope.md#non-functional-requirements)). |
+
+Coordination (D-048):
+
+- The simulation thread waits on a `Condition` of one `ReentrantLock` for a command in either queue, the pacing deadline, or shutdown.
+- No notification is lost. A submission or shutdown signal that arrives between the thread checking its conditions and starting to wait still wakes it.
+- Every wake-up re-checks the conditions, so spurious wake-ups cause no errors.
+
+Determinism (D-061):
+
+- The same implementation, configuration, seed and applied command sequence produce the same results.
+- Order comes from registration order (D-038), FIFO queues with control priority and fixed per-boundary limits (D-045, D-046), and the applied-command record (D-059). Randomness comes only from the seeded random source (D-060), and real-time measurements never influence the simulation (D-067).
+- The tick at which a command arrives depends on real time. That is why determinism is defined over the applied command sequence, which D-059 records together with each command's tick.
+- Guarantees across platforms and JDK builds are [OQ-020](../scope.md#open-questions).
+
+## Performance considerations
+
+- The engine has no numeric performance targets. Phase 1 targets are [OQ-024](../scope.md#open-questions).
+- The per-boundary limits bound the command-processing work in each tick (D-046), and Milestone 1.3 snapshots carry metadata only (D-056).
+- An overrun is recorded, not compensated (D-033).
+- The cost of full-world snapshots at Standard and Stress scale is [OQ-021](../scope.md#open-questions).
+
+## Persistence
+
+Milestone 1.3 adds nothing to saves. Later, [FR-PERSIST-005](../scope.md#persistence) requires a save to preserve simulation time, for which the tick counter is the authoritative value (D-034), and the random source state ([OQ-019](../scope.md#open-questions)).
+
+## Observability
+
+| Concern | Milestone 1.3 behaviour | Source |
+|---|---|---|
+| Events | Lightweight immutable events, kept in a bounded in-memory history with a provisional capacity of 1,024. The engine event types are PROPOSED in task 1.3.12. | D-065, D-066 |
+| Metrics | Engine-level measurements, including the overrun count, and per-system measurements keyed by system identifier. The full metric set is [OQ-023](../scope.md#open-questions). The CLI `metrics` command displays them. | D-033, D-062, D-067 |
+| Logging | SLF4J and Logback, as today. The structured format is [OQ-022](../scope.md#open-questions). | D-029 |
+| Inspection | The CLI `status`, `time` and `tick` commands read the latest snapshot. | NFR-ARCH-004, FR-PLAYER-008 |
+
+## Edge cases
+
+| Situation | Expected behaviour | Source |
+|---|---|---|
+| A pause arrives while a tick executes | The tick completes. The pause applies at the next boundary, and no further tick runs. | D-039, NFR-ARCH-003 |
+| Control and simulation commands are pending together | Control commands are processed first, then simulation commands, each queue in FIFO order and within its limit. | D-045, D-046 |
+| More commands are pending than the limit | The excess stays queued, in order, for the next boundary. | D-046 |
+| A queue is full | The command is rejected immediately with a reason code. | D-044, D-057 |
+| A tick overruns its period | The next tick starts without waiting. There is no catch-up burst, and the overrun is recorded. | D-033 |
+| The speed changes during a pacing wait | The period changes and minutes per tick do not. When the change affects the current wait is settled in task 1.3.10. | D-052 |
+| Several step commands are queued while paused | Each accepted step runs one complete tick. How many run per boundary is settled in task 1.3.10. | D-051 |
+| A system throws during a step | The engine moves to FAILED, as for a running tick. | D-040, D-051 |
+| Shutdown is signalled during a tick | The tick finishes and publishes. Pending commands are resolved, and the engine is STOPPED. | D-047 |
+| Shutdown is signalled twice, or from two threads | Same effect as signalling it once. | D-047 |
+| A command is submitted to a STOPPED or FAILED engine | Inferred: rejected at once with a reason code. | D-032, D-044, D-057 |
+| Commands are pending when the engine fails | Inferred: resolved with a rejection, as at shutdown. | D-040, D-047 |
+| A result callback blocks | The simulation thread is unaffected. | D-058 |
+| Shutdown before start, or step while RUNNING | Open: [OQ-031](../scope.md#open-questions). | |
+| Minutes per tick that do not divide a day evenly | Open: [OQ-030](../scope.md#open-questions). | |
+| A very large tick counter | Overflow handling is settled in task 1.3.2. | D-034 |
+
+## Testing strategy
+
+| Category | Engine coverage |
+|---|---|
+| Unit tests (`*Test`) | Calendar conversion, lifecycle transitions, schedule registration, synchronous tick execution without the simulation thread, command validation and processing order, snapshot immutability, random source reproducibility, event history bounds, and the CLI parser. |
+| Concurrency integration tests (`*IT`) | The threaded engine: pacing, coordination, shutdown and result-delivery isolation. Tests wait on observable conditions such as latches and published snapshots, never on fixed sleeps (D-071). **PROPOSED:** pacing tests use a controllable time source. |
+| Determinism tests | Repeated runs with the same configuration, seed and applied command sequence (AC-ENGINE-37, AC-ENGINE-38). |
+| State invariant tests | [INV-007](../scope.md#state-invariants) after every tick of the pause and step scenarios. |
+| CLI tests | The parser on its own, and the CLI driven through in-memory input and output streams. |
+
+## Acceptance criteria
+
+**PROPOSED.** These criteria were derived from the CONFIRMED decisions at the owner's request and await owner review. "Provisional" values come from the [provisional parameters](../scope.md#provisional-parameters). Tasks refer to the [implementation plan](../milestones/1.3-core-simulation-engine.md).
+
+### Clock and calendar criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-01 | At tick 0 the calendar reads Year 1, Month 1, Day 1, 00:00. | FR-TIME-009; D-036 | 1.3.2 |
+| AC-ENGINE-02 | At 10 minutes per tick: tick 1 is Year 1, Month 1, Day 1, 00:10; tick 143 is Day 1, 23:50; tick 144 is Day 2, 00:00; tick 4,320 is Month 2, Day 1, 00:00; and tick 51,840 is Year 2, Month 1, Day 1, 00:00. | FR-TIME-008; D-035 | 1.3.2 |
+| AC-ENGINE-03 | Every year has 360 days and there are no leap years. At the default configuration, the first tick of each year is exactly 51,840 ticks after the first tick of the previous year. | FR-TIME-008; D-035 | 1.3.2 |
+| AC-ENGINE-04 | The tick counter is a `long` and is the only time value the engine advances. Converting the same tick at the same minutes per tick always gives the same date. | FR-TIME-001, FR-TIME-004; D-034 | 1.3.2 |
+
+### Lifecycle criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-05 | A new engine is READY. Start moves it to RUNNING, pause moves RUNNING to PAUSED, resume moves PAUSED to RUNNING, and stop moves RUNNING or PAUSED to STOPPED. | FR-TIME-005; D-032 | 1.3.3 |
+| AC-ENGINE-06 | After a successful start returns, the simulation thread has finished initialization and the engine reports RUNNING. After startup, every lifecycle change is made on the simulation thread. | FR-TIME-005; D-050 | 1.3.3, 1.3.7 |
+| AC-ENGINE-07 | In STOPPED or FAILED, a start attempt fails and every submitted command is rejected with a reason code. The state does not change. | FR-TIME-010; D-032, D-057 | 1.3.3, 1.3.8 |
+| AC-ENGINE-08 | When a system throws an unexpected exception, the remaining systems in that tick do not run, the tick counter does not advance, and the engine moves to FAILED. The published snapshot reports FAILED with the tick and calendar time of the last successful tick. | FR-TIME-011; D-039, D-040, D-055 | 1.3.6, 1.3.11 |
+
+### Tick execution criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-09 | Every tick runs each registered system exactly once, in registration order. | FR-TIME-007; D-038 | 1.3.5, 1.3.6 |
+| AC-ENGINE-10 | Registering a system whose identifier is already registered fails, and so does any registration after startup. | FR-TIME-007; D-038, D-062 | 1.3.5 |
+| AC-ENGINE-11 | Within a tick, commands are processed before any system runs, and every system observes the same tick value from before the advance. The counter increases by exactly one, only after the last system succeeds, and the snapshot is published after the increase. | FR-TIME-001; D-037, D-039 | 1.3.6 |
+| AC-ENGINE-12 | A tick can be executed synchronously, without the simulation thread, with the same result as on the thread. | NFR-TEST-001; D-071 | 1.3.6 |
+
+### Pacing and speed criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-13 | While RUNNING at S ticks per second, with every tick finishing inside its budget, consecutive tick starts are 1/S seconds apart. | FR-TIME-003; D-033 | 1.3.7 |
+| AC-ENGINE-14 | When a tick overruns its period, the next tick starts without waiting, no tick is skipped or merged, later ticks do not run early to catch up, and the overrun count increases by one. | FR-TIME-003; D-033, D-067 | 1.3.7, 1.3.12 |
+| AC-ENGINE-15 | The same number of ticks gives the same calendar time at any speed and with any tick duration. | FR-TIME-004; D-033, D-034 | 1.3.7 |
+| AC-ENGINE-16 | A speed change alters only the real-time period between ticks. Minutes per tick and the calendar are unchanged. | FR-TIME-002, FR-TIME-003, FR-PLAYER-002; D-052 | 1.3.10 |
+| AC-ENGINE-17 | While PAUSED, the tick counter changes only through accepted steps. Each accepted step increases it by exactly one and runs every system once through the normal tick path. | FR-TIME-006, INV-007; D-051 | 1.3.10 |
+
+### Command criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-18 | Submitting a command never blocks the caller. When the command's queue is full, the returned future is already completed with a rejection whose reason code identifies the full queue. | NFR-ARCH-009; D-044, D-057 | 1.3.8 |
+| AC-ENGINE-19 | Every submitted command's future completes with a structured result: applied, or rejected with a machine-readable reason code. | NFR-ARCH-010; D-042, D-057 | 1.3.8 |
+| AC-ENGINE-20 | Commands from the same queue are processed in submission order. At each execution boundary, pending control commands are processed before simulation commands. | NFR-ARCH-003; D-045 | 1.3.8 |
+| AC-ENGINE-21 | At one execution boundary, at most the control limit (provisional 64) and the simulation limit (provisional 128) are processed. The remaining commands stay queued, in order, for the next boundary. | NFR-ARCH-003; D-046 | 1.3.8 |
+| AC-ENGINE-22 | A command with structurally invalid arguments cannot be constructed. A structurally valid command that is invalid in the current context is rejected with a reason code and changes nothing. | NFR-ARCH-010; D-041, D-057 | 1.3.8 |
+| AC-ENGINE-23 | Each applied command is recorded once, in application order, with the tick at which it was applied. Rejected commands are not recorded as applied. | NFR-DET-001; D-059 | 1.3.8 |
+| AC-ENGINE-24 | A callback on a command result that blocks or throws does not delay or fail the simulation thread, and ticks continue on schedule. | NFR-ARCH-010; D-058 | 1.3.8 |
+
+### Concurrency criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-25 | The engine runs on one dedicated platform thread, not a virtual thread, and only that thread writes simulation state. | NFR-ARCH-002; D-049, D-063 | 1.3.7 |
+| AC-ENGINE-26 | A command submitted while the engine is PAUSED is processed without waiting for a timeout, and repeated runs of the test never miss a submission. | NFR-ARCH-002; D-048 | 1.3.9 |
+| AC-ENGINE-27 | A system or a result callback that submits a command does not deadlock, because the coordination lock is not held while systems run or results complete. | NFR-ARCH-002; D-048, D-058 | 1.3.9 |
+| AC-ENGINE-28 | Under concurrent submission from several threads, every command is either queued or rejected, and every future completes. | NFR-ARCH-009, NFR-ARCH-010; D-042, D-044 | 1.3.8, 1.3.9 |
+
+### Shutdown criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-29 | A shutdown signalled during a tick lets that tick finish and publish its snapshot before the thread terminates. The engine then reports STOPPED. | NFR-ARCH-011; D-047 | 1.3.9 |
+| AC-ENGINE-30 | After shutdown, every pending command and every later submission completes with a rejection reason. No future stays incomplete. | NFR-ARCH-011; D-047, D-057 | 1.3.9 |
+| AC-ENGINE-31 | Signalling shutdown more than once, or from several threads at once, has the same effect as signalling it once. | NFR-ARCH-011; D-047 | 1.3.9 |
+| AC-ENGINE-32 | The application's wait for engine termination ends within the provisional timeout of 10 seconds. If the engine has not terminated by then, the application reports it and does not claim a forced termination. | NFR-ARCH-011; D-070 | 1.3.9, 1.3.13 |
+
+### Snapshot criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-33 | After each successful tick, the published snapshot carries the tick counter after the advance, its calendar time and the lifecycle state. | NFR-ARCH-004; D-055, D-056 | 1.3.11 |
+| AC-ENGINE-34 | A command that changes the lifecycle state or the speed causes a snapshot showing the change to be published without a tick running. | NFR-ARCH-004; D-055 | 1.3.11 |
+| AC-ENGINE-35 | A published snapshot never changes, and a reader can modify neither the snapshot nor any data reachable from it. | NFR-ARCH-004; D-053 | 1.3.11 |
+| AC-ENGINE-36 | A reader on another thread always obtains a whole snapshot from a single publication, never fields from two different publications. | NFR-ARCH-004; D-054 | 1.3.11 |
+
+### Determinism criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-37 | Two runs with the same implementation, configuration, seed and applied command sequence produce identical snapshots, apart from real-time measurements, and identical applied-command records at every tick compared. | NFR-DET-001, AC-003; D-061 | 1.3.14 |
+| AC-ENGINE-38 | Running at different speeds, or with different tick durations, does not change the simulation results at a given tick. | NFR-DET-002; D-033, D-067 | 1.3.14 |
+| AC-ENGINE-39 | Two random sources created with the same seed produce the same sequence. | NFR-DET-002; D-060 | 1.3.12 |
+
+### Events and metrics criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-40 | The event history never holds more than its capacity (provisional 1,024 events) and keeps the most recent events. | FR-OBS-007, FR-OBS-010; D-065, D-066 | 1.3.12 |
+| AC-ENGINE-41 | The metrics report engine-level measurements, including tick durations and the overrun count, and each system's execution time by system identifier. | FR-OBS-009; D-062, D-067 | 1.3.12 |
+
+### CLI criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-42 | The CLI accepts start, pause, resume, stop, step, speed, status, time, tick, metrics, help and exit, and answers any other input with an error message. | FR-PLAYER-008 | 1.3.13 |
+| AC-ENGINE-43 | The parser is tested without an engine. Malformed or unknown input produces an error and submits nothing. | NFR-ARCH-001; D-069 | 1.3.13 |
+| AC-ENGINE-44 | pause, resume, step and speed reach the engine only as submitted commands. The CLI shows each command's result, including the reason code of a rejection. | NFR-ARCH-003, NFR-ARCH-010; D-042, D-057 | 1.3.13 |
+| AC-ENGINE-45 | status, time and tick are answered from the latest published snapshot, and metrics from the published metrics, without submitting commands or waiting for the simulation thread. | NFR-ARCH-004, FR-PLAYER-008 | 1.3.13 |
+| AC-ENGINE-46 | exit performs the graceful application shutdown and then ends the process. | NFR-ARCH-011; D-070 | 1.3.13 |
+| AC-ENGINE-47 | The CLI uses only standard Java input and output, and the simulation keeps ticking while the CLI waits for input. | NFR-ARCH-001; D-068 | 1.3.13 |
+
+### Test approach criteria
+
+| ID | Criterion | Covers | Task |
+|---|---|---|---|
+| AC-ENGINE-48 | No correctness test depends on a fixed sleep. Tests wait on observable conditions or a controllable time source. | NFR-TEST-001; D-071 | All |
+
+## Future extensibility
+
+These directions come from the decisions:
+
+- The simulation thread is a platform thread initially (D-049).
+- Full-world snapshot strategies stay open until the relevant systems exist (D-056, [OQ-021](../scope.md#open-questions)).
+- Full replay is deferred; Milestone 1.3 only records the applied commands (D-059).
+- The persistence-compatible generator algorithm is open (D-060, [OQ-019](../scope.md#open-questions)).
+- Guarantees across platforms and JDK builds are open (D-061, [OQ-020](../scope.md#open-questions)).
+- There is no transactional rollback during Phase 1 (D-040).
+- Parallel execution is a future direction (D-017; [architecture](../../architecture.md#future-parallelization)).
+
+## Open questions
+
+| ID | Topic | Affects |
+|---|---|---|
+| [OQ-030](../scope.md#open-questions) | Supported minutes-per-tick values for the calendar | Task 1.3.2 |
+| [OQ-031](../scope.md#open-questions) | Command acceptance in each lifecycle state, and lifecycle edge cases | Tasks 1.3.3, 1.3.8, 1.3.9, 1.3.10 |
+| [OQ-032](../scope.md#open-questions) | Allowed runtime speed values | Tasks 1.3.10, 1.3.13 |
+| [OQ-033](../scope.md#open-questions) | Which provisional defaults become configuration, and the seed source | Tasks 1.3.8, 1.3.12 |
+| [OQ-017](../scope.md#open-questions) | CLI argument syntax, output format, and behaviour after stop or failure | Task 1.3.13 |
+| [OQ-023](../scope.md#open-questions) | The metric set and the remaining retention settings | Task 1.3.12 |
+| [OQ-019](../scope.md#open-questions) | The persistence-compatible generator algorithm | Task 1.3.12 (abstraction only); needed by Milestone 1.17 |
+| [OQ-020](../scope.md#open-questions) | Determinism across platforms and JDK builds | Not needed for Milestone 1.3 |
+| [OQ-021](../scope.md#open-questions) | Full-world snapshot strategy at scale | Not needed for Milestone 1.3 |
+
+Implementation-level design points, such as the exact pacing rule and the result-delivery mechanism, are listed with their tasks in the [implementation plan](../milestones/1.3-core-simulation-engine.md).
+
+## Decision traceability
+
+The owner approved these decisions on 2026-12-23. The discussion identifiers are kept as aliases.
+
+| Alias | Decision | Topic |
+|---|---|---|
+| ED-001 | D-032 | Engine lifecycle |
+| ED-002 | D-033 | Tick pacing |
+| ED-003 | D-034 | Tick counter and calendar separation |
+| ED-004 | D-035 | Simulation calendar |
+| ED-005 | D-036 | Calendar epoch |
+| ED-006 | D-037 | Simulation system abstraction |
+| ED-007 | D-038 | System execution order |
+| ED-008 | D-039 | Tick execution sequence |
+| ED-009 | D-040 | Tick failure handling |
+| ED-010 | D-041 | Command representation |
+| ED-011 | D-042 | Command acknowledgement |
+| ED-012 | D-043 | Command queue implementation |
+| ED-013 | D-044 | Command queue bounds |
+| ED-014 | D-045 | Control and simulation queues |
+| ED-015 | D-046 | Command processing limits |
+| ED-016 | D-047 | Shutdown signal |
+| ED-017 | D-048 | Thread coordination |
+| ED-018 | D-049 | Simulation thread type |
+| ED-019 | D-050 | Startup and lifecycle ownership |
+| ED-020 | D-051 | Manual stepping |
+| ED-021 | D-052 | Runtime speed control |
+| ED-022 | D-053 | Snapshot representation |
+| ED-023 | D-054 | Snapshot publication |
+| ED-024 | D-055 | Snapshot publication points |
+| ED-025 | D-056 | Initial snapshot content |
+| ED-026 | D-057 | Command rejection results |
+| ED-027 | D-058 | Command result delivery |
+| ED-028 | D-059 | Applied command record |
+| ED-029 | D-060 | Random source |
+| ED-030 | D-061 | Determinism scope |
+| ED-031 | D-062 | System identifiers |
+| ED-032 | D-063 | Simulation state ownership |
+| ED-033 | D-064 | Dependency wiring |
+| ED-034 | D-065 | Simulation events |
+| ED-035 | D-066 | Event history |
+| ED-036 | D-067 | Performance metrics |
+| ED-037 | D-068 | CLI input and output |
+| ED-038 | D-069 | CLI command parsing |
+| ED-039 | D-070 | Application shutdown |
+| ED-040 | D-071 | Engine testing approach |
+
+## Related documentation
+
+- [Phase 1 scope: simulation time](../scope.md#simulation-time), [non-functional requirements](../scope.md#non-functional-requirements), [open questions](../scope.md#open-questions) and [provisional parameters](../scope.md#provisional-parameters).
+- [Decision register](../../decisions/README.md), D-032 to D-071.
+- [Architecture: simulation execution model](../../architecture.md#simulation-execution-model), [command processing](../../architecture.md#command-processing) and [world-state ownership and snapshots](../../architecture.md#world-state-ownership-and-snapshots).
+- [Milestone 1.3 implementation plan](../milestones/1.3-core-simulation-engine.md) and the [roadmap](../../roadmap.md#milestone-13-tasks).

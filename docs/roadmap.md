@@ -11,9 +11,9 @@ Status labels (CONFIRMED, IMPLEMENTED, VERIFIED, PROPOSED, DEFERRED, OPEN, TBD) 
 | Phase | 1 |
 | Last completed milestone | 1.2, Project initialization (Complete) |
 | Current milestone | 1.3, Core simulation engine (In progress) |
-| Current task | 1.3.1, Detailed engine requirements and architecture (In progress) |
+| Current task | 1.3.2, Simulation clock and calendar (In progress) |
 
-Milestone 1.2 is complete. Milestone 1.3 has started with task 1.3.1; see [Milestone 1.3 tasks](#milestone-13-tasks). The simulation engine has not been implemented yet. The repository contains only build, configuration loading, logging, test and CI infrastructure. See [current capabilities](../README.md#current-capabilities).
+Milestone 1.2 is complete. In Milestone 1.3, task 1.3.1 is complete and task 1.3.2 is current; see [Milestone 1.3 tasks](#milestone-13-tasks) and the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md). The simulation engine has not been implemented yet. The repository contains only build, configuration loading, logging, test and CI infrastructure. See [current capabilities](../README.md#current-capabilities).
 
 ## Phase 1 milestones
 
@@ -23,7 +23,7 @@ Statuses are **CONFIRMED**. The Scope column is **PROPOSED**. It links each mile
 |---|---|---|---|
 | 1.1 | Scope definition | Complete | Recorded in [scope.md](phase-1/scope.md) and the [decision register](decisions/README.md) |
 | 1.2 | Project initialization | Complete | [NFR-TECH](phase-1/scope.md#non-functional-requirements), [NFR-CFG-001](phase-1/scope.md#non-functional-requirements), [NFR-TEST-001](phase-1/scope.md#non-functional-requirements); see [Milestone 1.2 tasks](#milestone-12-tasks) |
-| 1.3 | Core simulation engine | In progress | [FR-TIME](phase-1/scope.md#simulation-time), [NFR-ARCH-002 to NFR-ARCH-004](phase-1/scope.md#non-functional-requirements), [NFR-DET](phase-1/scope.md#non-functional-requirements); see [Milestone 1.3 tasks](#milestone-13-tasks) |
+| 1.3 | Core simulation engine | In progress | [FR-TIME](phase-1/scope.md#simulation-time), [NFR-ARCH-002 to NFR-ARCH-004, NFR-ARCH-009 to NFR-ARCH-011](phase-1/scope.md#non-functional-requirements), [NFR-DET](phase-1/scope.md#non-functional-requirements), [FR-PLAYER-002, FR-PLAYER-008](phase-1/scope.md#player-interaction), and the engine-level parts of [FR-OBS-007, FR-OBS-009 and FR-OBS-010](phase-1/scope.md#observability); see [Milestone 1.3 tasks](#milestone-13-tasks) and the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md) |
 | 1.4 | Hexagonal world foundation | Pending | [FR-WORLD-001 to FR-WORLD-003, FR-WORLD-008](phase-1/scope.md#world-representation) |
 | 1.5 | Procedural world generation | Pending | [FR-WORLD-004 to FR-WORLD-007](phase-1/scope.md#world-representation) |
 | 1.6 | Dynamic resource system | Pending | [FR-RES](phase-1/scope.md#resources) |
@@ -36,7 +36,7 @@ Statuses are **CONFIRMED**. The Scope column is **PROPOSED**. It links each mile
 | 1.13 | Emergent settlements | Pending | [FR-SETTLE](phase-1/scope.md#settlements) |
 | 1.14 | Economy and occupations | Pending | [FR-ECON](phase-1/scope.md#economy) |
 | 1.15 | Population lifecycle | Pending | [FR-POP](phase-1/scope.md#population-lifecycle) |
-| 1.16 | Player influence | Pending | [FR-PLAYER](phase-1/scope.md#player-interaction) |
+| 1.16 | Player influence | Pending | [FR-PLAYER-001, FR-PLAYER-003 to FR-PLAYER-007](phase-1/scope.md#player-interaction) |
 | 1.17 | Persistence | Pending | [FR-PERSIST](phase-1/scope.md#persistence), [NFR-ARCH-006](phase-1/scope.md#non-functional-requirements) |
 | 1.18 | Extended observability | Pending | [FR-OBS](phase-1/scope.md#observability) |
 | 1.19 | Validation and benchmarking | Pending | [NFR-PERF](phase-1/scope.md#non-functional-requirements), [Testing strategy](phase-1/scope.md#testing-strategy), [AC-001 to AC-009](phase-1/scope.md#acceptance-criteria) |
@@ -60,11 +60,25 @@ Milestone 1.2 is Complete. Tasks 1.2.1 to 1.2.7 are Complete. The commit mapping
 
 ## Milestone 1.3 tasks
 
-Milestone 1.3 is In progress. Tasks after 1.3.1 are not defined yet (TBD).
+Milestone 1.3 is In progress. The task breakdown is **CONFIRMED** by the owner (2026-12-23). Each task's objective, deliverables, tests and design points are in the [Milestone 1.3 implementation plan](phase-1/milestones/1.3-core-simulation-engine.md), and the engine behaviour is in the [core simulation engine specification](phase-1/systems/core-simulation-engine.md).
 
 | Task | Status | Evidence |
 |---|---|---|
-| 1.3.1 Detailed engine requirements and architecture | In progress | Set as the current task by the owner. No deliverables yet. |
+| 1.3.1 Detailed requirements and architecture | Complete | Owner approved decisions D-032 to D-071 on 2026-12-23. Deliverables: the [core simulation engine specification](phase-1/systems/core-simulation-engine.md), the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md), the register entries, and the updates to the scope, architecture, this roadmap, the README and CONTRIBUTING. `check_docs.py` reports 0 problems. |
+| 1.3.2 Simulation clock and calendar | In progress | Set as the current task by the owner. Work has started; there is no completion evidence yet. |
+| 1.3.3 Engine lifecycle and state management | Pending | — |
+| 1.3.4 Simulation context and system abstraction | Pending | — |
+| 1.3.5 System registration and scheduling | Pending | — |
+| 1.3.6 Synchronous fixed-tick execution | Pending | — |
+| 1.3.7 Dedicated simulation thread and pacing | Pending | — |
+| 1.3.8 Command infrastructure | Pending | — |
+| 1.3.9 Thread coordination and shutdown | Pending | — |
+| 1.3.10 Manual stepping and runtime speed control | Pending | — |
+| 1.3.11 Immutable snapshots | Pending | — |
+| 1.3.12 Randomness, events and performance metrics | Pending | — |
+| 1.3.13 CLI integration | Pending | — |
+| 1.3.14 Integration and determinism testing | Pending | — |
+| 1.3.15 Milestone validation and documentation | Pending | — |
 
 ## Milestone objectives and completion criteria
 
@@ -83,7 +97,7 @@ Each row below adds only what is specific to the milestone.
 
 | Milestone | Objective | Additional criteria |
 |---|---|---|
-| 1.3 Core simulation engine | Advance the simulation in fixed ticks on a dedicated thread, controlled through a command queue, with deterministic system order. | Start, pause, resume, stop and manual step are tested. System execution order is deterministic. INV-007 is tested. Lifecycle details are open ([OQ-028](phase-1/scope.md#open-questions)). |
+| 1.3 Core simulation engine | Advance the simulation in fixed ticks on a dedicated thread, controlled through bounded command queues, with deterministic system order. | Start, pause, resume, stop and manual step are tested. System execution order is deterministic. INV-007 is tested. The acceptance criteria in the [engine specification](phase-1/systems/core-simulation-engine.md#acceptance-criteria) are VERIFIED. Open: [OQ-017](phase-1/scope.md#open-questions), [OQ-023](phase-1/scope.md#open-questions), [OQ-030](phase-1/scope.md#open-questions) to [OQ-033](phase-1/scope.md#open-questions). |
 | 1.4 Hexagonal world foundation | Represent a configurable hexagonal tile world in which terrain determines accessibility and movement cost. | Open: [OQ-001](phase-1/scope.md#open-questions) (coordinates), [OQ-002](phase-1/scope.md#open-questions) (edges), [OQ-003](phase-1/scope.md#open-questions) (terrain). |
 | 1.5 Procedural world generation | Generate the world, its resources and its initial population reproducibly from a seed. | The same seed and configuration produce an identical world. |
 | 1.6 Dynamic resource system | Model renewable and non-renewable resources that are extracted, regenerate and deplete. | INV-001 and INV-006 are tested. Open: [OQ-004](phase-1/scope.md#open-questions). |
@@ -165,11 +179,12 @@ The graph omits one known conflict. The temperature and shelter needs in 1.8 dep
 
 - Milestone 1.1, scope definition, recorded in [scope.md](phase-1/scope.md) and the [decision register](decisions/README.md).
 - Milestone 1.2, tasks 1.2.1 to 1.2.7: project setup, Maven infrastructure, testing infrastructure, logging infrastructure, JSON processing infrastructure, GitHub Actions CI and project documentation.
+- Milestone 1.3, task 1.3.1: the engine requirements and architecture, recorded in the [core simulation engine specification](phase-1/systems/core-simulation-engine.md) and the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md).
 - The resulting repository capabilities are listed in the [README](../README.md#current-capabilities). They do not include a simulation engine.
 
 ### Pending
 
-- Milestone 1.3, core simulation engine (In progress), at task 1.3.1, detailed engine requirements and architecture (In progress).
+- Milestone 1.3, core simulation engine (In progress), at task 1.3.2, simulation clock and calendar (In progress). Tasks 1.3.3 to 1.3.15 are Pending.
 - Milestones 1.4 to 1.20, as listed in [Phase 1 milestones](#phase-1-milestones).
 
 ### Deferred

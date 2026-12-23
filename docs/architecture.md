@@ -92,7 +92,7 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs this command on Te
 
 ## Planned Phase 1 architecture
 
-**Not implemented.** The structure follows the confirmed technical direction (D-001, D-017, D-018, D-021, D-028, D-029). Specific mechanisms are labelled PROPOSED.
+**Not implemented.** The structure follows the confirmed technical direction (D-001, D-017, D-018, D-021, D-028, D-029). Specific mechanisms are labelled PROPOSED. The engine mechanisms confirmed for Milestone 1.3 (D-032 to D-071) are detailed in the [core simulation engine specification](phase-1/systems/core-simulation-engine.md).
 
 ### System boundaries
 
@@ -103,10 +103,10 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs this command on Te
 | Configuration | Load and validate JSON configuration and data catalogues | Nothing else in the application |
 | Simulation engine | World state, tick loop, systems, commands, snapshots | Configuration types |
 | Persistence | Save and restore simulation state as versioned JSON | Engine state model, configuration |
-| Presentation (CLI) | Read input, submit commands, render snapshots | Engine command and snapshot API |
+| Presentation (CLI) | Read input through standard Java input and output (D-068), parse it with a dedicated parser (D-069), submit commands, render snapshots | Engine command and snapshot API |
 | Observability | Logging, events, metrics, inspection data | Engine event and metric API |
 
-The engine never depends on persistence or presentation.
+The engine never depends on persistence or presentation. Components are wired by explicit constructor injection, without a dependency injection framework (D-064).
 
 ```mermaid
 flowchart TB
@@ -118,7 +118,7 @@ flowchart TB
         Systems["Simulation systems"]
         State[("World state: entities and components")]
     end
-    Queue[["Thread-safe command queue"]]
+    Queue[["Bounded control and simulation command queues"]]
     Snap[["Latest read-only snapshot"]]
     Config["Configuration"]
     Persist["Persistence: JSON saves"]
@@ -126,7 +126,7 @@ flowchart TB
 
     Config -->|"validated configuration"| Loop
     CLI -->|"submit commands"| Queue
-    Queue -->|"drained at tick boundary"| Loop
+    Queue -->|"processed between ticks, control first"| Loop
     Loop -->|"fixed order"| Systems
     Systems -->|"single writer"| State
     Loop -->|"publish after each tick"| Snap
@@ -140,78 +140,96 @@ flowchart TB
 
 **CONFIRMED.** Fixed ticks of 10 simulated minutes (D-006, D-023). Speed is configurable ([FR-TIME-003](phase-1/scope.md#simulation-time)). Simulated time is independent of real time ([FR-TIME-004](phase-1/scope.md#simulation-time)). The simulation supports start, pause, resume, stop and manual stepping ([FR-TIME-005](phase-1/scope.md#simulation-time), [FR-TIME-006](phase-1/scope.md#simulation-time)).
 
-**PROPOSED** lifecycle. Whether a stopped simulation can restart is [OQ-028](phase-1/scope.md#open-questions).
+**CONFIRMED** lifecycle (D-032, D-040, D-050, D-051). STOPPED and FAILED are terminal, and a stopped or failed engine cannot restart ([FR-TIME-010](phase-1/scope.md#simulation-time), [FR-TIME-011](phase-1/scope.md#simulation-time)). Command acceptance in the states and transitions not shown, such as shutdown before start, is [OQ-031](phase-1/scope.md#open-questions).
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Ready
-    Ready --> Running: start
-    Running --> Paused: pause
-    Paused --> Running: resume
-    Paused --> Paused: step one tick
-    Running --> Stopped: stop
-    Paused --> Stopped: stop
-    Stopped --> [*]
+    [*] --> READY
+    READY --> RUNNING: start
+    RUNNING --> PAUSED: pause
+    PAUSED --> RUNNING: resume
+    PAUSED --> PAUSED: step one tick
+    RUNNING --> STOPPED: stop or shutdown
+    PAUSED --> STOPPED: stop or shutdown
+    RUNNING --> FAILED: unexpected exception
+    PAUSED --> FAILED: unexpected exception during a step
+    STOPPED --> [*]
+    FAILED --> [*]
 ```
 
-**PROPOSED** pacing:
+**CONFIRMED** pacing (D-033, D-051, D-052):
 
 - While running, the loop targets one tick every `1 / ticksPerSecond` seconds of real time.
-- Ticks are never skipped or merged. A tick that overruns its budget slows the simulation down instead of changing simulated time, which keeps runs deterministic. Overrun handling is [OQ-028](phase-1/scope.md#open-questions).
-- While paused, simulated time advances only through an explicit step command (INV-007).
+- Ticks are never skipped or merged. A tick that overruns its budget slows the simulation down instead of changing simulated time, which keeps runs deterministic. Pacing is fixed-rate without catch-up or accumulated timing debt, and overruns are recorded.
+- While paused, simulated time advances only through an explicit step command (INV-007). Each accepted step executes one complete tick through the normal tick sequence.
+- Changing the speed at runtime affects real-time pacing only. Simulated minutes per tick stay constant for an engine instance.
 
-**PROPOSED** tick sequence:
+**CONFIRMED** tick sequence (D-039): process commands, execute systems, advance the clock after successful execution, publish a snapshot and apply pacing. An unexpected exception moves the engine to FAILED without advancing the clock (D-040).
 
 ```mermaid
 sequenceDiagram
     participant CLI as CLI thread
-    participant Q as Command queue
+    participant Q as Command queues
     participant Sim as Simulation thread
     participant S as Snapshot reference
-    CLI->>Q: submit command
+    CLI->>Q: submit command (rejected at once if the queue is full)
     loop Every tick
-        Sim->>Q: drain pending commands
-        Sim->>Sim: validate and apply commands in arrival order
-        Sim->>Sim: run systems in fixed order
-        Sim->>Sim: advance simulated clock
-        Sim->>S: publish read-only snapshot
+        Sim->>Q: take control commands, then simulation commands, within the per-boundary limits
+        Sim->>Sim: validate and apply commands in FIFO order per queue
+        Sim->>Sim: run systems in registration order
+        Sim->>Sim: advance the tick counter after every system succeeds
+        Sim->>S: publish immutable snapshot
+        Sim->>Sim: wait for the next pacing deadline
     end
     CLI->>S: read latest snapshot
 ```
 
 ### Thread ownership
 
-**CONFIRMED.** A dedicated simulation thread initially (D-017), which is the single writer of world state ([NFR-ARCH-002](phase-1/scope.md#non-functional-requirements)).
+**CONFIRMED.** A dedicated simulation thread initially (D-017), which is a Java platform thread (D-049) and the single writer of mutable simulation state ([NFR-ARCH-002](phase-1/scope.md#non-functional-requirements), D-063). Startup is synchronized with its initialization, and after startup the simulation thread owns lifecycle transitions (D-050).
 
 | Thread | Owns | Reads | Must not |
 |---|---|---|---|
-| Simulation thread | World state, simulated clock, random generators, scheduler, event buffer | Command queue | Block on console input or output |
+| Simulation thread | World state, simulated clock, random generators, scheduler, event buffer | Command queues | Block on console input or output |
 | CLI thread | Console input and output, rendering | Published snapshots | Mutate world state or call simulation systems |
 
 Persistence runs on the simulation thread at a tick boundary, or works from a published snapshot. Either way it never touches state while a tick is in progress (PROPOSED).
+
+**CONFIRMED** coordination and shutdown (D-047, D-048, D-070). The simulation thread waits on a `ReentrantLock` `Condition` that covers both command queues, the pacing deadline and shutdown, without losing notifications or failing on spurious wake-ups. It does not hold the lock while executing systems or completing futures. Shutdown is an independent, thread-safe and idempotent signal: an active tick finishes, pending commands are resolved, and the thread terminates. The application waits for termination for a bounded time, provisionally 10 seconds, and never claims that an uncooperative system can be forcibly terminated safely ([NFR-ARCH-011](phase-1/scope.md#non-functional-requirements)).
 
 ### Command processing
 
 **CONFIRMED.** The CLI submits commands through a thread-safe queue. The simulation processes them at tick boundaries ([NFR-ARCH-003](phase-1/scope.md#non-functional-requirements)).
 
+**CONFIRMED** mechanisms (D-041 to D-046, D-057 to D-059):
+
+- Commands are immutable typed records implementing a common `SimulationCommand` interface. Constructors perform structural validation, and the command processor performs contextual validation (D-041).
+- There are two bounded `LinkedBlockingQueue`s, one for control commands and one for simulation commands. Each is FIFO, and control commands have priority (D-043 to D-045). Submission never blocks: a command whose queue is full is rejected immediately ([NFR-ARCH-009](phase-1/scope.md#non-functional-requirements)).
+- At each execution boundary, the simulation thread processes at most a fixed number of commands from each queue. The capacities and limits are provisional defaults (D-046, [provisional parameters](phase-1/scope.md#provisional-parameters)).
+- Every command receives an asynchronous structured result through a `CompletableFuture`. A rejection carries a machine-readable reason code, and completing results cannot block the simulation thread (D-042, D-057, D-058).
+- Each applied command is recorded in order with the tick it was applied at, for future deterministic replay. Full replay is deferred (D-059).
+
 **PROPOSED** design:
 
-- Commands are immutable values, such as Java records implementing a sealed command interface. They cover control (start, pause, resume, stop, step, speed), player influence ([FR-PLAYER-003](phase-1/scope.md#player-interaction) to [FR-PLAYER-006](phase-1/scope.md#player-interaction)), save and restore.
-- The queue is a `java.util.concurrent` queue. Its only producers are on the CLI side, and its only consumer is the simulation thread.
-- At the start of each tick, the simulation thread drains the queue and validates each command before applying it. Rejected commands produce an event explaining why.
-- While paused, the simulation thread blocks on the queue. It handles control commands immediately and advances time only for `step`.
-- Each applied command is recorded with the tick it was applied at, so runs can be replayed for determinism tests ([OQ-020](phase-1/scope.md#open-questions)).
-- Inspection reads snapshots and does not use the queue, unless a query needs data that snapshots don't carry ([OQ-021](phase-1/scope.md#open-questions)).
+- Whether the command interface is sealed is decided in task 1.3.8. Commands cover control (start, pause, resume, stop, step, speed), player influence ([FR-PLAYER-003](phase-1/scope.md#player-interaction) to [FR-PLAYER-006](phase-1/scope.md#player-interaction)), save and restore. Whether `stop` is a queued command or uses the shutdown signal is [OQ-031](phase-1/scope.md#open-questions).
+- The queues' only producers are on the CLI side, and their only consumer is the simulation thread.
+- Rejected commands also produce an event explaining why.
+- While paused, the simulation thread handles control commands immediately and advances time only for `step`.
+- Inspection reads snapshots and does not use the queues, unless a query needs data that snapshots don't carry ([OQ-021](phase-1/scope.md#open-questions)).
 
 ### World-state ownership and snapshots
 
 **CONFIRMED.** Single-writer ownership, with immutable or otherwise safely published read-only snapshots ([NFR-ARCH-004](phase-1/scope.md#non-functional-requirements)).
 
+**CONFIRMED** (D-053 to D-056):
+
+- Snapshots are immutable records, and nested data is also immutable or safely copied.
+- The simulation thread publishes the latest snapshot through an `AtomicReference` after each successful tick and after relevant command-driven changes. Readers always see a complete tick, never a partial one. After a failure, a failure status is published without exposing partially modified state, and the last valid snapshot is preserved.
+- Milestone 1.3 snapshots carry lightweight engine metadata, such as the tick number and simulated time, so readers can tell how fresh they are.
+
 **PROPOSED:**
 
-- After each tick, the simulation thread publishes the latest snapshot through a single volatile or atomic reference. Readers always see a complete tick, never a partial one.
-- Snapshots carry the tick number and simulated time, so readers can tell how fresh they are.
-- Snapshot granularity is [OQ-021](phase-1/scope.md#open-questions). A full copy per tick is simplest, but at Standard scale (16,384 tiles, 1,000 humans) and Stress scale it may be too expensive. The alternatives are incremental snapshots or on-demand inspection queries.
+- Full-world snapshot granularity is [OQ-021](phase-1/scope.md#open-questions). A full copy per tick is simplest, but at Standard scale (16,384 tiles, 1,000 humans) and Stress scale it may be too expensive. The alternatives are incremental snapshots or on-demand inspection queries.
 
 ### Component-based entity architecture
 
@@ -241,13 +259,13 @@ Tiles, resources, structures and settlements follow the same approach where that
 
 ### Simulation system scheduling
 
-**CONFIRMED.** Systems have explicit responsibilities and run in a deterministic order ([FR-TIME-007](phase-1/scope.md#simulation-time)).
+**CONFIRMED.** Systems have explicit responsibilities and run in a deterministic order ([FR-TIME-007](phase-1/scope.md#simulation-time)). Each system implements a context-based abstraction and receives a `SimulationContext` (D-037). Systems run sequentially in registration order, each has a unique, stable string identifier, and the schedule cannot change after startup (D-038, D-062).
 
 **PROPOSED** initial order. The final order is part of the design of each milestone.
 
 | Order | System | Responsibility | Requirements |
 |---:|---|---|---|
-| 1 | Command application | Apply validated control and player-influence commands | FR-PLAYER, NFR-ARCH-003 |
+| 1 | Command application | Apply validated control and player-influence commands. This is an engine step that runs before the registered systems, not a system (D-039). | FR-PLAYER, NFR-ARCH-003 |
 | 2 | Environment | Time of day, season, temperature, precipitation | FR-WORLD-009 |
 | 3 | Resource regeneration | Regenerate renewable resources up to their capacity | FR-RES-004, FR-RES-005, INV-006 |
 | 4 | Needs and health | Update needs; derive health from needs and environment | FR-HUMAN-005, FR-HUMAN-006 |
@@ -318,14 +336,14 @@ stateDiagram-v2
 
 ### Randomness and determinism
 
-**CONFIRMED.** Execution is deterministic where practical, and randomness is seeded ([NFR-DET-001](phase-1/scope.md#non-functional-requirements), [NFR-DET-002](phase-1/scope.md#non-functional-requirements)). Saves include the relevant generator state ([FR-PERSIST-005](phase-1/scope.md#persistence)).
+**CONFIRMED.** Execution is deterministic where practical, and randomness is seeded ([NFR-DET-001](phase-1/scope.md#non-functional-requirements), [NFR-DET-002](phase-1/scope.md#non-functional-requirements)). Saves include the relevant generator state ([FR-PERSIST-005](phase-1/scope.md#persistence)). Determinism is required for the same implementation, configuration, seed and applied command sequence; guarantees across platforms and JDK builds are open (D-061, [OQ-020](phase-1/scope.md#open-questions)). Simulation randomness comes from a dedicated seeded random source abstraction (D-060), and real-time measurements never influence simulation decisions (D-067).
 
 **PROPOSED** practices:
 
 - Derive separate random streams for world generation, AI and lifecycle from one master seed. Adding a consumer then does not change the sequences the others receive.
 - Iterate entities in identifier order. Never rely on hash-map iteration order.
 - Simulation code never reads the wall clock, uses parallel streams, or uses other non-deterministic sources.
-- Apply commands at recorded tick numbers, so a command log can replay a run.
+- Apply commands at recorded tick numbers, so a command log can replay a run. Recording the applied commands with their ticks is CONFIRMED (D-059); full replay is deferred.
 - Capturing generator state is [OQ-019](phase-1/scope.md#open-questions), because the JDK's built-in generators do not expose their state. Options include a small generator with exportable state, or counter-based generation derived from (seed, tick, entity).
 
 ### Configuration
@@ -354,14 +372,14 @@ Each configuration type is an immutable record that validates its own invariants
 
 ### Observability
 
-**IMPLEMENTED:** plain-text logging ([Logging](#logging)). **CONFIRMED** direction: structured logging, inspection, events and metrics (D-029, [FR-OBS](phase-1/scope.md#observability)).
+**IMPLEMENTED:** plain-text logging ([Logging](#logging)). **CONFIRMED** direction: structured logging, inspection, events and metrics (D-029, [FR-OBS](phase-1/scope.md#observability)). **CONFIRMED** for the engine: lightweight immutable events in a bounded in-memory history with a provisional capacity of 1,024 (D-065, D-066), and engine-level and per-system performance metrics that never influence simulation decisions (D-067).
 
 **PROPOSED:**
 
 | Concern | Approach |
 |---|---|
 | Structured logging | Use a structured Logback encoder, such as the JSON encoder that ships with Logback, so no new dependency is needed. The format and event taxonomy are [OQ-022](phase-1/scope.md#open-questions). |
-| Events | Systems emit typed simulation events into a bounded buffer with configurable retention ([OQ-023](phase-1/scope.md#open-questions)). |
+| Events | Systems emit typed simulation events into a bounded buffer with configurable retention ([OQ-023](phase-1/scope.md#open-questions), [OQ-033](phase-1/scope.md#open-questions)). |
 | Metrics | Per-tick and per-system duration, population, resource totals and economic counters. |
 | Inspection | The CLI renders humans, tiles, settlements and economic activity from snapshots. |
 | AI decision inspection | Selectively recorded decision traces ([Utility AI](#utility-ai)). |
@@ -371,7 +389,7 @@ Each configuration type is an immutable record that validates its own invariants
 
 The canonical testing strategy, invariants and acceptance criteria are in the [scope](phase-1/scope.md#testing-strategy).
 
-**PROPOSED:** the engine can run headless and be advanced one tick at a time without the simulation thread. Scenario, determinism and invariant tests drive it directly with fixed seeds, without sleeps or real-time pacing. The threaded loop and the command queue get their own focused tests.
+**CONFIRMED** (D-071): deterministic unit tests and controlled concurrency integration tests, which do not rely on arbitrary sleeps for correctness. **PROPOSED:** the engine can run headless and be advanced one tick at a time without the simulation thread. Scenario, determinism and invariant tests drive it directly with fixed seeds, without sleeps or real-time pacing. The threaded loop and the command queue get their own focused tests.
 
 ### Extensibility
 

@@ -1,0 +1,34 @@
+package com.theworld.simulation.time;
+
+import com.theworld.config.SimulationConfig;
+
+import java.util.Objects;
+
+public class SimulationClock {
+
+    private long completedTicks;
+    private final int minutesPerTick;
+
+    public SimulationClock(SimulationConfig simulationConfig) {
+        this.completedTicks = 0L;
+        this.minutesPerTick = Objects.requireNonNull(simulationConfig, "simulationConfig").minutesPerTick();
+    }
+
+    public void advance() {
+        this.completedTicks = Math.incrementExact(this.completedTicks);
+        Math.multiplyExact(this.completedTicks, this.minutesPerTick);
+    }
+
+    public long elapsedMinutes() {
+        return Math.multiplyExact(this.completedTicks, this.minutesPerTick);
+    }
+
+    public long completedTicks() {
+        return this.completedTicks;
+    }
+
+    public int minutesPerTick() {
+        return this.minutesPerTick;
+    }
+
+}
