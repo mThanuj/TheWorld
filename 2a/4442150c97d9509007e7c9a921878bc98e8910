@@ -1,0 +1,24 @@
+pom.xml
+  s_0ec30992d5c4b8::t_c356e4da044403 26-55,57,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "2a4442150c97d9509007e7c9a921878bc98e8910",
+  "prompts": {},
+  "humans": {
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_0ec30992d5c4b8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6cc5f8f-a7e3-4387-8af8-5dc1c0c8bf7d",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
