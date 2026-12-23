@@ -17,6 +17,7 @@ public class ConfigLoader {
         this.objectMapper = JsonMapper.builder()
                 .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
+                .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
                 .build();
     }
 
@@ -27,24 +28,10 @@ public class ConfigLoader {
     SimulationConfig loadSimulationConfig(String resourcePath) throws IOException {
         try (InputStream is = getClass().getClassLoader().getResourceAsStream(resourcePath)) {
             if (is == null) {
-                throw new IllegalArgumentException("File not found in resources!");
+                throw new IllegalArgumentException("Configuration resource not found: " + resourcePath);
             }
 
-            SimulationConfig simulationConfig = this.objectMapper.readValue(is, SimulationConfig.class);
-
-            validateSimulationConfig(simulationConfig);
-
-            return simulationConfig;
-        }
-    }
-
-    private void validateSimulationConfig(SimulationConfig simulationConfig) {
-        if (simulationConfig.minutesPerTick() < 0) {
-            throw new IllegalArgumentException("Tick duration is negative");
-        }
-
-        if (simulationConfig.ticksPerSecond() == 0) {
-            throw new IllegalArgumentException("Ticks per second is 0");
+            return this.objectMapper.readValue(is, SimulationConfig.class);
         }
     }
 

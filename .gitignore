@@ -49,3 +49,5 @@ Thumbs.db
 *.log
 logs/
 saves/
+
+.mcp.json

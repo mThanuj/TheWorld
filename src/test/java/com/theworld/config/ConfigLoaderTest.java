@@ -1,13 +1,14 @@
 package com.theworld.config;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.core.JacksonException;
 
 import java.io.IOException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class ConfigLoaderTest {
 
@@ -28,8 +29,8 @@ public class ConfigLoaderTest {
             "config/negative-minutes-per-tick.json, Tick duration is negative",
             "config/zero-ticks-per-second.json, Ticks per second is 0"
     })
-    void rejectsInvalidValues(String resource, String expectedMessage) {
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> this.configLoader.loadSimulationConfig(resource));
+    void rejectsInvalidValues(String resourcePath, String expectedMessage) {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> this.configLoader.loadSimulationConfig(resourcePath));
 
         assertEquals(expectedMessage, e.getMessage());
     }
