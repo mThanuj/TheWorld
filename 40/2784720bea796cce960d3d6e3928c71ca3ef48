@@ -1,0 +1,56 @@
+.gitignore
+  h_2d5efb96d9194b 55-56,58-62
+  s_22dcca8dc493a5::t_c4c99f1e5d39e6 57
+.claude/skills/world-docs/references/documentation-map.md
+  s_2fa6f6e9124a57::t_188e5b95f8e1d0 1-99
+.claude/skills/world-docs/references/documentation-standards.md
+  s_2fa6f6e9124a57::t_bde32778ae5e13 1-61
+.claude/skills/world-docs/references/feature-specification-template.md
+  s_2fa6f6e9124a57::t_20c884f18492df 1-92
+.claude/skills/world-docs/references/milestone-template.md
+  s_2fa6f6e9124a57::t_c82d0e21e0e7b5 1-46
+.claude/skills/world-docs/scripts/check_docs.py
+  s_2fa6f6e9124a57::t_35de2b338a4d5b 1-96
+.claude/skills/world-docs/SKILL.md
+  h_2d5efb96d9194b 1-63
+.claude/skills/world-docs/references/decision-template.md
+  h_2d5efb96d9194b 1-77
+.claude/skills/world-docs/references/interview-workflow.md
+  h_2d5efb96d9194b 1-118
+.claude/skills/world-docs/references/requirement-template.md
+  h_2d5efb96d9194b 1-46
+.claude/skills/world-docs/references/review-checklist.md
+  h_2d5efb96d9194b 1-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "402784720bea796cce960d3d6e3928c71ca3ef48",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_22dcca8dc493a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a0df6310db54ef2f8",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_2fa6f6e9124a57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1863371f-7f79-4ac3-9e01-103374dacd12",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
