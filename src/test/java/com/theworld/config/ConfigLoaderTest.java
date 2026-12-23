@@ -2,15 +2,19 @@ package com.theworld.config;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 import tools.jackson.databind.exc.ValueInstantiationException;
 
 import java.io.IOException;
+import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class ConfigLoaderTest {
 
@@ -32,7 +36,6 @@ public class ConfigLoaderTest {
             "config/zero-ticks-per-second.json, ticksPerSecond must be positive"
     })
     void rejectsInvalidValues(String resourcePath, String expectedMessage) {
-        // Jackson wraps exceptions thrown by the record constructor; the validation failure is the cause.
         ValueInstantiationException e = assertThrows(
                 ValueInstantiationException.class,
                 () -> this.configLoader.loadSimulationConfig(resourcePath)
@@ -50,7 +53,6 @@ public class ConfigLoaderTest {
 
     @Test
     void rejectsTopLevelNull() {
-        // Jackson maps a top-level JSON null to a null reference without invoking the record constructor.
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> configLoader.loadSimulationConfig("config/null.json"));
         assertEquals("Configuration resource contains no configuration object: config/null.json", e.getMessage());
@@ -60,5 +62,32 @@ public class ConfigLoaderTest {
     void rejectsMalformedJson() {
         assertThrows(JacksonException.class,
                 () -> configLoader.loadSimulationConfig("config/malformed.json"));
+    }
+
+    static Stream<Arguments> invalidBindings() {
+        return Stream.of(
+                Arguments.of("config/missing-ticks-per-second.json", MismatchedInputException.class,
+                        "FAIL_ON_MISSING_CREATOR_PROPERTIES"),
+                Arguments.of("config/unknown-property.json", UnrecognizedPropertyException.class,
+                        "Unrecognized property \"tickRate\""),
+                Arguments.of("config/null-minutes-per-tick.json", MismatchedInputException.class,
+                        "FAIL_ON_NULL_FOR_PRIMITIVES"),
+                Arguments.of("config/string-minutes-per-tick.json", InvalidFormatException.class,
+                        "from String \"ten\""),
+                Arguments.of("config/fractional-minutes-per-tick.json", InvalidFormatException.class,
+                        "Cannot coerce Floating-point value (10.5)"),
+                Arguments.of("config/trailing-content.json", MismatchedInputException.class,
+                        "FAIL_ON_TRAILING_TOKENS")
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidBindings")
+    void rejectsInvalidBindings(String resourcePath, Class<? extends JacksonException> expectedType,
+                                String expectedMessageFragment) {
+        JacksonException e = assertThrowsExactly(expectedType,
+                () -> configLoader.loadSimulationConfig(resourcePath));
+        assertTrue(e.getMessage().contains(expectedMessageFragment),
+                () -> "Expected message containing [" + expectedMessageFragment + "] but was: " + e.getMessage());
     }
 }
