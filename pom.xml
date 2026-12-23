@@ -58,6 +58,19 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.7.0</version>
             </plugin>
+            <!-- Packages a runnable jar: `java -jar target/theworld-<version>.jar`. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.5.1</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.theworld.Main</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
