@@ -1,0 +1,49 @@
+src/test/java/com/theworld/simulation/time/SimulationClockTest.java
+  h_2d5efb96d9194b 1-12,14-81,116-118
+  h_2d5efb96d9194b 13,82-115
+src/main/java/com/theworld/simulation/time/SimulationClock.java
+  h_2d5efb96d9194b 1-32
+  h_2d5efb96d9194b 33-34
+.claude/skills/world-docs/references/documentation-map.md
+  s_b09f78ce024a7e::t_1005e12bc1eee5 17,19,88
+CONTRIBUTING.md
+  s_b09f78ce024a7e::t_4b161fbd5449aa 104-105
+README.md
+  s_b09f78ce024a7e::t_22f37f37e0e769 7,116,130-131
+docs/architecture.md
+  s_b09f78ce024a7e::t_240211bebc56a7 95,106,109,121,129,143,147-157,160,163-165,167,172,175,177-182,189,193,198-199,204-211,214-218,224-229,232,262,268,339,346,375,382,392
+docs/decisions/README.md
+  s_b09f78ce024a7e::t_532fc8f4ef6d3d 3,7-9,48-87,108-109,191-192,215-216,406-407,451-452,555-556,577-578,702-703,748-1826
+docs/phase-1/milestones/1.3-core-simulation-engine.md
+  s_b09f78ce024a7e::t_a4e11370611e95 1-285
+docs/phase-1/scope.md
+  s_b09f78ce024a7e::t_afed2c9c3d24a2 67-79,194,200,202,226,228-229,236-241,245-248,255,315-316,354,358,360-362,364,370-379,383,387-396,409
+docs/phase-1/systems/core-simulation-engine.md
+  s_b09f78ce024a7e::t_8db6a34960584e 1-548
+docs/roadmap.md
+  s_b09f78ce024a7e::t_ac7e0d814b9bce 14,16,26,39,63,67-81,100,182,187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "b9460f80f6c28828d36300d56b771fcd91352384",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_b09f78ce024a7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "43134d26-3dbc-4888-a189-3f90a8fe2661",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
