@@ -4,7 +4,7 @@
 
 The World is a long-term civilization simulation and geopolitical strategy game. Humans, communities, economies, settlements and, eventually, nations develop through autonomous simulation. The player shapes civilization through strategic influence instead of controlling individual humans.
 
-> **Current status:** Phase 1. Milestone 1.2 (Project initialization) is complete. The next milestone, 1.3 (Core simulation engine), has not started.
+> **Current status:** Phase 1, Milestone 1.3 (Core simulation engine), Task 1.3.1 (Detailed engine requirements and architecture). Milestone 1.2 (Project initialization) is complete.
 > The simulation engine is not implemented yet. Running the application today loads and validates the simulation configuration, logs it, and exits.
 > Progress is tracked in the [roadmap](docs/roadmap.md).
 

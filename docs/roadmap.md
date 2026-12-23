@@ -10,10 +10,10 @@ Status labels (CONFIRMED, IMPLEMENTED, VERIFIED, PROPOSED, DEFERRED, OPEN, TBD) 
 |---|---|
 | Phase | 1 |
 | Last completed milestone | 1.2, Project initialization (Complete) |
-| Current milestone | 1.3, Core simulation engine (Pending; not started) |
-| Current task | None. Tasks for 1.3 are not defined yet (TBD). |
+| Current milestone | 1.3, Core simulation engine (In progress) |
+| Current task | 1.3.1, Detailed engine requirements and architecture (In progress) |
 
-Milestone 1.2 is complete, and work on the simulation engine (1.3) has not started. The simulation engine has not been implemented yet. The repository contains only build, configuration loading, logging, test and CI infrastructure. See [current capabilities](../README.md#current-capabilities).
+Milestone 1.2 is complete. Milestone 1.3 has started with task 1.3.1; see [Milestone 1.3 tasks](#milestone-13-tasks). The simulation engine has not been implemented yet. The repository contains only build, configuration loading, logging, test and CI infrastructure. See [current capabilities](../README.md#current-capabilities).
 
 ## Phase 1 milestones
 
@@ -23,7 +23,7 @@ Statuses are **CONFIRMED**. The Scope column is **PROPOSED**. It links each mile
 |---|---|---|---|
 | 1.1 | Scope definition | Complete | Recorded in [scope.md](phase-1/scope.md) and the [decision register](decisions/README.md) |
 | 1.2 | Project initialization | Complete | [NFR-TECH](phase-1/scope.md#non-functional-requirements), [NFR-CFG-001](phase-1/scope.md#non-functional-requirements), [NFR-TEST-001](phase-1/scope.md#non-functional-requirements); see [Milestone 1.2 tasks](#milestone-12-tasks) |
-| 1.3 | Core simulation engine | Pending | [FR-TIME](phase-1/scope.md#simulation-time), [NFR-ARCH-002 to NFR-ARCH-004](phase-1/scope.md#non-functional-requirements), [NFR-DET](phase-1/scope.md#non-functional-requirements) |
+| 1.3 | Core simulation engine | In progress | [FR-TIME](phase-1/scope.md#simulation-time), [NFR-ARCH-002 to NFR-ARCH-004](phase-1/scope.md#non-functional-requirements), [NFR-DET](phase-1/scope.md#non-functional-requirements); see [Milestone 1.3 tasks](#milestone-13-tasks) |
 | 1.4 | Hexagonal world foundation | Pending | [FR-WORLD-001 to FR-WORLD-003, FR-WORLD-008](phase-1/scope.md#world-representation) |
 | 1.5 | Procedural world generation | Pending | [FR-WORLD-004 to FR-WORLD-007](phase-1/scope.md#world-representation) |
 | 1.6 | Dynamic resource system | Pending | [FR-RES](phase-1/scope.md#resources) |
@@ -57,6 +57,14 @@ Milestone 1.2 is Complete. Tasks 1.2.1 to 1.2.7 are Complete. The commit mapping
 | 1.2.5 JSON processing infrastructure | Complete | Jackson, configuration loading at startup and validation tests: `7f4b23a`, `0917ca4`, `4e3d178`, `9adf63c`, `fc3fb56`, `29ba95f`, `41dbd58`, `0ac3a72`, `fcdf03e`, `f57cb3c`. Key files: `src/main/java/com/theworld/config/ConfigLoader.java`, `src/main/java/com/theworld/config/SimulationConfig.java`, `src/main/resources/config/simulation.json`, `src/test/resources/config/`. |
 | 1.2.6 GitHub Actions CI | Complete, **VERIFIED** | `5d9da28` adds `.github/workflows/ci.yml`, which runs `./mvnw -B -V verify` on JDK 25. Run 51308886087 succeeded on that commit. |
 | 1.2.7 Project documentation | Complete | Approved in owner review. `2897057` adds the documentation, and `4027847` adds the `/world-docs` maintenance skill and its `check_docs.py` checker, which reports 0 problems. CI runs 51313152989 and 51315941887 succeeded on those commits; they verify the build, not the documentation content. Covers [README.md](../README.md), [CONTRIBUTING.md](../CONTRIBUTING.md) and the files under `docs/`: this roadmap, the [architecture](architecture.md), the [vision](vision.md), the [decision register](decisions/README.md) and the [Phase 1 scope](phase-1/scope.md). |
+
+## Milestone 1.3 tasks
+
+Milestone 1.3 is In progress. Tasks after 1.3.1 are not defined yet (TBD).
+
+| Task | Status | Evidence |
+|---|---|---|
+| 1.3.1 Detailed engine requirements and architecture | In progress | Set as the current task by the owner. No deliverables yet. |
 
 ## Milestone objectives and completion criteria
 
@@ -161,7 +169,8 @@ The graph omits one known conflict. The temperature and shelter needs in 1.8 dep
 
 ### Pending
 
-- Milestones 1.3 to 1.20, as listed in [Phase 1 milestones](#phase-1-milestones).
+- Milestone 1.3, core simulation engine (In progress), at task 1.3.1, detailed engine requirements and architecture (In progress).
+- Milestones 1.4 to 1.20, as listed in [Phase 1 milestones](#phase-1-milestones).
 
 ### Deferred
 
