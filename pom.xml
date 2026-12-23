@@ -23,8 +23,38 @@
     </dependencies>
 
     <build>
+        <!-- Pins plugins that run only via default lifecycle bindings, so no version comes from the Maven install. -->
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-clean-plugin</artifactId>
+                    <version>3.5.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-resources-plugin</artifactId>
+                    <version>3.5.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-install-plugin</artifactId>
+                    <version>3.2.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-deploy-plugin</artifactId>
+                    <version>3.2.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-site-plugin</artifactId>
+                    <version>3.22.0</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
-            <!-- Fails fast in validate on an unsupported Maven, conflicting or floating dependency versions. -->
+            <!-- Fails fast in validate on an unsupported Maven, unpinned plugins, conflicting or floating dependency versions. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>
@@ -43,6 +73,7 @@
                                 <banDuplicatePomDependencyVersions/>
                                 <dependencyConvergence/>
                                 <banDynamicVersions/>
+                                <requirePluginVersions/>
                             </rules>
                         </configuration>
                     </execution>
