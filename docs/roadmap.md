@@ -9,11 +9,11 @@ Status labels (CONFIRMED, IMPLEMENTED, VERIFIED, PROPOSED, DEFERRED, OPEN, TBD) 
 | Item | Value |
 |---|---|
 | Phase | 1 |
-| Current milestone | 1.2, Project initialization (In progress) |
-| Current task | 1.2.7, Project documentation (In progress) |
-| Next milestone | 1.3, Core simulation engine (Pending) |
+| Last completed milestone | 1.2, Project initialization (Complete) |
+| Current milestone | 1.3, Core simulation engine (Pending; not started) |
+| Current task | None. Tasks for 1.3 are not defined yet (TBD). |
 
-Task 1.2.7 is the last task before the simulation engine (1.3). The simulation engine has not been implemented yet. The repository contains only build, configuration loading, logging, test and CI infrastructure. See [current capabilities](../README.md#current-capabilities).
+Milestone 1.2 is complete, and work on the simulation engine (1.3) has not started. The simulation engine has not been implemented yet. The repository contains only build, configuration loading, logging, test and CI infrastructure. See [current capabilities](../README.md#current-capabilities).
 
 ## Phase 1 milestones
 
@@ -22,7 +22,7 @@ Statuses are **CONFIRMED**. The Scope column is **PROPOSED**. It links each mile
 | Milestone | Deliverable | Status | Scope (PROPOSED) |
 |---|---|---|---|
 | 1.1 | Scope definition | Complete | Recorded in [scope.md](phase-1/scope.md) and the [decision register](decisions/README.md) |
-| 1.2 | Project initialization | In progress | [NFR-TECH](phase-1/scope.md#non-functional-requirements), [NFR-CFG-001](phase-1/scope.md#non-functional-requirements), [NFR-TEST-001](phase-1/scope.md#non-functional-requirements); see [Milestone 1.2 tasks](#milestone-12-tasks) |
+| 1.2 | Project initialization | Complete | [NFR-TECH](phase-1/scope.md#non-functional-requirements), [NFR-CFG-001](phase-1/scope.md#non-functional-requirements), [NFR-TEST-001](phase-1/scope.md#non-functional-requirements); see [Milestone 1.2 tasks](#milestone-12-tasks) |
 | 1.3 | Core simulation engine | Pending | [FR-TIME](phase-1/scope.md#simulation-time), [NFR-ARCH-002 to NFR-ARCH-004](phase-1/scope.md#non-functional-requirements), [NFR-DET](phase-1/scope.md#non-functional-requirements) |
 | 1.4 | Hexagonal world foundation | Pending | [FR-WORLD-001 to FR-WORLD-003, FR-WORLD-008](phase-1/scope.md#world-representation) |
 | 1.5 | Procedural world generation | Pending | [FR-WORLD-004 to FR-WORLD-007](phase-1/scope.md#world-representation) |
@@ -46,7 +46,7 @@ Requirements not named in the table, such as [NFR-ARCH-001 and NFR-ARCH-005](pha
 
 ## Milestone 1.2 tasks
 
-Milestone 1.2 is In progress. Tasks 1.2.1 to 1.2.6 are Complete. The commit mapping below is inferred from commit messages. Task 1.2.6 is **VERIFIED** by GitHub Actions run 51308886087, which succeeded on `5d9da28`.
+Milestone 1.2 is Complete. Tasks 1.2.1 to 1.2.7 are Complete. The commit mapping below is inferred from commit messages. Task 1.2.6 is **VERIFIED** by GitHub Actions run 51308886087, which succeeded on `5d9da28`.
 
 | Task | Status | Evidence |
 |---|---|---|
@@ -56,7 +56,7 @@ Milestone 1.2 is In progress. Tasks 1.2.1 to 1.2.6 are Complete. The commit mapp
 | 1.2.4 Logging infrastructure | Complete | SLF4J with Logback console and rolling file appenders: `bfebee3`. Key files: `src/main/resources/logback.xml`, `src/test/resources/logback-test.xml`. |
 | 1.2.5 JSON processing infrastructure | Complete | Jackson, configuration loading at startup and validation tests: `7f4b23a`, `0917ca4`, `4e3d178`, `9adf63c`, `fc3fb56`, `29ba95f`, `41dbd58`, `0ac3a72`, `fcdf03e`, `f57cb3c`. Key files: `src/main/java/com/theworld/config/ConfigLoader.java`, `src/main/java/com/theworld/config/SimulationConfig.java`, `src/main/resources/config/simulation.json`, `src/test/resources/config/`. |
 | 1.2.6 GitHub Actions CI | Complete, **VERIFIED** | `5d9da28` adds `.github/workflows/ci.yml`, which runs `./mvnw -B -V verify` on JDK 25. Run 51308886087 succeeded on that commit. |
-| 1.2.7 Project documentation | In progress | Covers [README.md](../README.md), [CONTRIBUTING.md](../CONTRIBUTING.md) and the files under `docs/`: this roadmap, the [architecture](architecture.md), the [vision](vision.md), the [decision register](decisions/README.md) and the [Phase 1 scope](phase-1/scope.md). |
+| 1.2.7 Project documentation | Complete | Approved in owner review. `2897057` adds the documentation, and `4027847` adds the `/world-docs` maintenance skill and its `check_docs.py` checker, which reports 0 problems. CI runs 51313152989 and 51315941887 succeeded on those commits; they verify the build, not the documentation content. Covers [README.md](../README.md), [CONTRIBUTING.md](../CONTRIBUTING.md) and the files under `docs/`: this roadmap, the [architecture](architecture.md), the [vision](vision.md), the [decision register](decisions/README.md) and the [Phase 1 scope](phase-1/scope.md). |
 
 ## Milestone objectives and completion criteria
 
@@ -156,12 +156,11 @@ The graph omits one known conflict. The temperature and shelter needs in 1.8 dep
 ### Implemented
 
 - Milestone 1.1, scope definition, recorded in [scope.md](phase-1/scope.md) and the [decision register](decisions/README.md).
-- Tasks 1.2.1 to 1.2.6: project setup, Maven infrastructure, testing infrastructure, logging infrastructure, JSON processing infrastructure and GitHub Actions CI.
+- Milestone 1.2, tasks 1.2.1 to 1.2.7: project setup, Maven infrastructure, testing infrastructure, logging infrastructure, JSON processing infrastructure, GitHub Actions CI and project documentation.
 - The resulting repository capabilities are listed in the [README](../README.md#current-capabilities). They do not include a simulation engine.
 
 ### Pending
 
-- Task 1.2.7, project documentation (In progress).
 - Milestones 1.3 to 1.20, as listed in [Phase 1 milestones](#phase-1-milestones).
 
 ### Deferred
