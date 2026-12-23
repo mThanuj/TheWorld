@@ -1,0 +1,29 @@
+README.md
+  s_2fa6f6e9124a57::t_cc457e6a536d2d 7
+docs/roadmap.md
+  s_2fa6f6e9124a57::t_ffa7f6c3b85ffd 12-14,16,25,49,59,159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "8975bf67a504064100848c0889782c37a39885bc",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_2fa6f6e9124a57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1863371f-7f79-4ac3-9e01-103374dacd12",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
