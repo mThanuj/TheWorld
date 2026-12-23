@@ -1,0 +1,43 @@
+src/test/resources/config/zero-ticks-per-second.json
+  h_2d5efb96d9194b 1-4
+src/main/java/com/theworld/config/SimulationConfig.java
+  h_2d5efb96d9194b 1-4
+src/main/resources/config/simulation.json
+  h_2d5efb96d9194b 1-4
+src/main/java/com/theworld/config/ConfigLoader.java
+  h_2d5efb96d9194b 1-51
+src/test/resources/config/negative-minutes-per-tick.json
+  h_2d5efb96d9194b 1-4
+src/test/resources/config/valid.json
+  h_2d5efb96d9194b 1-4
+src/test/java/com/theworld/config/ConfigLoaderTest.java
+  h_2d5efb96d9194b 1-48
+src/test/resources/config/malformed.json
+  h_2d5efb96d9194b 1-2
+.mcp.json
+  s_0ec30992d5c4b8::t_870bf524e5808f 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "4e3d178fdd55b317fe50d7518c08b0c9dd6dac8c",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_0ec30992d5c4b8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6cc5f8f-a7e3-4387-8af8-5dc1c0c8bf7d",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
