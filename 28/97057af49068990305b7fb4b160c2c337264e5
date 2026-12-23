@@ -1,0 +1,47 @@
+CONTRIBUTING.md
+  s_2fa6f6e9124a57::t_77305ac4b0a0db 1-157
+README.md
+  s_2fa6f6e9124a57::t_e808eff55dc79f 1-146
+docs/architecture.md
+  s_2fa6f6e9124a57::t_146cd576acd3f1 1-394
+docs/decisions/README.md
+  s_2fa6f6e9124a57::t_6de83c006bdf16 1-699
+docs/phase-1/scope.md
+  s_2fa6f6e9124a57::t_61a965b54fd4cf 1-381
+docs/roadmap.md
+  s_2fa6f6e9124a57::t_60d89f4539ddba 1-169
+docs/vision.md
+  s_54bff78e45d932::t_5f941f90ad85ea 1-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "2897057af49068990305b7fb4b160c2c337264e5",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_2fa6f6e9124a57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1863371f-7f79-4ac3-9e01-103374dacd12",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_54bff78e45d932": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a917360346b7fbcc1",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
