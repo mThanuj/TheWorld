@@ -1,0 +1,40 @@
+src/test/java/com/theworld/config/ConfigLoaderTest.java
+  h_2d5efb96d9194b 17
+  s_2fa6f6e9124a57::t_743301a33a60f4 5,7,9-11,15,66-92
+src/test/resources/config/fractional-minutes-per-tick.json
+  s_2fa6f6e9124a57::t_e88ae5bbc3586a 1-4
+src/test/resources/config/missing-ticks-per-second.json
+  s_2fa6f6e9124a57::t_0fadd4ae277a35 1-3
+src/test/resources/config/null-minutes-per-tick.json
+  s_2fa6f6e9124a57::t_918189a13bb8a2 1-4
+src/test/resources/config/string-minutes-per-tick.json
+  s_2fa6f6e9124a57::t_38311a5f37c2bb 1-4
+src/test/resources/config/trailing-content.json
+  s_2fa6f6e9124a57::t_c1f872ebf5cd59 1-5
+src/test/resources/config/unknown-property.json
+  s_2fa6f6e9124a57::t_d97b9e4975e87c 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "0ac3a72021fb23a30e722eff2cff16f42b02098c",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_2fa6f6e9124a57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1863371f-7f79-4ac3-9e01-103374dacd12",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
