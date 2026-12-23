@@ -1,0 +1,27 @@
+src/main/java/com/theworld/Main.java
+  s_6c3704ba0f5a4d::t_66505b3d336daa 20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "29ba95f61d87ff3605f23cb8c1bf24f93ff212f7",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_6c3704ba0f5a4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a00df0ce-8d8d-4ed3-a064-48ceef05d34c",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
