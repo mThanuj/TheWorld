@@ -58,6 +58,20 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.7.0</version>
             </plugin>
+            <!-- Runs *IT / IT* / *ITCase tests after packaging; failures fail the build in the verify phase. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.7.0</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- Packages a runnable jar: `java -jar target/theworld-<version>.jar`. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
