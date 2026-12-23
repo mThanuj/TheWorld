@@ -1,0 +1,19 @@
+src/main/java/com/theworld/simulation/time/SimulationClock.java
+  h_2d5efb96d9194b 18-21
+src/test/java/com/theworld/simulation/time/SimulationClockTest.java
+  h_2d5efb96d9194b 14-15,20,35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "812cb76229848046021c9fb978ee2f5aea1eee4c",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  }
+}
