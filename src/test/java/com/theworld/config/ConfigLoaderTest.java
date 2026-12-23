@@ -4,10 +4,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.ValueInstantiationException;
 
 import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class ConfigLoaderTest {
@@ -26,13 +28,18 @@ public class ConfigLoaderTest {
 
     @ParameterizedTest
     @CsvSource({
-            "config/negative-minutes-per-tick.json, Tick duration is negative",
-            "config/zero-ticks-per-second.json, Ticks per second is 0"
+            "config/negative-minutes-per-tick.json, minutesPerTick must be positive",
+            "config/zero-ticks-per-second.json, ticksPerSecond must be positive"
     })
     void rejectsInvalidValues(String resourcePath, String expectedMessage) {
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> this.configLoader.loadSimulationConfig(resourcePath));
+        // Jackson wraps exceptions thrown by the record constructor; the validation failure is the cause.
+        ValueInstantiationException e = assertThrows(
+                ValueInstantiationException.class,
+                () -> this.configLoader.loadSimulationConfig(resourcePath)
+        );
 
-        assertEquals(expectedMessage, e.getMessage());
+        IllegalArgumentException cause = assertInstanceOf(IllegalArgumentException.class, e.getCause());
+        assertEquals(expectedMessage, cause.getMessage());
     }
 
     @Test

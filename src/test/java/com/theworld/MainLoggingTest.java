@@ -1,7 +1,5 @@
 package com.theworld;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -10,6 +8,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MainLoggingTest {
 
@@ -29,12 +32,13 @@ class MainLoggingTest {
     }
 
     @Test
-    void mainLogsGreetingAtInfo() {
+    void mainLogsStartupAtInfo() throws IOException {
         Main.main();
 
-        assertEquals(1, captured.list.size());
-        ILoggingEvent event = captured.list.getFirst();
-        assertEquals(Level.INFO, event.getLevel());
-        assertEquals("Hello world", event.getFormattedMessage());
+        assertEquals(
+                List.of("Simulation config loaded.", "Application started successfully"),
+                captured.list.stream().map(ILoggingEvent::getFormattedMessage).toList()
+        );
+        captured.list.forEach(event -> assertEquals(Level.INFO, event.getLevel()));
     }
 }
