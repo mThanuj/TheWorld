@@ -1,0 +1,23 @@
+src/main/java/com/theworld/config/SimulationConfig.java
+  h_2d5efb96d9194b 9
+.gitignore
+  h_2d5efb96d9194b 54-55
+  h_2d5efb96d9194b 53
+src/main/java/com/theworld/Main.java
+  h_2d5efb96d9194b 16,26-28
+  h_2d5efb96d9194b 25,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "fcdf03e78764f85cd88fc4507524a320053d5e68",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  }
+}
