@@ -6,7 +6,7 @@ public record SimulationConfig(int minutesPerTick, int ticksPerSecond) {
         validateSimulationConfig(minutesPerTick, ticksPerSecond);
     }
 
-    private void validateSimulationConfig(int minutesPerTick, int ticksPerSecond) {
+    private static void validateSimulationConfig(int minutesPerTick, int ticksPerSecond) {
         if (minutesPerTick <= 0) {
             throw new IllegalArgumentException("minutesPerTick must be positive");
         }

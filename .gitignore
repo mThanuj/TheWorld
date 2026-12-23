@@ -51,3 +51,5 @@ logs/
 saves/
 
 .mcp.json
+
+.claude/

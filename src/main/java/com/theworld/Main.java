@@ -13,7 +13,7 @@ public class Main {
 
     static void main() throws IOException {
         ConfigLoader configLoader = new ConfigLoader();
-        SimulationConfig simulationConfig;
+        SimulationConfig simulationConfig = null;
 
         try {
             simulationConfig = configLoader.loadSimulationConfig();
@@ -22,7 +22,10 @@ public class Main {
             System.exit(1);
         }
 
-        LOG.info("Simulation config loaded.");
-        LOG.info("Application started successfully");
+        LOG.info(
+                "Simulation configuration loaded: minutesPerTick={}, ticksPerSecond={}",
+                simulationConfig.minutesPerTick(),
+                simulationConfig.ticksPerSecond()
+        );
     }
 }
