@@ -37,3 +37,15 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+# IDE configuration
+.idea/
+out/
+
+# Operating system
+Thumbs.db
+
+# Runtime files
+*.log
+logs/
+saves/
