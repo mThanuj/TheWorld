@@ -1,0 +1,45 @@
+.claude/rules/testing.md
+  s_a30b2fb4155f2b::t_2d3598e7665a34 17
+.claude/skills/world-testing/references/test-standards.md
+  s_a30b2fb4155f2b::t_4e4e0c2cf59f06 12,71
+README.md
+  s_a30b2fb4155f2b::t_91670a0122c4c1 8,37,158
+docs/architecture.md
+  s_a30b2fb4155f2b::t_a64261055838ab 26,80,93-94,97-98
+docs/decisions/README.md
+  s_a30b2fb4155f2b::t_88723886c5e9d6 51,89,807,1723,1830
+docs/phase-1/milestones/1.3-core-simulation-engine.md
+  s_a30b2fb4155f2b::t_5c74033905cede 181,186,189-197
+docs/phase-1/scope.md
+  s_a30b2fb4155f2b::t_2de1bb214813af 5,70
+docs/phase-1/systems/core-simulation-engine.md
+  s_a30b2fb4155f2b::t_2840aaa1562389 12,153,262,441
+docs/roadmap.md
+  s_a30b2fb4155f2b::t_ada9884088f4da 16,73,184,189
+docs/testing/testing-strategy.md
+  s_a30b2fb4155f2b::t_4ef166983e0b9c 106,108-109,113,137,153,209,213-215,218-219,223,227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "42be409c30255c0aaf12a55f6c5331307913ff57",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_a30b2fb4155f2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b09b133a-9695-4ea3-877d-123dd45c6f17",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
