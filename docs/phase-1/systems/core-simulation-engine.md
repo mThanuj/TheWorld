@@ -9,7 +9,7 @@
 | Phase | 1 |
 | Milestone | 1.3 ([roadmap](../../roadmap.md#milestone-13-tasks), [implementation plan](../milestones/1.3-core-simulation-engine.md)) |
 | Approval status | The decisions are CONFIRMED (D-032 to D-071, 2026-12-23). The acceptance criteria, and every class, field and reason-code name that no decision names, are PROPOSED until owner review or their implementation task. |
-| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext`, the system abstraction `SimulationSystem`, the system schedule `SystemSchedule` and the synchronous tick executor `TickExecutor` are IMPLEMENTED (tasks 1.3.2 to 1.3.6; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context) and [Synchronous tick execution](#synchronous-tick-execution)). The engine itself is not implemented: there is no tick loop, thread, pacing, command processing or snapshot, and no engine startup freezes the schedule. |
+| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext`, the system abstraction `SimulationSystem`, the system schedule `SystemSchedule`, the synchronous tick executor `TickExecutor`, and the monotonic time source `MonotonicTimeSource` with its adapter `SystemMonotonicTimeSource` are IMPLEMENTED (tasks 1.3.2 to 1.3.6 and increment 1.3.7.1; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context) and [Synchronous tick execution](#synchronous-tick-execution)). The engine itself is not implemented: there is no tick loop, thread, pacing, command processing or snapshot, and no engine startup freezes the schedule. |
 
 ## Overview
 
@@ -150,6 +150,7 @@ flowchart TB
 | Event | A lightweight immutable record of something that happened in the simulation. | D-065 |
 | Event history | A bounded in-memory history of events. | D-066 |
 | Metrics | Engine-level and per-system performance measurements. | D-067 |
+| Monotonic time source | The real-time reading that pacing uses: nanoseconds from an arbitrary origin, compared only by subtraction. It is separate from simulated time and never feeds simulation decisions. IMPLEMENTED as the `MonotonicTimeSource` interface and the `SystemMonotonicTimeSource` adapter, which returns `System.nanoTime()`; nothing uses them yet. | D-033, D-067 |
 
 ### System identifiers
 
@@ -258,6 +259,7 @@ A system succeeds when `execute` returns normally. An exception it throws is a t
 - Pacing is fixed-rate. It never skips or merges ticks, never catches up, and accumulates no timing debt. Overruns are recorded in the metrics (D-033, D-067).
 - **PROPOSED** formalization of D-033, to settle in task 1.3.7: each deadline is one period after the previous one. When a tick ends after the next deadline (an overrun), the next tick starts at once and the schedule restarts from that tick's start, so no debt carries forward.
 - Pacing reads real time. Real-time measurements never feed simulation decisions (D-067, NFR-DET-002).
+- Real time comes from a `MonotonicTimeSource`, IMPLEMENTED in increment 1.3.7.1 ([architecture](../../architecture.md#simulation-time-lifecycle-and-context)). The pacing that reads it is not implemented.
 - A speed change alters the pacing period only. Minutes per tick stay constant for the engine instance (D-052).
 
 ### Pausing and stepping
@@ -436,7 +438,7 @@ Test levels, naming and conventions are defined in the [testing strategy](../../
 | Category | Engine coverage |
 |---|---|
 | Unit tests (`*Test`) | Calendar conversion, lifecycle transitions, schedule registration, synchronous tick execution without the simulation thread, command validation and processing order, snapshot immutability, random source reproducibility, event history bounds, and the CLI parser. |
-| Concurrency integration tests (`*IT`) | The threaded engine: pacing, coordination, shutdown and result-delivery isolation. Tests wait on observable conditions such as latches and published snapshots, never on fixed sleeps (D-071). **PROPOSED:** pacing tests use a controllable time source. |
+| Concurrency integration tests (`*IT`) | The threaded engine: pacing, coordination, shutdown and result-delivery isolation. Tests wait on observable conditions such as latches and published snapshots, never on fixed sleeps (D-071). **PROPOSED:** pacing tests use a controllable time source. The `ManualMonotonicTimeSource` test fixture provides one (increment 1.3.7.1). |
 | Determinism tests | Repeated runs with the same configuration, seed and applied command sequence (AC-ENGINE-37, AC-ENGINE-38). |
 | State invariant tests | [INV-007](../scope.md#state-invariants) after every tick of the pause and step scenarios. |
 | CLI tests | The parser on its own, and the CLI driven through in-memory input and output streams. |

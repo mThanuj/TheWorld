@@ -9,7 +9,7 @@ How tests in this repository are written. The rules are canonical in the [testin
 - [ ] Arrange, act and assert are separated by blank lines.
 - [ ] Every assertion is AssertJ. No JUnit `Assertions`, no Hamcrest.
 - [ ] No comments in the Java source.
-- [ ] No `Thread.sleep`, no wall clock, no unseeded randomness, no `@Disabled`.
+- [ ] No `Thread.sleep`, no wall clock, no unseeded randomness, no `@Disabled`. Real time comes from `ManualMonotonicTimeSource`; only `SystemMonotonicTimeSourceIT` reads the real monotonic clock.
 - [ ] Fixtures are reused before new ones are written.
 
 ## Parameterized tables
@@ -68,6 +68,7 @@ void conversionRoundTripsToElapsedMinutes() {
 | Need | Use |
 |---|---|
 | A clock after N ticks | `SimulationClocks.advancedBy(minutesPerTick, ticksPerSecond, ticks)` |
+| A real-time reading that a test controls | `ManualMonotonicTimeSource(initialNanos)`, advanced with `advanceNanos(nanos)` |
 | A lifecycle in a given status | `EngineLifecycles.inStatus(status)` |
 | Lifecycle operations as data | `LifecycleOperation` |
 | A configuration file | `src/test/resources/config/<case>.json`, one per case |

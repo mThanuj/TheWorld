@@ -14,6 +14,7 @@ These apply whenever you read or change production code, tests or the build. The
 - AssertJ only. For exceptions, assert the type and, when several rules could reject the input, the rule statement with `withMessageStartingWith`. Full messages only for user-facing errors.
 - No comments in Java main or test code.
 - No `Thread.sleep`, no wall clock and no unseeded randomness in tests or simulation code. ArchUnit enforces the bans on sleeps and unseeded randomness in tests, and on the wall clock and unseeded randomness in simulation code. Advance simulated time explicitly.
+- The monotonic clock (`System.nanoTime()`) is separate from the wall clock. In simulation code only `SystemMonotonicTimeSource.nanoTime()` may read it, and simulated time, systems and `SimulationContext` must not depend on `com.theworld.simulation.pacing`. Tests control real time with `ManualMonotonicTimeSource`; `SystemMonotonicTimeSourceIT` is the only test allowed to read the real monotonic clock.
 - Property tests use `PropertyCheck.forAll` in `*PropertyTest` classes, with bounded generators and a fixed seed.
 - A changed production behaviour needs a test that fails without it; a bug fix starts with a failing regression test.
 - Never lower the JaCoCo gate (95% line and branch), the `mutation.threshold`, or any enforcer rule, and never exclude a class, to get a build through.

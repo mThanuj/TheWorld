@@ -103,11 +103,14 @@ Versions are in the [README technology stack](../../README.md#technology-stack),
 
 | Rule | Enforcement |
 |---|---|
-| Simulation code never reads the wall clock | `ArchitectureTest.simulationDoesNotReadTheWallClock`: calls and method references to `System.currentTimeMillis`, `System.nanoTime`, `now` and `system*` on `java.time` types, `new Date()`, `new GregorianCalendar()` and `Calendar.getInstance` |
+| Simulation code never reads the wall clock | `ArchitectureTest.simulationDoesNotReadTheWallClock`: calls and method references to `System.currentTimeMillis`, `now` and `system*` on `java.time` types, `new Date()`, `new GregorianCalendar()` and `Calendar.getInstance` |
 | Simulation code uses no unseeded randomness | `ArchitectureTest.simulationUsesNoUnseededRandomness`: `Math.random`, `StrictMath.random`, `ThreadLocalRandom.current`, `RandomGenerator.getDefault` and `of`, `RandomGeneratorFactory.create()`, no-argument `Random` and `SplittableRandom`, one-argument `Collections.shuffle`, `UUID.randomUUID` and any `SecureRandom` |
+| Only the monotonic time adapter reads the monotonic clock | `ArchitectureTest.onlyTheSystemMonotonicTimeSourceReadsTheMonotonicClock`: in `com.theworld.simulation`, `System.nanoTime()` may be called only from the no-argument `SystemMonotonicTimeSource.nanoTime()`; `theSystemMonotonicTimeSourceReturnsSystemNanoTimeDirectly` checks that this method accesses nothing else. The adapter stays subject to the wall-clock rule above. This is a narrow infrastructure exception, not a relaxation of [NFR-DET-002](../phase-1/scope.md#non-functional-requirements). |
+| Simulated time, systems and their context are independent of real-time pacing | `ArchitectureTest.simulatedTimeDoesNotDependOnRealTimePacing` (`com.theworld.simulation.time`) and `simulationSystemsAndTheirContextDoNotDependOnRealTimePacing` (`SimulationSystem` implementations and `SimulationContext`) forbid direct dependencies on `com.theworld.simulation.pacing`. They do not detect every indirect flow of a real-time value. |
 | Test code uses no unseeded randomness | `TestSuiteArchitectureTest.testsUseOnlySeededRandomness`, with the same list except `SecureRandom` |
 | Tests never sleep | `TestSuiteArchitectureTest.testsDoNotSleep` |
 | Simulated time moves only when a test advances it | Convention: `SimulationClocks.advancedBy` and explicit `advance()` calls |
+| Real time moves only when a test advances it | Convention: pacing tests use `ManualMonotonicTimeSource`. `SystemMonotonicTimeSourceIT` is the only test that reads the real monotonic clock, approved by the owner on 2026-12-25: it brackets one adapter reading between two `System.nanoTime()` readings, and its result does not depend on how much time passes |
 | Out-of-process waits are bounded | `PackagedApplicationE2EIT` waits at most 30 seconds and force-destroys the process |
 | Tests write only to temporary directories | End-to-end tests set `-DLOG_DIR` to a JUnit `@TempDir`; in-process tests log to the console only (`logback-test.xml`) |
 
@@ -131,6 +134,7 @@ Versions are in the [README technology stack](../../README.md#technology-stack),
 | `simulationDependsOnlyOnSimulationAndConfigurationTypes` | The engine does not reach into presentation or startup code ([NFR-ARCH-007](../phase-1/scope.md#non-functional-requirements)) |
 | `applicationPackagesAreFreeOfCycles` | No package cycles, at the top level or inside `simulation` |
 | `simulationDoesNotReadTheWallClock`, `simulationUsesNoUnseededRandomness` | Determinism ([NFR-DET](../phase-1/scope.md#non-functional-requirements)) |
+| `onlyTheSystemMonotonicTimeSourceReadsTheMonotonicClock`, `theSystemMonotonicTimeSourceReturnsSystemNanoTimeDirectly`, `simulatedTimeDoesNotDependOnRealTimePacing`, `simulationSystemsAndTheirContextDoNotDependOnRealTimePacing` | Real-time pacing stays an infrastructure boundary: one adapter reads `System.nanoTime()`, and simulated time, systems and their context do not depend on `com.theworld.simulation.pacing` ([FR-TIME-004](../phase-1/scope.md#simulation-time), [D-067](../decisions/README.md#d-067-performance-metrics)) |
 | `staticFieldsAreFinal` | No static mutable state |
 | `noClassWritesToStandardStreams`, `noClassUsesJavaUtilLogging`, `loggersArePrivateStaticFinalAndNamedLog` | The logging conventions in [CONTRIBUTING.md](../../CONTRIBUTING.md#java-coding-standards) |
 | `testClassesUseARunnerSuffix`, `propertyChecksLiveInPropertyTests`, `testsUseOnlySeededRandomness`, `testsDoNotSleep` | The test suite's own conventions |
@@ -146,6 +150,7 @@ Versions are in the [README technology stack](../../README.md#technology-stack),
 | `SystemFailures.throwing(failure)`, `throwingAfter(successfulExecutions, failure)` | `com.theworld.simulation.engine` | Behaviours for `RecordingSimulationSystem` that throw the given `RuntimeException` or `Error` at once or after a number of successful executions |
 | `TickExecutorFixture.running(…)`, `clockAt(…)`, `frozenScheduleOf(…)` | `com.theworld.simulation.engine` | A RUNNING lifecycle, a frozen schedule of the given systems, a clock advanced through its public API, and a `TickExecutor` over them; fails if setup does not reach the requested state |
 | `FaultySimulationClock` | `com.theworld.simulation.engine` | A hand-written `SimulationClock` subclass, not a mock. `failNextReadWith(failure)` makes the next read of the tick count, elapsed minutes or minutes per tick throw once, and a second constructor argument makes `minutesPerTick()` report a different value, so tests can produce failures while a tick prepares its context. It depends on `SimulationClock` staying non-final |
+| `ManualMonotonicTimeSource(initialNanos)`, `nanoTime()`, `advanceNanos(nanos)` | `com.theworld.simulation.pacing` | A `MonotonicTimeSource` whose reading changes only when a test advances it. The reading is an `AtomicLong`; advancing adds a non-negative number of nanoseconds with ordinary `long` wraparound, and a negative advance fails the test. It never reads real time |
 | Configuration files | `src/test/resources/config/<case>.json` | One file per case, named after it, for example `null-minutes-per-tick.json` |
 | End-to-end class-path overlays | `src/test/resources/e2e/<case>/config/simulation.json` | Placed before the jar on the class path to replace the bundled configuration |
 | Test logging | `src/test/resources/logback-test.xml` | Console only, so tests never write to `logs/` |
@@ -201,25 +206,25 @@ Mutation testing stays out of `ci.yml` so pull-request feedback stays fast. Both
 
 ## Commands
 
-Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-class totals of CI run 51793661598 on `377e6a7`, grouped by level.
+Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-class totals of CI run 51798949957 on `619b44d`, grouped by level.
 
 | Command | Runs | Tests |
 |---|---|---|
-| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 332 + 17 |
-| `./mvnw -B test` | Surefire levels only, without packaging | 332 |
-| `./mvnw -B test -Punit` | Unit tests | 271 |
+| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 351 + 18 |
+| `./mvnw -B test` | Surefire levels only, without packaging | 351 |
+| `./mvnw -B test -Punit` | Unit tests | 286 |
 | `./mvnw -B test -Pcomponent` | Component tests | 23 |
 | `./mvnw -B test -Pproperty` | Property tests | 25 |
-| `./mvnw -B test -Parchitecture` | Architecture tests | 13 |
-| `./mvnw -B verify -Pintegration` | Integration tests, after packaging | 13 |
+| `./mvnw -B test -Parchitecture` | Architecture tests | 17 |
+| `./mvnw -B verify -Pintegration` | Integration tests, after packaging | 14 |
 | `./mvnw -B verify -Psystem` | System tests, after packaging | 1 |
 | `./mvnw -B verify -Pe2e` | End-to-end tests against the packaged jar | 3 |
 | `./mvnw -B verify -Pmutation` | PIT only. Maven must run on JDK 25. | Mutation report in `target/pit-reports/` |
-| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 332 + 17, then mutation |
+| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 351 + 18, then mutation |
 | `./mvnw -B test -Dtest=SimulationClockTest` | One Surefire class | |
 | `./mvnw -B test -Dtest=SimulationCalendarPropertyTest -Dtheworld.property.seed=42` | Property tests over another sample set | |
 
-The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 349 tests as `verify`.
+The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 369 tests as `verify`.
 
 ## Troubleshooting
 
