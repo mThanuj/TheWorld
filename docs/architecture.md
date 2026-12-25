@@ -23,7 +23,7 @@ This document describes the technical architecture of The World. It covers what 
 
 ## Current implemented architecture
 
-**IMPLEMENTED.** The repository contains build, configuration, logging, test and CI infrastructure, and the first building blocks of the engine: the simulation clock and calendar, the engine lifecycle and the simulation context ([Simulation time, lifecycle and context](#simulation-time-lifecycle-and-context)). It contains no operational simulation engine, and no world model, humans, CLI command processing or persistence.
+**IMPLEMENTED.** The repository contains build, configuration, logging, test and CI infrastructure, and the first building blocks of the engine: the simulation clock and calendar, the engine lifecycle, the simulation context and the system abstraction ([Simulation time, lifecycle and context](#simulation-time-lifecycle-and-context)). It contains no operational simulation engine, and no world model, humans, CLI command processing or persistence.
 
 ### Runtime components
 
@@ -77,7 +77,7 @@ SLF4J API 2.0.19 with Logback Classic 1.6.10. The application logs to the consol
 
 ### Simulation time, lifecycle and context
 
-**IMPLEMENTED** in `com.theworld.simulation.time` and `com.theworld.simulation.engine` (Milestone 1.3, tasks 1.3.2 to 1.3.4), and **VERIFIED** by the tests listed in the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md), in CI run 51763233423. These are building blocks of the engine. Nothing uses them at runtime yet: `Main` does not create them, and there is no tick loop, system schedule, simulation thread or command processing.
+**IMPLEMENTED** in `com.theworld.simulation.time` and `com.theworld.simulation.engine` (Milestone 1.3, tasks 1.3.2 to 1.3.4), and **VERIFIED** by the tests listed in the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md), in CI run 51776156017. These are building blocks of the engine. Nothing uses them at runtime yet: `Main` does not create them, and there is no tick loop, system schedule, simulation thread or command processing.
 
 | Component | Responsibility |
 |---|---|
@@ -87,6 +87,7 @@ SLF4J API 2.0.19 with Logback Classic 1.6.10. The application logs to the consol
 | `EngineStatus` | The lifecycle states READY, RUNNING, PAUSED, STOPPED and FAILED, with STOPPED and FAILED terminal (D-032). `canTransitionTo` holds the whole transition matrix and rejects a null target with `IllegalArgumentException`. |
 | `EngineLifecycle` | The lifecycle operations start, pause, resume, stop and fail, from an initial READY. Every change goes through one private transition method that consults `EngineStatus.canTransitionTo`. An invalid operation throws `IllegalStateException` and keeps the state. It has no thread coordination yet. |
 | `SimulationContext` | Immutable record of the completed ticks, elapsed minutes, minutes per tick and calendar date-time that a system receives (D-037). Its compact constructor checks each field (non-negative ticks and elapsed minutes, positive minutes per tick, a non-null date-time). It then checks that the elapsed minutes equal the ticks times the minutes per tick, using division and remainder so that an overflowing product cannot pass, and that the date-time is the calendar conversion of the elapsed minutes. |
+| `SimulationSystem` | The interface that the engine's future domain systems implement (D-037). `String id()` returns the system's identifier, and `void execute(SimulationContext)` runs the system against the immutable context and returns nothing. It has no default methods and no state, and it does not schedule systems, manage threads or advance time. It is in `com.theworld.simulation.engine` so that the engine and its system abstraction cannot form a package cycle. The [identifier contract](phase-1/systems/core-simulation-engine.md#system-identifiers) is not enforced yet (task 1.3.5). |
 
 The clock derives elapsed minutes from its tick count, and the calendar derives the date-time from the elapsed minutes, so changing the execution speed (`ticksPerSecond`) never changes simulated time. The lifecycle rules are in the [engine specification](phase-1/systems/core-simulation-engine.md#lifecycle-operation-rules). ArchUnit rules keep `com.theworld.simulation` free of wall-clock reads and unseeded randomness, and dependent only on itself and `com.theworld.config`.
 

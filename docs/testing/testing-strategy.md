@@ -142,6 +142,7 @@ Versions are in the [README technology stack](../../README.md#technology-stack),
 | `SimulationClocks.advancedBy(minutesPerTick, ticksPerSecond, ticks)` | `com.theworld.simulation.time` | A clock advanced through its public API |
 | `EngineLifecycles.inStatus(status)` | `com.theworld.simulation.engine` | A lifecycle driven to any status through valid operations; fails if setup does not reach it |
 | `LifecycleOperation` | `com.theworld.simulation.engine` | The five lifecycle operations as values, for tables and generated sequences |
+| `RecordingSimulationSystem` | `com.theworld.simulation.engine` | A `SimulationSystem` with a given identifier that records each context it receives; `receivedContexts()` returns an immutable copy of that history |
 | Configuration files | `src/test/resources/config/<case>.json` | One file per case, named after it, for example `null-minutes-per-tick.json` |
 | End-to-end class-path overlays | `src/test/resources/e2e/<case>/config/simulation.json` | Placed before the jar on the class path to replace the bundled configuration |
 | Test logging | `src/test/resources/logback-test.xml` | Console only, so tests never write to `logs/` |
@@ -197,25 +198,25 @@ Mutation testing stays out of `ci.yml` so pull-request feedback stays fast. Both
 
 ## Commands
 
-Run from the repository root. On Windows, use `mvnw.cmd`. Counts are from the run on 2026-12-25.
+Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-class totals of CI run 51776156017 on `dcd137e`, grouped by level.
 
 | Command | Runs | Tests |
 |---|---|---|
-| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 187 + 17 |
-| `./mvnw -B test` | Surefire levels only, without packaging | 187 |
+| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 189 + 17 |
+| `./mvnw -B test` | Surefire levels only, without packaging | 189 |
 | `./mvnw -B test -Punit` | Unit tests | 152 |
-| `./mvnw -B test -Pcomponent` | Component tests | 10 |
+| `./mvnw -B test -Pcomponent` | Component tests | 12 |
 | `./mvnw -B test -Pproperty` | Property tests | 12 |
 | `./mvnw -B test -Parchitecture` | Architecture tests | 13 |
 | `./mvnw -B verify -Pintegration` | Integration tests, after packaging | 13 |
 | `./mvnw -B verify -Psystem` | System tests, after packaging | 1 |
 | `./mvnw -B verify -Pe2e` | End-to-end tests against the packaged jar | 3 |
 | `./mvnw -B verify -Pmutation` | PIT only. Maven must run on JDK 25. | Mutation report in `target/pit-reports/` |
-| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 187 + 17, then mutation |
+| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 189 + 17, then mutation |
 | `./mvnw -B test -Dtest=SimulationClockTest` | One Surefire class | |
 | `./mvnw -B test -Dtest=SimulationCalendarPropertyTest -Dtheworld.property.seed=42` | Property tests over another sample set | |
 
-The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 204 tests as `verify`.
+The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 206 tests as `verify`.
 
 ## Troubleshooting
 

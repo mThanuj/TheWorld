@@ -9,7 +9,7 @@
 | Phase | 1 |
 | Milestone | 1.3 ([roadmap](../../roadmap.md#milestone-13-tasks), [implementation plan](../milestones/1.3-core-simulation-engine.md)) |
 | Approval status | The decisions are CONFIRMED (D-032 to D-071, 2026-12-23). The acceptance criteria, and every class, field and reason-code name that no decision names, are PROPOSED until owner review or their implementation task. |
-| Implementation status | In progress. The tick counter, calendar, lifecycle state and `SimulationContext` are IMPLEMENTED (tasks 1.3.2 to 1.3.4; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context)). The engine itself is not implemented: there is no tick loop, schedule, thread, command processing or snapshot. |
+| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext` and the system abstraction `SimulationSystem` are IMPLEMENTED (tasks 1.3.2 to 1.3.4; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context)). The engine itself is not implemented: there is no tick loop, schedule, thread, command processing or snapshot. |
 
 ## Overview
 
@@ -135,7 +135,7 @@ flowchart TB
 | Tick counter | The authoritative simulated time: a Java `long` that is zero at the epoch and increases by one after each successful tick. IMPLEMENTED as `SimulationClock`. | D-034, D-036, D-039 |
 | Calendar | Derives year, month, day, hour and minute from the tick counter and the minutes per tick. It stores no time of its own. IMPLEMENTED as `SimulationCalendar`, which converts elapsed minutes into a `SimulationDateTime`. | D-034, D-035, D-036 |
 | Lifecycle state | One of READY, RUNNING, PAUSED, STOPPED and FAILED. IMPLEMENTED as `EngineStatus` and `EngineLifecycle`, without thread ownership. | D-032, D-040, D-050 |
-| Simulation system | A unit of simulation behaviour with a unique, stable string identifier. It executes once per tick and receives a `SimulationContext`. | D-037, D-062 |
+| Simulation system | A unit of simulation behaviour with a unique, stable string identifier. It executes once per tick and receives a `SimulationContext`. IMPLEMENTED as the `SimulationSystem` interface; nothing registers or executes systems yet. See [System identifiers](#system-identifiers). | D-037, D-062 |
 | `SimulationContext` | What a system receives when it executes: the completed ticks, elapsed minutes, minutes per tick and calendar date-time, validated for consistency. IMPLEMENTED as a record. | D-037 |
 | System schedule | The registered systems, in registration order. It cannot change after startup. | D-038 |
 | Command | An immutable typed record implementing `SimulationCommand`. Its constructor performs structural validation. | D-041 |
@@ -150,6 +150,17 @@ flowchart TB
 | Event | A lightweight immutable record of something that happened in the simulation. | D-065 |
 | Event history | A bounded in-memory history of events. | D-066 |
 | Metrics | Engine-level and per-system performance measurements. | D-067 |
+
+### System identifiers
+
+**CONFIRMED** by the owner on 2026-12-25, settling the identifier format that D-062 left to task 1.3.4. The identifier a system returns from `SimulationSystem.id()` is:
+
+- non-null and non-blank;
+- stable;
+- unique among the registered systems;
+- in lowercase kebab-case, the planned naming convention.
+
+This is the contract, not its enforcement. `SimulationSystem` does not check identifiers. Validating them and rejecting duplicates belong to task 1.3.5 (AC-ENGINE-10 for duplicates).
 
 ### Commands in Milestone 1.3
 

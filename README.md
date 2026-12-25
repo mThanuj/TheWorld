@@ -4,8 +4,8 @@
 
 The World is a long-term civilization simulation and geopolitical strategy game. Humans, communities, economies, settlements and, eventually, nations develop through autonomous simulation. The player shapes civilization through strategic influence instead of controlling individual humans.
 
-> **Current status:** Phase 1, Milestone 1.3 (Core simulation engine), Task 1.3.4 (Simulation context and system abstraction). Milestone 1.2 (Project initialization) and tasks 1.3.1 to 1.3.3 are complete.
-> The simulation engine is not operational yet. Its clock, calendar, lifecycle and context exist as tested building blocks, but nothing runs ticks. Running the application today loads and validates the simulation configuration, logs it, and exits.
+> **Current status:** Phase 1, Milestone 1.3 (Core simulation engine), Task 1.3.5 (System registration and scheduling). Milestone 1.2 (Project initialization) and tasks 1.3.1 to 1.3.4 are complete.
+> The simulation engine is not operational yet. Its clock, calendar, lifecycle, context and system abstraction exist as tested building blocks, but nothing registers systems or runs ticks. Running the application today loads and validates the simulation configuration, logs it, and exits.
 > Progress is tracked in the [roadmap](docs/roadmap.md).
 
 Status labels used in this repository (CONFIRMED, IMPLEMENTED, VERIFIED, PROPOSED, DEFERRED, OPEN, TBD) are defined in [CONTRIBUTING.md](CONTRIBUTING.md#documentation-status-labels).
@@ -32,7 +32,7 @@ Read the full [vision](docs/vision.md).
 | Logging | SLF4J with Logback, writing to the console and to a rolling file at `logs/theworld.log`. The format is plain text. | VERIFIED by `ApplicationStartupSystemIT` and `PackagedApplicationE2EIT` (startup log line on the console and in the file) |
 | Simulation time | `SimulationClock` counts completed ticks in a `long` with checked arithmetic, and `SimulationCalendar` converts elapsed minutes into an immutable `SimulationDateTime` on a 360-day calendar. No tick loop drives them yet. See the [architecture](docs/architecture.md#simulation-time-lifecycle-and-context). | VERIFIED by `SimulationClockTest`, `SimulationCalendarTest`, `SimulationDateTimeTest`, `SimulationTimeComponentTest`, `SimulationClockPropertyTest` and `SimulationCalendarPropertyTest` in CI |
 | Engine lifecycle | `EngineStatus` and `EngineLifecycle` model READY, RUNNING, PAUSED, STOPPED and FAILED, and reject invalid operations without changing state. No engine uses them yet. | VERIFIED by `EngineStatusTest`, `EngineLifecycleTest` and `EngineLifecyclePropertyTest` in CI |
-| Simulation context | `SimulationContext`, the validated immutable record that simulation systems will receive. | VERIFIED by `SimulationContextTest` and `SimulationContextPropertyTest` in CI |
+| Simulation context and systems | `SimulationContext`, the validated immutable record that simulation systems receive, and `SimulationSystem`, the interface they implement. Nothing registers or executes systems yet, and identifiers are not validated yet. | `SimulationContext` VERIFIED by `SimulationContextTest` and `SimulationContextPropertyTest` in CI. `SimulationSystemComponentTest` shows a test system implementing the interface and receiving a context. |
 | Automated tests | Seven test levels named by class suffix: unit, component, property and architecture tests on Maven Surefire; integration, system and end-to-end tests on Maven Failsafe. AssertJ assertions, seeded property tests, ArchUnit rules, a JaCoCo coverage gate on every build and PIT mutation testing in a profile. See the [testing strategy](docs/testing/testing-strategy.md). | VERIFIED by CI, including the coverage gate. Mutation testing has local results only. |
 | Continuous integration | GitHub Actions runs `./mvnw -B -V verify` on Temurin JDK 25 for pushes to `main`, pull requests and manual runs, then summarizes the tests by category and uploads the test and coverage reports. A weekly workflow runs mutation testing. | `verify`, the summary and the report upload VERIFIED by a successful run; the mutation workflow is pending its first run |
 
@@ -153,7 +153,7 @@ TheWorld/
 │   │   ├── java/com/theworld/
 │   │   │   ├── Main.java             Application entry point
 │   │   │   ├── config/               Configuration loading and validation
-│   │   │   └── simulation/           Simulation time (time/), engine lifecycle and context (engine/)
+│   │   │   └── simulation/           Simulation time (time/); engine lifecycle, context and system abstraction (engine/)
 │   │   └── resources/
 │   │       ├── config/simulation.json  Default simulation configuration
 │   │       └── logback.xml           Runtime logging configuration

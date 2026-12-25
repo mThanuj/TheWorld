@@ -52,7 +52,7 @@ All decisions are **CONFIRMED**.
 | [D-034](#d-034-tick-counter-and-calendar-separation) | Tick counter and calendar separation | Authoritative `long` tick counter with a separate calendar abstraction | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
 | [D-035](#d-035-simulation-calendar) | Simulation calendar | 24-hour days, 30-day months, 12-month years of 360 days, no leap years | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
 | [D-036](#d-036-calendar-epoch) | Calendar epoch | Year 1, Month 1, Day 1, 00:00 at tick zero | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
-| [D-037](#d-037-simulation-system-abstraction) | Simulation system abstraction | Context-based systems through `SimulationContext` | CONFIRMED | `SimulationContext` IMPLEMENTED and VERIFIED; the system abstraction is not implemented (task 1.3.4) |
+| [D-037](#d-037-simulation-system-abstraction) | Simulation system abstraction | Context-based systems through `SimulationContext` | CONFIRMED | `SimulationSystem` and `SimulationContext` IMPLEMENTED (task 1.3.4); `SimulationContext` VERIFIED; nothing executes systems yet |
 | [D-038](#d-038-system-execution-order) | System execution order | Sequential, in registration order; unique identifiers; schedule immutable after startup | CONFIRMED | Not implemented |
 | [D-039](#d-039-tick-execution-sequence) | Tick execution sequence | Commands, systems, clock advance, snapshot, pacing | CONFIRMED | Not implemented |
 | [D-040](#d-040-tick-failure-handling) | Tick failure handling | Fail fast into a terminal FAILED state; no rollback in Phase 1 | CONFIRMED | Not implemented |
@@ -77,7 +77,7 @@ All decisions are **CONFIRMED**.
 | [D-059](#d-059-applied-command-record) | Applied command record | Record applied command order and tick; replay deferred | CONFIRMED | Not implemented |
 | [D-060](#d-060-random-source) | Random source | Dedicated seeded random source abstraction | CONFIRMED | Not implemented |
 | [D-061](#d-061-determinism-scope) | Determinism scope | Same implementation, configuration, seed and applied commands | CONFIRMED | Not implemented |
-| [D-062](#d-062-system-identifiers) | System identifiers | Unique stable string identifiers | CONFIRMED | Not implemented |
+| [D-062](#d-062-system-identifiers) | System identifiers | Unique stable string identifiers | CONFIRMED | `id()` IMPLEMENTED and the contract recorded; enforcement planned in task 1.3.5 |
 | [D-063](#d-063-simulation-state-ownership) | Simulation state ownership | Single writer of mutable simulation state | CONFIRMED | Not implemented |
 | [D-064](#d-064-dependency-wiring) | Dependency wiring | Explicit constructor injection without a DI framework | CONFIRMED | Not implemented |
 | [D-065](#d-065-simulation-events) | Simulation events | Lightweight immutable events | CONFIRMED | Not implemented |
@@ -86,7 +86,7 @@ All decisions are **CONFIRMED**.
 | [D-068](#d-068-cli-input-and-output) | CLI input and output | Standard Java input and output, no CLI framework | CONFIRMED | Not implemented |
 | [D-069](#d-069-cli-command-parsing) | CLI command parsing | Dedicated parser separate from engine command processing | CONFIRMED | Not implemented |
 | [D-070](#d-070-application-shutdown) | Application shutdown | Graceful shutdown with a bounded wait, provisional 10 seconds | CONFIRMED | Not implemented |
-| [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Not implemented |
+| [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Applied to the tests of tasks 1.3.2 to 1.3.4; tick and concurrency tests pending |
 | [D-072](#d-072-testing-architecture-and-tooling) | Testing architecture and tooling | Suffix-named test levels, AssertJ, seeded property checks without a library, ArchUnit, a JaCoCo gate on every build, PIT in a profile | CONFIRMED | IMPLEMENTED and VERIFIED by CI; mutation testing has local results only |
 
 ## Decisions
@@ -912,7 +912,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** `SimulationContext` is IMPLEMENTED in `src/main/java/com/theworld/simulation/engine/SimulationContext.java`, with the completed ticks, elapsed minutes, minutes per tick and calendar date-time. VERIFIED by `SimulationContextTest` and `SimulationContextPropertyTest` in CI run 51763233423. The system abstraction is not implemented yet (task 1.3.4).
+**Implementation:** IMPLEMENTED in `src/main/java/com/theworld/simulation/engine/SimulationSystem.java` and `SimulationContext.java` (task 1.3.4). `SimulationSystem` declares `String id()` and `void execute(SimulationContext)`. `SimulationContext` holds the completed ticks, elapsed minutes, minutes per tick and calendar date-time, and is VERIFIED by `SimulationContextTest` and `SimulationContextPropertyTest`. `SimulationSystemComponentTest` shows a test system implementing the interface and receiving a context. All of these passed in CI run 51776156017. No engine registers or executes systems yet (tasks 1.3.5, 1.3.6).
 
 ### D-038 System execution order
 
@@ -1588,7 +1588,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented. Planned in tasks 1.3.4 and 1.3.5.
+**Implementation:** `SimulationSystem.id()` is IMPLEMENTED, and the identifier contract is recorded in the [engine specification](../phase-1/systems/core-simulation-engine.md#system-identifiers) (task 1.3.4). Validation and uniqueness enforcement are not implemented; they are planned in task 1.3.5.
 
 ### D-063 Simulation state ownership
 
@@ -1827,7 +1827,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented. Applies to every Milestone 1.3 task, and 1.3.14 in particular.
+**Implementation:** Applied so far to the tests of tasks 1.3.2 to 1.3.4, which are deterministic and use no threads. `TestSuiteArchitectureTest.testsDoNotSleep` rejects sleeps in tests. Synchronous tick tests and concurrency tests arrive with tasks 1.3.6 to 1.3.9, and determinism tests with task 1.3.14.
 
 ### D-072 Testing architecture and tooling
 
