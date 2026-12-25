@@ -18,14 +18,6 @@ public class SystemSchedule {
     }
 
     public void register(SimulationSystem system) {
-        String identifier = system.id();
-
-        validateSystemDuringRegistration(identifier, system);
-
-        this.systems.put(identifier, system);
-    }
-
-    private void validateSystemDuringRegistration(String identifier, SimulationSystem system) {
         if (this.isFrozen()) {
             throw new IllegalStateException("System schedule is frozen");
         }
@@ -34,6 +26,14 @@ public class SystemSchedule {
             throw new IllegalArgumentException("System must not be null");
         }
 
+        String identifier = system.id();
+
+        validateSystemDuringRegistration(identifier);
+
+        this.systems.put(identifier, system);
+    }
+
+    private void validateSystemDuringRegistration(String identifier) {
         if (identifier == null) {
             throw new IllegalArgumentException("System identifier must not be null");
         }
