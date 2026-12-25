@@ -1,0 +1,29 @@
+src/main/java/com/theworld/simulation/engine/TickExecutor.java
+  h_2d5efb96d9194b 1-4
+src/main/java/com/theworld/simulation/engine/SystemSchedule.java
+  s_1967064098f090::t_b83ca374549283 29-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "8e3bf16843967e38b4044ec2136beb4e385ddaa1",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_1967064098f090": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "280dbfa1-4032-4744-bfa2-4e4d351b99de",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
