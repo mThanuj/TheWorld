@@ -45,25 +45,19 @@ public class EngineLifecycle {
             return;
         }
 
-        if (this.engineStatus != EngineStatus.PAUSED && this.engineStatus != EngineStatus.RUNNING && this.engineStatus != EngineStatus.READY) {
-            throw new IllegalStateException("Cannot stop from " + this.engineStatus);
-        }
-
         this.transitionTo(EngineStatus.STOPPED);
     }
 
     public void fail() {
-        if (this.engineStatus != EngineStatus.READY && this.engineStatus != EngineStatus.PAUSED && this.engineStatus != EngineStatus.RUNNING) {
-            throw new IllegalStateException("Cannot fail from " + this.engineStatus);
-        }
-
         this.transitionTo(EngineStatus.FAILED);
     }
 
     private void transitionTo(EngineStatus target) {
-        if (this.engineStatus.canTransitionTo(target)) {
-            this.engineStatus = target;
+        if (!this.engineStatus.canTransitionTo(target)) {
+            throw new IllegalStateException("Cannot transition from " + this.engineStatus + " to " + target);
         }
+
+        this.engineStatus = target;
     }
 
 }
