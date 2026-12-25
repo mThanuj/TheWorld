@@ -1,0 +1,17 @@
+src/main/java/com/theworld/simulation/engine/EngineLifecycle.java
+  h_2d5efb96d9194b 56-57,59-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "0f63a94c35c242debe3041e2fd1c712e581f7a8d",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  }
+}
