@@ -1,0 +1,41 @@
+README.md
+  s_a30b2fb4155f2b::t_071455f54a4381 7-8,35-36,157
+docs/architecture.md
+  s_a30b2fb4155f2b::t_338291b8600933 26,80,92
+docs/decisions/README.md
+  s_a30b2fb4155f2b::t_8b3ee7674898c8 55-58,82,89,915,943,971,999,1617,1643,1830
+docs/phase-1/milestones/1.3-core-simulation-engine.md
+  s_a30b2fb4155f2b::t_1efafeae4cc001 149,153-171,187
+docs/phase-1/scope.md
+  s_a30b2fb4155f2b::t_0baec9c9b7d9d2 5,67,73,77
+docs/phase-1/systems/core-simulation-engine.md
+  s_a30b2fb4155f2b::t_b86ff3d697d3a3 12,138,220-254,366
+docs/roadmap.md
+  s_a30b2fb4155f2b::t_b3deca25f2dfb2 14,16,72-73,183,188
+docs/testing/testing-strategy.md
+  s_a30b2fb4155f2b::t_0a8a2efb0bcb83 145-148,204,208-212,218,222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "39b30283b4c8acf27bb65991a0052721573b7881",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_a30b2fb4155f2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b09b133a-9695-4ea3-877d-123dd45c6f17",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
