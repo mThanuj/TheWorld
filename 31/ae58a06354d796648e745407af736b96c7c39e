@@ -1,0 +1,17 @@
+src/main/java/com/theworld/simulation/engine/SystemSchedule.java
+  h_2d5efb96d9194b 13,35-37,41,45,50,56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "31ae58a06354d796648e745407af736b96c7c39e",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  }
+}
