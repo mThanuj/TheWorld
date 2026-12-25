@@ -1,0 +1,30 @@
+src/main/java/com/theworld/simulation/engine/SimulationContext.java
+  h_2d5efb96d9194b 1-41
+  s_a30b2fb4155f2b::t_109c7ef7a759f6 42-64
+src/test/java/com/theworld/simulation/engine/SimulationContextTest.java
+  s_a30b2fb4155f2b::t_f4100a716009b1 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "948d1d76aa0400f3a919cb44610e53a69a8fe701",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_a30b2fb4155f2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b09b133a-9695-4ea3-877d-123dd45c6f17",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
