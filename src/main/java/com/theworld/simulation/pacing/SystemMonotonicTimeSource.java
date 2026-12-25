@@ -1,6 +1,6 @@
 package com.theworld.simulation.pacing;
 
-public class SystemMonotonicTimeSource implements MonotonicTimeSource {
+public final class SystemMonotonicTimeSource implements MonotonicTimeSource {
 
     @Override
     public long nanoTime() {
