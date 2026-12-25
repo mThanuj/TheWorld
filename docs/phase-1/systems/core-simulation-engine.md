@@ -9,7 +9,7 @@
 | Phase | 1 |
 | Milestone | 1.3 ([roadmap](../../roadmap.md#milestone-13-tasks), [implementation plan](../milestones/1.3-core-simulation-engine.md)) |
 | Approval status | The decisions are CONFIRMED (D-032 to D-071, 2026-12-23). The acceptance criteria, and every class, field and reason-code name that no decision names, are PROPOSED until owner review or their implementation task. |
-| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext`, the system abstraction `SimulationSystem` and the system schedule `SystemSchedule` are IMPLEMENTED (tasks 1.3.2 to 1.3.5; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context)). The engine itself is not implemented: there is no tick loop, thread, command processing or snapshot, and no engine startup freezes the schedule. |
+| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext`, the system abstraction `SimulationSystem`, the system schedule `SystemSchedule` and the synchronous tick executor `TickExecutor` are IMPLEMENTED (tasks 1.3.2 to 1.3.6; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context) and [Synchronous tick execution](#synchronous-tick-execution)). The engine itself is not implemented: there is no tick loop, thread, pacing, command processing or snapshot, and no engine startup freezes the schedule. |
 
 ## Overview
 
@@ -135,7 +135,7 @@ flowchart TB
 | Tick counter | The authoritative simulated time: a Java `long` that is zero at the epoch and increases by one after each successful tick. IMPLEMENTED as `SimulationClock`. | D-034, D-036, D-039 |
 | Calendar | Derives year, month, day, hour and minute from the tick counter and the minutes per tick. It stores no time of its own. IMPLEMENTED as `SimulationCalendar`, which converts elapsed minutes into a `SimulationDateTime`. | D-034, D-035, D-036 |
 | Lifecycle state | One of READY, RUNNING, PAUSED, STOPPED and FAILED. IMPLEMENTED as `EngineStatus` and `EngineLifecycle`, without thread ownership. | D-032, D-040, D-050 |
-| Simulation system | A unit of simulation behaviour with a unique, stable string identifier. It executes once per tick and receives a `SimulationContext`. IMPLEMENTED as the `SimulationSystem` interface; `SystemSchedule` registers systems, but nothing executes them yet. See [System identifiers](#system-identifiers). | D-037, D-062 |
+| Simulation system | A unit of simulation behaviour with a unique, stable string identifier. It executes once per tick and receives a `SimulationContext`. IMPLEMENTED as the `SimulationSystem` interface; `SystemSchedule` registers systems, and `TickExecutor` executes them ([Synchronous tick execution](#synchronous-tick-execution)). See [System identifiers](#system-identifiers). | D-037, D-062 |
 | `SimulationContext` | What a system receives when it executes: the completed ticks, elapsed minutes, minutes per tick and calendar date-time, validated for consistency. IMPLEMENTED as a record. | D-037 |
 | System schedule | The registered systems, in registration order. It cannot change after startup. IMPLEMENTED as `SystemSchedule`, which an explicit `freeze()` makes unchangeable; no engine startup calls it yet. See [System registration](#system-registration). | D-038 |
 | Command | An immutable typed record implementing `SimulationCommand`. Its constructor performs structural validation. | D-041 |
@@ -216,6 +216,41 @@ Each tick runs these steps in order (D-039):
 Inferred from [INV-007](../scope.md#state-invariants): when command processing leaves the engine in a state other than RUNNING, for example after an applied pause, steps 2 to 4 do not run for that tick.
 
 The first tick executes at tick 0, which is Year 1, Month 1, Day 1, 00:00 (D-036). When it completes, the counter is 1, which is 00:10 at the default of 10 minutes per tick.
+
+### Synchronous tick execution
+
+**IMPLEMENTED** in `TickExecutor` (task 1.3.6). It runs steps 2 and 3 of [Tick execution](#tick-execution) for one tick, on the calling thread and without the simulation thread. Command processing (step 1, task 1.3.8), snapshot publication (step 4, task 1.3.11) and pacing (step 5, task 1.3.7) are not implemented. `SystemSchedule` decides which systems run and in what order; `TickExecutor` only coordinates their execution.
+
+`TickExecutor(SimulationClock, EngineLifecycle, SystemSchedule)` receives existing instances through its constructor (D-064) and creates none of its own. All three are required: a null one is rejected with `IllegalArgumentException`, whose message starts with `Simulation clock must not be null`, `Engine lifecycle must not be null` or `System schedule must not be null`. Constructing an executor does not advance time, execute a system, start the lifecycle or freeze the schedule.
+
+`executeTick()` first checks its preconditions, in this order, outside the failure handling:
+
+| Check | Failure | Message starts with |
+|---|---|---|
+| The lifecycle is RUNNING | `IllegalStateException` | `Cannot execute tick from` |
+| The schedule is frozen | `IllegalStateException` | `System schedule must be frozen` |
+
+A failed precondition changes nothing: the engine does not move to FAILED, no system runs, and the clock and schedule are unchanged. A FAILED or STOPPED engine therefore runs no further ticks. A tick while PAUSED is rejected as well; stepping while PAUSED arrives with task 1.3.10 (D-051).
+
+A successful tick then:
+
+1. Reads the completed ticks, elapsed minutes and minutes per tick from the clock.
+2. Converts the elapsed minutes into a calendar date-time with `SimulationCalendar`.
+3. Builds one immutable `SimulationContext` from them.
+4. Runs every system of the schedule once, sequentially and in registration order, giving each the same context instance.
+5. Advances the clock by one tick, after the last system has returned.
+
+The lifecycle stays RUNNING. Every system sees the time from before the advance, and each later tick builds its own context. A frozen empty schedule is valid, and its tick still advances the clock.
+
+Failure handling covers steps 1 to 5 (D-040):
+
+- A `RuntimeException` or `Error` thrown in any of them ends the tick at once. No later system runs, the lifecycle is moved to FAILED, and the original throwable is rethrown unchanged.
+- The tick count stays at its value before the tick. A failure before the advance never reaches it, and an advance that would overflow leaves the clock unchanged, because `SimulationClock.advance()` is failure-atomic.
+- Ticks completed earlier are kept, and nothing that a system changed is rolled back.
+- For an `Error`, moving to FAILED is attempted before the error propagates. There is no claim of recovery from fatal JVM failures.
+- No failure cause is stored. Structured failure reporting is not implemented; the failure information in snapshots belongs to task 1.3.11.
+
+A system succeeds when `execute` returns normally. An exception it throws is a technical failure. An unsuccessful domain outcome, such as a human failing to find food, a depleted resource or a rejected trade, is a normal result of the simulation and not a system failure. `SimulationSystem` returns no result value.
 
 ### Running and pacing
 
@@ -328,7 +363,7 @@ At the default configuration, a day is 144 ticks, a month 4,320 ticks and a year
 | A command that is invalid in the current context | Rejected with a reason code; the state is unchanged. | D-041, D-057 |
 | A full queue | Rejected immediately; the caller is not blocked. | D-044, D-057 |
 | A duplicate system identifier, or registration after startup | Registration fails: `SystemSchedule.register` throws `IllegalArgumentException` for a duplicate and `IllegalStateException` once the schedule is frozen ([System registration](#system-registration)). No engine startup freezes the schedule yet. | D-038, D-062 |
-| An unexpected exception during execution | The engine moves to FAILED. The remaining systems in the tick do not run and the counter does not advance. A failure status is published without exposing partially modified state, and the last valid snapshot is preserved. There is no rollback. | D-040, D-055 |
+| An unexpected exception during execution | The engine moves to FAILED. The remaining systems in the tick do not run and the counter does not advance. A failure status is published without exposing partially modified state, and the last valid snapshot is preserved. There is no rollback. IMPLEMENTED in `TickExecutor` except the snapshot parts, which need task 1.3.11 ([Synchronous tick execution](#synchronous-tick-execution)). | D-040, D-055 |
 | A result callback that blocks or throws | It does not block or fail the simulation thread. | D-058 |
 | The termination wait expires | The application reports it and does not claim a forced termination. | D-070 |
 

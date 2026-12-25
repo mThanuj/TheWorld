@@ -142,7 +142,10 @@ Versions are in the [README technology stack](../../README.md#technology-stack),
 | `SimulationClocks.advancedBy(minutesPerTick, ticksPerSecond, ticks)` | `com.theworld.simulation.time` | A clock advanced through its public API |
 | `EngineLifecycles.inStatus(status)` | `com.theworld.simulation.engine` | A lifecycle driven to any status through valid operations; fails if setup does not reach it |
 | `LifecycleOperation` | `com.theworld.simulation.engine` | The five lifecycle operations as values, for tables and generated sequences |
-| `RecordingSimulationSystem` | `com.theworld.simulation.engine` | A `SimulationSystem` with a given identifier that records each context it receives; `receivedContexts()` returns an immutable copy of that history |
+| `RecordingSimulationSystem` | `com.theworld.simulation.engine` | A `SimulationSystem` with a given identifier that records each context it receives; `receivedContexts()` returns an immutable copy of that history. An optional behaviour runs after each recording, for example to note the execution order or to throw |
+| `SystemFailures.throwing(failure)`, `throwingAfter(successfulExecutions, failure)` | `com.theworld.simulation.engine` | Behaviours for `RecordingSimulationSystem` that throw the given `RuntimeException` or `Error` at once or after a number of successful executions |
+| `TickExecutorFixture.running(…)`, `clockAt(…)`, `frozenScheduleOf(…)` | `com.theworld.simulation.engine` | A RUNNING lifecycle, a frozen schedule of the given systems, a clock advanced through its public API, and a `TickExecutor` over them; fails if setup does not reach the requested state |
+| `FaultySimulationClock` | `com.theworld.simulation.engine` | A hand-written `SimulationClock` subclass, not a mock. `failNextReadWith(failure)` makes the next read of the tick count, elapsed minutes or minutes per tick throw once, and a second constructor argument makes `minutesPerTick()` report a different value, so tests can produce failures while a tick prepares its context. It depends on `SimulationClock` staying non-final |
 | Configuration files | `src/test/resources/config/<case>.json` | One file per case, named after it, for example `null-minutes-per-tick.json` |
 | End-to-end class-path overlays | `src/test/resources/e2e/<case>/config/simulation.json` | Placed before the jar on the class path to replace the bundled configuration |
 | Test logging | `src/test/resources/logback-test.xml` | Console only, so tests never write to `logs/` |
@@ -198,25 +201,25 @@ Mutation testing stays out of `ci.yml` so pull-request feedback stays fast. Both
 
 ## Commands
 
-Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-class totals of CI run 51781189762 on `e529558`, grouped by level.
+Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-class totals of CI run 51793661598 on `377e6a7`, grouped by level.
 
 | Command | Runs | Tests |
 |---|---|---|
-| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 287 + 17 |
-| `./mvnw -B test` | Surefire levels only, without packaging | 287 |
-| `./mvnw -B test -Punit` | Unit tests | 244 |
-| `./mvnw -B test -Pcomponent` | Component tests | 12 |
-| `./mvnw -B test -Pproperty` | Property tests | 18 |
+| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 332 + 17 |
+| `./mvnw -B test` | Surefire levels only, without packaging | 332 |
+| `./mvnw -B test -Punit` | Unit tests | 271 |
+| `./mvnw -B test -Pcomponent` | Component tests | 23 |
+| `./mvnw -B test -Pproperty` | Property tests | 25 |
 | `./mvnw -B test -Parchitecture` | Architecture tests | 13 |
 | `./mvnw -B verify -Pintegration` | Integration tests, after packaging | 13 |
 | `./mvnw -B verify -Psystem` | System tests, after packaging | 1 |
 | `./mvnw -B verify -Pe2e` | End-to-end tests against the packaged jar | 3 |
 | `./mvnw -B verify -Pmutation` | PIT only. Maven must run on JDK 25. | Mutation report in `target/pit-reports/` |
-| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 287 + 17, then mutation |
+| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 332 + 17, then mutation |
 | `./mvnw -B test -Dtest=SimulationClockTest` | One Surefire class | |
 | `./mvnw -B test -Dtest=SimulationCalendarPropertyTest -Dtheworld.property.seed=42` | Property tests over another sample set | |
 
-The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 304 tests as `verify`.
+The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 349 tests as `verify`.
 
 ## Troubleshooting
 

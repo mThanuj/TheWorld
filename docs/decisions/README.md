@@ -52,10 +52,10 @@ All decisions are **CONFIRMED**.
 | [D-034](#d-034-tick-counter-and-calendar-separation) | Tick counter and calendar separation | Authoritative `long` tick counter with a separate calendar abstraction | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
 | [D-035](#d-035-simulation-calendar) | Simulation calendar | 24-hour days, 30-day months, 12-month years of 360 days, no leap years | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
 | [D-036](#d-036-calendar-epoch) | Calendar epoch | Year 1, Month 1, Day 1, 00:00 at tick zero | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
-| [D-037](#d-037-simulation-system-abstraction) | Simulation system abstraction | Context-based systems through `SimulationContext` | CONFIRMED | `SimulationSystem` and `SimulationContext` IMPLEMENTED (task 1.3.4); `SimulationContext` VERIFIED; nothing executes systems yet |
-| [D-038](#d-038-system-execution-order) | System execution order | Sequential, in registration order; unique identifiers; schedule immutable after startup | CONFIRMED | Registration order, unique identifiers and freezing IMPLEMENTED and VERIFIED in `SystemSchedule` (task 1.3.5); execution in that order and freezing at startup not implemented |
-| [D-039](#d-039-tick-execution-sequence) | Tick execution sequence | Commands, systems, clock advance, snapshot, pacing | CONFIRMED | Not implemented |
-| [D-040](#d-040-tick-failure-handling) | Tick failure handling | Fail fast into a terminal FAILED state; no rollback in Phase 1 | CONFIRMED | Not implemented |
+| [D-037](#d-037-simulation-system-abstraction) | Simulation system abstraction | Context-based systems through `SimulationContext` | CONFIRMED | `SimulationSystem` and `SimulationContext` IMPLEMENTED (task 1.3.4); `SimulationContext` VERIFIED; systems executed with a shared context by `TickExecutor`, IMPLEMENTED and VERIFIED (task 1.3.6) |
+| [D-038](#d-038-system-execution-order) | System execution order | Sequential, in registration order; unique identifiers; schedule immutable after startup | CONFIRMED | Registration order, unique identifiers and freezing IMPLEMENTED and VERIFIED in `SystemSchedule` (task 1.3.5); sequential execution in that order IMPLEMENTED and VERIFIED in `TickExecutor` (task 1.3.6); freezing at startup not implemented |
+| [D-039](#d-039-tick-execution-sequence) | Tick execution sequence | Commands, systems, clock advance, snapshot, pacing | CONFIRMED | System execution and the clock advance after success IMPLEMENTED and VERIFIED in `TickExecutor` (task 1.3.6); commands, snapshot and pacing not implemented |
+| [D-040](#d-040-tick-failure-handling) | Tick failure handling | Fail fast into a terminal FAILED state; no rollback in Phase 1 | CONFIRMED | Fail fast into FAILED without rollback IMPLEMENTED and VERIFIED in `TickExecutor` (task 1.3.6); snapshot preservation not implemented |
 | [D-041](#d-041-command-representation) | Command representation | Immutable typed records implementing `SimulationCommand` | CONFIRMED | Not implemented |
 | [D-042](#d-042-command-acknowledgement) | Command acknowledgement | Asynchronous `CompletableFuture` with structured results | CONFIRMED | Not implemented |
 | [D-043](#d-043-command-queue-implementation) | Command queue implementation | `LinkedBlockingQueue` | CONFIRMED | Not implemented |
@@ -79,14 +79,14 @@ All decisions are **CONFIRMED**.
 | [D-061](#d-061-determinism-scope) | Determinism scope | Same implementation, configuration, seed and applied commands | CONFIRMED | Not implemented |
 | [D-062](#d-062-system-identifiers) | System identifiers | Unique stable string identifiers | CONFIRMED | `id()` IMPLEMENTED (task 1.3.4); identifier validation and uniqueness IMPLEMENTED and VERIFIED in `SystemSchedule` (task 1.3.5) |
 | [D-063](#d-063-simulation-state-ownership) | Simulation state ownership | Single writer of mutable simulation state | CONFIRMED | Not implemented |
-| [D-064](#d-064-dependency-wiring) | Dependency wiring | Explicit constructor injection without a DI framework | CONFIRMED | Not implemented |
+| [D-064](#d-064-dependency-wiring) | Dependency wiring | Explicit constructor injection without a DI framework | CONFIRMED | Applied in `TickExecutor` (task 1.3.6); no engine wiring yet |
 | [D-065](#d-065-simulation-events) | Simulation events | Lightweight immutable events | CONFIRMED | Not implemented |
 | [D-066](#d-066-event-history) | Event history | Bounded in-memory history, provisional capacity 1,024 | CONFIRMED | Not implemented |
 | [D-067](#d-067-performance-metrics) | Performance metrics | Engine-level and per-system metrics that never influence the simulation | CONFIRMED | Not implemented |
 | [D-068](#d-068-cli-input-and-output) | CLI input and output | Standard Java input and output, no CLI framework | CONFIRMED | Not implemented |
 | [D-069](#d-069-cli-command-parsing) | CLI command parsing | Dedicated parser separate from engine command processing | CONFIRMED | Not implemented |
 | [D-070](#d-070-application-shutdown) | Application shutdown | Graceful shutdown with a bounded wait, provisional 10 seconds | CONFIRMED | Not implemented |
-| [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Applied to the tests of tasks 1.3.2 to 1.3.5; tick and concurrency tests pending |
+| [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Applied to the tests of tasks 1.3.2 to 1.3.6, including the synchronous tick tests; concurrency tests pending |
 | [D-072](#d-072-testing-architecture-and-tooling) | Testing architecture and tooling | Suffix-named test levels, AssertJ, seeded property checks without a library, ArchUnit, a JaCoCo gate on every build, PIT in a profile | CONFIRMED | IMPLEMENTED and VERIFIED by CI; mutation testing has local results only |
 
 ## Decisions
@@ -912,7 +912,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** IMPLEMENTED in `src/main/java/com/theworld/simulation/engine/SimulationSystem.java` and `SimulationContext.java` (task 1.3.4). `SimulationSystem` declares `String id()` and `void execute(SimulationContext)`. `SimulationContext` holds the completed ticks, elapsed minutes, minutes per tick and calendar date-time, and is VERIFIED by `SimulationContextTest` and `SimulationContextPropertyTest`. `SimulationSystemComponentTest` shows a test system implementing the interface and receiving a context. All of these passed in CI run 51776156017. No engine registers or executes systems yet (tasks 1.3.5, 1.3.6).
+**Implementation:** IMPLEMENTED in `src/main/java/com/theworld/simulation/engine/SimulationSystem.java` and `SimulationContext.java` (task 1.3.4). `SimulationSystem` declares `String id()` and `void execute(SimulationContext)`. `SimulationContext` holds the completed ticks, elapsed minutes, minutes per tick and calendar date-time, and is VERIFIED by `SimulationContextTest` and `SimulationContextPropertyTest`. `SimulationSystemComponentTest` shows a test system implementing the interface and receiving a context. All of these passed in CI run 51776156017. `SystemSchedule` registers systems (task 1.3.5), and `TickExecutor` runs each one once per tick with a single shared context (task 1.3.6, [Synchronous tick execution](../phase-1/systems/core-simulation-engine.md#synchronous-tick-execution)), VERIFIED in CI run 51793661598.
 
 ### D-038 System execution order
 
@@ -940,7 +940,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** IMPLEMENTED in part in `src/main/java/com/theworld/simulation/engine/SystemSchedule.java` (task 1.3.5). The schedule keeps systems in registration order, rejects a duplicate identifier with `IllegalArgumentException`, and rejects every registration with `IllegalStateException` once `freeze()` has been called ([System registration](../phase-1/systems/core-simulation-engine.md#system-registration)). VERIFIED by `SystemScheduleTest` and `SystemSchedulePropertyTest` in CI run 51781189762. Not implemented yet: running the systems in that order within each tick (task 1.3.6), and freezing the schedule at engine startup, because no engine startup exists.
+**Implementation:** IMPLEMENTED in part in `src/main/java/com/theworld/simulation/engine/SystemSchedule.java` (task 1.3.5). The schedule keeps systems in registration order, rejects a duplicate identifier with `IllegalArgumentException`, and rejects every registration with `IllegalStateException` once `freeze()` has been called ([System registration](../phase-1/systems/core-simulation-engine.md#system-registration)). VERIFIED by `SystemScheduleTest` and `SystemSchedulePropertyTest` in CI run 51781189762. `src/main/java/com/theworld/simulation/engine/TickExecutor.java` runs the systems of a frozen schedule sequentially, once per tick, in that order (task 1.3.6, [Synchronous tick execution](../phase-1/systems/core-simulation-engine.md#synchronous-tick-execution)), VERIFIED by the `TickExecutor` tests in CI run 51793661598. Not implemented yet: freezing the schedule at engine startup, because no engine startup exists. `TickExecutor` requires a frozen schedule but does not freeze it.
 
 ### D-039 Tick execution sequence
 
@@ -968,7 +968,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented. Planned in task 1.3.6.
+**Implementation:** IMPLEMENTED in part in `src/main/java/com/theworld/simulation/engine/TickExecutor.java` (task 1.3.6, [Synchronous tick execution](../phase-1/systems/core-simulation-engine.md#synchronous-tick-execution)). One synchronous tick runs every system with a context built from the clock before the advance, then advances the clock once, only after the last system has returned. VERIFIED by `TickExecutorTest`, `TickExecutorComponentTest` and `TickExecutorPropertyTest` in CI run 51793661598. Not implemented yet: command processing before the systems (task 1.3.8), snapshot publication (task 1.3.11) and pacing (task 1.3.7).
 
 ### D-040 Tick failure handling
 
@@ -996,7 +996,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** Rollback is excluded during Phase 1. No later direction is recorded.
 
-**Implementation:** Not implemented. Planned in task 1.3.6.
+**Implementation:** IMPLEMENTED in part in `src/main/java/com/theworld/simulation/engine/TickExecutor.java` (task 1.3.6, [Synchronous tick execution](../phase-1/systems/core-simulation-engine.md#synchronous-tick-execution)). A `RuntimeException` or `Error` thrown while the tick reads the clock, builds its context, runs the systems or advances the clock moves the lifecycle to FAILED, stops the tick and is rethrown unchanged. The tick counter does not advance, completed ticks are kept, nothing is rolled back, and a FAILED engine runs no further ticks. No failure cause is stored. VERIFIED by `TickExecutorTest`, `TickExecutorComponentTest`, `TickExecutorPropertyTest` and `TickExecutorClockOverflowComponentTest` in CI run 51793661598. Not implemented yet: preserving the last valid snapshot and publishing the failure status (task 1.3.11).
 
 ### D-041 Command representation
 
@@ -1614,7 +1614,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented. Applies from task 1.3.6 onward.
+**Implementation:** Not implemented. `TickExecutor` (task 1.3.6) runs on the calling thread and enforces no single writer; ownership by the simulation thread arrives with task 1.3.7.
 
 ### D-064 Dependency wiring
 
@@ -1640,7 +1640,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented. Applies to every Milestone 1.3 task.
+**Implementation:** Applied in `src/main/java/com/theworld/simulation/engine/TickExecutor.java` (task 1.3.6), which receives its clock, lifecycle and schedule through its constructor, creates none of them, and rejects a missing one (`TickExecutorTest.rejectsAMissingDependency`, CI run 51793661598). No DI framework is used. No engine wires its components together yet. Applies to every Milestone 1.3 task.
 
 ### D-065 Simulation events
 
@@ -1827,7 +1827,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Applied so far to the tests of tasks 1.3.2 to 1.3.5, which are deterministic and use no threads. `TestSuiteArchitectureTest.testsDoNotSleep` rejects sleeps in tests. Synchronous tick tests and concurrency tests arrive with tasks 1.3.6 to 1.3.9, and determinism tests with task 1.3.14.
+**Implementation:** Applied so far to the tests of tasks 1.3.2 to 1.3.6, which are deterministic and use no threads. `TestSuiteArchitectureTest.testsDoNotSleep` rejects sleeps in tests. The synchronous tick tests of task 1.3.6 (`TickExecutorTest`, `TickExecutorComponentTest`, `TickExecutorPropertyTest` and `TickExecutorClockOverflowComponentTest`) execute ticks without the simulation thread and passed in CI run 51793661598. Concurrency tests arrive with tasks 1.3.7 to 1.3.9, and determinism tests with task 1.3.14.
 
 ### D-072 Testing architecture and tooling
 
