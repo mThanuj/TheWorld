@@ -23,7 +23,7 @@ This document describes the technical architecture of The World. It covers what 
 
 ## Current implemented architecture
 
-**IMPLEMENTED.** The repository contains build, configuration, logging, test and CI infrastructure. It contains no simulation engine, world model, humans, CLI command processing or persistence.
+**IMPLEMENTED.** The repository contains build, configuration, logging, test and CI infrastructure, and the first building blocks of the engine: the simulation clock and calendar, the engine lifecycle and the simulation context ([Simulation time, lifecycle and context](#simulation-time-lifecycle-and-context)). It contains no operational simulation engine, and no world model, humans, CLI command processing or persistence.
 
 ### Runtime components
 
@@ -75,6 +75,21 @@ Known gaps ([OQ-027](phase-1/scope.md#open-questions)): numeric strings such as 
 
 SLF4J API 2.0.19 with Logback Classic 1.6.10. The application logs to the console and to `${LOG_DIR:-logs}/theworld.log`. The file rolls daily or at 10 MB, is gzipped, and is kept for 30 days up to 1 GB of archives. Log lines use a plain-text pattern. Structured logging ([FR-OBS-001](phase-1/scope.md#observability)) is not implemented yet. Tests use `src/test/resources/logback-test.xml` and log to the console only.
 
+### Simulation time, lifecycle and context
+
+**IMPLEMENTED** in `com.theworld.simulation.time` and `com.theworld.simulation.engine` (Milestone 1.3, tasks 1.3.2 to 1.3.4), and **VERIFIED** by the tests listed in the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md), in CI run 51763233423. These are building blocks of the engine. Nothing uses them at runtime yet: `Main` does not create them, and there is no tick loop, system schedule, simulation thread or command processing.
+
+| Component | Responsibility |
+|---|---|
+| `SimulationClock` | The authoritative simulated time: a `long` count of completed ticks, starting at 0, and the positive minutes per tick taken from `SimulationConfig`. `advance()` adds one tick with checked arithmetic. An advance whose tick count or elapsed minutes would overflow a `long` throws `ArithmeticException` and leaves the clock unchanged. A package-private constructor starts the clock at a given tick count, for boundary tests; it rejects a negative count and a count whose elapsed minutes overflow. |
+| `SimulationCalendar` | Stateless conversion of elapsed minutes into a `SimulationDateTime` on the 360-day calendar (D-035): 60-minute hours, 24-hour days, 30-day months and 12-month years, with no leap years. It holds the fundamental calendar constants and derives the minutes per day, month and year, and the days per year, from them. It rejects negative elapsed minutes with `IllegalArgumentException`, and converts every other value up to `Long.MAX_VALUE`. Elapsed minute 0 is Year 1, Month 1, Day 1, 00:00 (D-036). |
+| `SimulationDateTime` | Immutable record of the year (`long`), month, day, hour and minute. Its compact constructor rejects out-of-range fields, using the calendar constants. |
+| `EngineStatus` | The lifecycle states READY, RUNNING, PAUSED, STOPPED and FAILED, with STOPPED and FAILED terminal (D-032). `canTransitionTo` holds the whole transition matrix and rejects a null target with `IllegalArgumentException`. |
+| `EngineLifecycle` | The lifecycle operations start, pause, resume, stop and fail, from an initial READY. Every change goes through one private transition method that consults `EngineStatus.canTransitionTo`. An invalid operation throws `IllegalStateException` and keeps the state. It has no thread coordination yet. |
+| `SimulationContext` | Immutable record of the completed ticks, elapsed minutes, minutes per tick and calendar date-time that a system receives (D-037). Its compact constructor checks each field (non-negative ticks and elapsed minutes, positive minutes per tick, a non-null date-time). It then checks that the elapsed minutes equal the ticks times the minutes per tick, using division and remainder so that an overflowing product cannot pass, and that the date-time is the calendar conversion of the elapsed minutes. |
+
+The clock derives elapsed minutes from its tick count, and the calendar derives the date-time from the elapsed minutes, so changing the execution speed (`ticksPerSecond`) never changes simulated time. The lifecycle rules are in the [engine specification](phase-1/systems/core-simulation-engine.md#lifecycle-operation-rules). ArchUnit rules keep `com.theworld.simulation` free of wall-clock reads and unseeded randomness, and dependent only on itself and `com.theworld.config`.
+
 ### Build and continuous integration
 
 **VERIFIED** by CI. The build is a single Maven module run through the Maven Wrapper (Maven 3.9.11). `./mvnw -B verify` runs these stages:
@@ -89,7 +104,7 @@ flowchart LR
     I --> G["verify: JaCoCo coverage gate"]
 ```
 
-The GitHub Actions workflow (`.github/workflows/ci.yml`) runs this command on Temurin JDK 25 for pushes to `main`, pull requests and manual runs. A weekly workflow (`.github/workflows/mutation.yml`) runs PIT mutation testing. The test levels and gates are defined in the [testing strategy](testing/testing-strategy.md); the coverage gate, the level split and the mutation workflow were added on 2026-12-25, and their CI verification is pending. Exact plugin and dependency versions live in `pom.xml`; [CONTRIBUTING.md](../CONTRIBUTING.md#build-verification) explains what fails a build.
+The GitHub Actions workflow (`.github/workflows/ci.yml`) runs this command on Temurin JDK 25 for pushes to `main`, pull requests and manual runs. A weekly workflow (`.github/workflows/mutation.yml`) runs PIT mutation testing. The test levels and gates are defined in the [testing strategy](testing/testing-strategy.md); the coverage gate, the level split and the mutation workflow were added on 2026-12-25. CI run 51763233423 on `8c6eb94` verified the level split, the coverage gate, the test summary and the report upload. The mutation workflow has not run yet. Exact plugin and dependency versions live in `pom.xml`; [CONTRIBUTING.md](../CONTRIBUTING.md#build-verification) explains what fails a build.
 
 ## Planned Phase 1 architecture
 
@@ -141,7 +156,7 @@ flowchart TB
 
 **CONFIRMED.** Fixed ticks of 10 simulated minutes (D-006, D-023). Speed is configurable ([FR-TIME-003](phase-1/scope.md#simulation-time)). Simulated time is independent of real time ([FR-TIME-004](phase-1/scope.md#simulation-time)). The simulation supports start, pause, resume, stop and manual stepping ([FR-TIME-005](phase-1/scope.md#simulation-time), [FR-TIME-006](phase-1/scope.md#simulation-time)).
 
-**CONFIRMED** lifecycle (D-032, D-040, D-050, D-051). STOPPED and FAILED are terminal, and a stopped or failed engine cannot restart ([FR-TIME-010](phase-1/scope.md#simulation-time), [FR-TIME-011](phase-1/scope.md#simulation-time)). Command acceptance in the states and transitions not shown, such as shutdown before start, is [OQ-031](phase-1/scope.md#open-questions).
+**CONFIRMED** lifecycle (D-032, D-040, D-050, D-051). STOPPED and FAILED are terminal, and a stopped or failed engine cannot restart ([FR-TIME-010](phase-1/scope.md#simulation-time), [FR-TIME-011](phase-1/scope.md#simulation-time)). The lifecycle operation rules, including stop and fail before start, are in the [engine specification](phase-1/systems/core-simulation-engine.md#lifecycle-operation-rules). Command acceptance in each state, and cases such as shutdown before start, are [OQ-031](phase-1/scope.md#open-questions).
 
 ```mermaid
 stateDiagram-v2
@@ -150,8 +165,10 @@ stateDiagram-v2
     RUNNING --> PAUSED: pause
     PAUSED --> RUNNING: resume
     PAUSED --> PAUSED: step one tick
+    READY --> STOPPED: stop
     RUNNING --> STOPPED: stop or shutdown
     PAUSED --> STOPPED: stop or shutdown
+    READY --> FAILED: fail
     RUNNING --> FAILED: unexpected exception
     PAUSED --> FAILED: unexpected exception during a step
     STOPPED --> [*]

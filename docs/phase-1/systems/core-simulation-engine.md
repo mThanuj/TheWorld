@@ -9,7 +9,7 @@
 | Phase | 1 |
 | Milestone | 1.3 ([roadmap](../../roadmap.md#milestone-13-tasks), [implementation plan](../milestones/1.3-core-simulation-engine.md)) |
 | Approval status | The decisions are CONFIRMED (D-032 to D-071, 2026-12-23). The acceptance criteria, and every class, field and reason-code name that no decision names, are PROPOSED until owner review or their implementation task. |
-| Implementation status | Not implemented |
+| Implementation status | In progress. The tick counter, calendar, lifecycle state and `SimulationContext` are IMPLEMENTED (tasks 1.3.2 to 1.3.4; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context)). The engine itself is not implemented: there is no tick loop, schedule, thread, command processing or snapshot. |
 
 ## Overview
 
@@ -132,11 +132,11 @@ flowchart TB
 
 | Component | Responsibility | Decisions |
 |---|---|---|
-| Tick counter | The authoritative simulated time: a Java `long` that is zero at the epoch and increases by one after each successful tick. | D-034, D-036, D-039 |
-| Calendar | Derives year, month, day, hour and minute from the tick counter and the minutes per tick. It stores no time of its own. | D-034, D-035, D-036 |
-| Lifecycle state | One of READY, RUNNING, PAUSED, STOPPED and FAILED. | D-032, D-040, D-050 |
+| Tick counter | The authoritative simulated time: a Java `long` that is zero at the epoch and increases by one after each successful tick. IMPLEMENTED as `SimulationClock`. | D-034, D-036, D-039 |
+| Calendar | Derives year, month, day, hour and minute from the tick counter and the minutes per tick. It stores no time of its own. IMPLEMENTED as `SimulationCalendar`, which converts elapsed minutes into a `SimulationDateTime`. | D-034, D-035, D-036 |
+| Lifecycle state | One of READY, RUNNING, PAUSED, STOPPED and FAILED. IMPLEMENTED as `EngineStatus` and `EngineLifecycle`, without thread ownership. | D-032, D-040, D-050 |
 | Simulation system | A unit of simulation behaviour with a unique, stable string identifier. It executes once per tick and receives a `SimulationContext`. | D-037, D-062 |
-| `SimulationContext` | What a system receives when it executes. Its contents are defined in task 1.3.4. | D-037 |
+| `SimulationContext` | What a system receives when it executes: the completed ticks, elapsed minutes, minutes per tick and calendar date-time, validated for consistency. IMPLEMENTED as a record. | D-037 |
 | System schedule | The registered systems, in registration order. It cannot change after startup. | D-038 |
 | Command | An immutable typed record implementing `SimulationCommand`. Its constructor performs structural validation. | D-041 |
 | Command queues | A control queue and a simulation queue, each a bounded `LinkedBlockingQueue`. | D-043, D-044, D-045 |
@@ -221,8 +221,10 @@ stateDiagram-v2
     RUNNING --> PAUSED: pause
     PAUSED --> RUNNING: resume
     PAUSED --> PAUSED: step (one complete tick)
+    READY --> STOPPED: stop
     RUNNING --> STOPPED: stop or shutdown
     PAUSED --> STOPPED: stop or shutdown
+    READY --> FAILED: fail
     RUNNING --> FAILED: unexpected exception
     PAUSED --> FAILED: unexpected exception during a step
     STOPPED --> [*]
@@ -235,11 +237,27 @@ stateDiagram-v2
 | RUNNING | pause | PAUSED | FR-TIME-005 |
 | PAUSED | resume | RUNNING | FR-TIME-005 |
 | PAUSED | step | PAUSED, one tick later | FR-TIME-006, D-051 |
+| READY | stop | STOPPED | [Lifecycle operation rules](#lifecycle-operation-rules) |
 | RUNNING or PAUSED | stop or shutdown | STOPPED | FR-TIME-005, D-047 |
+| READY | fail | FAILED | [Lifecycle operation rules](#lifecycle-operation-rules) |
 | RUNNING or PAUSED | unexpected exception | FAILED | FR-TIME-011, D-040 |
-| STOPPED or FAILED | anything | Unchanged; commands are rejected | FR-TIME-010, D-032 |
+| STOPPED or FAILED | stop | Unchanged; the stop does nothing | [Lifecycle operation rules](#lifecycle-operation-rules) |
+| STOPPED or FAILED | anything else | Unchanged; the other lifecycle operations are rejected, and so are commands | FR-TIME-010, D-032 |
 
-These cases are open ([OQ-031](../scope.md#open-questions)): step while READY or RUNNING; stop or shutdown before start; speed in each state; redundant commands such as pause while PAUSED; a failure during startup initialization; and whether `stop` uses the shutdown signal.
+### Lifecycle operation rules
+
+**CONFIRMED** by the owner on 2026-12-25, and IMPLEMENTED in `EngineStatus` and `EngineLifecycle` (task 1.3.3). They settle the lifecycle parts of [OQ-031](../scope.md#open-questions).
+
+- Start is accepted only from READY, pause only from RUNNING, and resume only from PAUSED.
+- Stop is accepted from every non-terminal state, READY included. Stopping a STOPPED or FAILED engine does nothing, so a repeated stop is idempotent and a failed engine stays FAILED.
+- Fail is accepted from every non-terminal state.
+- Every other operation, including a redundant one such as pause while PAUSED, throws `IllegalStateException` and leaves the state unchanged.
+- Transition validity is decided in one place, `EngineStatus.canTransitionTo`. It rejects a null target with `IllegalArgumentException`.
+- The lifecycle has no thread coordination yet. Ownership by the simulation thread (D-050) arrives with task 1.3.7.
+
+These rules govern the lifecycle operations, not commands. Which commands the engine accepts in each state, and the reason codes for rejected ones, belong to command processing (task 1.3.8).
+
+These cases are still open ([OQ-031](../scope.md#open-questions)): step while READY or RUNNING; shutdown before start; speed in each state; command acceptance and rejection in each state, including redundant commands; whether a failure during startup initialization ends in FAILED; and whether `stop` uses the shutdown signal.
 
 ## Configuration
 
@@ -339,9 +357,10 @@ Milestone 1.3 adds nothing to saves. Later, [FR-PERSIST-005](../scope.md#persist
 | A command is submitted to a STOPPED or FAILED engine | Inferred: rejected at once with a reason code. | D-032, D-044, D-057 |
 | Commands are pending when the engine fails | Inferred: resolved with a rejection, as at shutdown. | D-040, D-047 |
 | A result callback blocks | The simulation thread is unaffected. | D-058 |
+| Stop before start | The lifecycle moves from READY to STOPPED. | [Lifecycle operation rules](#lifecycle-operation-rules) |
 | Shutdown before start, or step while RUNNING | Open: [OQ-031](../scope.md#open-questions). | |
-| Minutes per tick that do not divide a day evenly | Open: [OQ-030](../scope.md#open-questions). | |
-| A very large tick counter | Overflow handling is settled in task 1.3.2. | D-034 |
+| Minutes per tick that do not divide a day evenly | Open: [OQ-030](../scope.md#open-questions). The implemented calendar accepts them and derives dates from the total elapsed minutes. | |
+| A very large tick counter | `SimulationClock` uses checked arithmetic. An advance whose tick count or elapsed minutes would overflow a `long` throws `ArithmeticException` and leaves the clock unchanged. The calendar converts every elapsed-minute value up to `Long.MAX_VALUE`. | D-034, task 1.3.2 |
 
 ## Testing strategy
 
@@ -357,7 +376,7 @@ Test levels, naming and conventions are defined in the [testing strategy](../../
 
 ## Acceptance criteria
 
-**PROPOSED.** These criteria were derived from the CONFIRMED decisions at the owner's request and await owner review. "Provisional" values come from the [provisional parameters](../scope.md#provisional-parameters). Tasks refer to the [implementation plan](../milestones/1.3-core-simulation-engine.md).
+**PROPOSED.** These criteria were derived from the CONFIRMED decisions at the owner's request and await owner review. "Provisional" values come from the [provisional parameters](../scope.md#provisional-parameters). Tasks refer to the [implementation plan](../milestones/1.3-core-simulation-engine.md), which lists the tests that verify each criterion of a completed task.
 
 ### Clock and calendar criteria
 
@@ -483,8 +502,8 @@ These directions come from the decisions:
 
 | ID | Topic | Affects |
 |---|---|---|
-| [OQ-030](../scope.md#open-questions) | Supported minutes-per-tick values for the calendar | Task 1.3.2 |
-| [OQ-031](../scope.md#open-questions) | Command acceptance in each lifecycle state, and lifecycle edge cases | Tasks 1.3.3, 1.3.8, 1.3.9, 1.3.10 |
+| [OQ-030](../scope.md#open-questions) | Supported minutes-per-tick values for the calendar | Task 1.3.2, completed without it; the implemented calendar accepts any positive value |
+| [OQ-031](../scope.md#open-questions) | Command acceptance in each lifecycle state, and lifecycle edge cases | Tasks 1.3.8, 1.3.9, 1.3.10; the lifecycle parts were settled in task 1.3.3 |
 | [OQ-032](../scope.md#open-questions) | Allowed runtime speed values | Tasks 1.3.10, 1.3.13 |
 | [OQ-033](../scope.md#open-questions) | Which provisional defaults become configuration, and the seed source | Tasks 1.3.8, 1.3.12 |
 | [OQ-017](../scope.md#open-questions) | CLI argument syntax, output format, and behaviour after stop or failure | Task 1.3.13 |

@@ -9,6 +9,7 @@ Read these before changing anything. The repository documents are the source of 
 | Current task | [docs/roadmap.md](docs/roadmap.md#current-position) |
 | Testing strategy (canonical) | [docs/testing/testing-strategy.md](docs/testing/testing-strategy.md) |
 | Coding, commit and documentation standards | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Development workflow, including Claude's steps | [CONTRIBUTING.md](CONTRIBUTING.md#development-workflow) |
 
 ## Mandatory testing rules
 
@@ -29,6 +30,7 @@ Read these before changing anything. The repository documents are the source of 
 
 - No comments in Java main or test source code.
 - For a test-only request, do not modify production code without explaining why it is necessary.
+- In the RED stage of the [development workflow](CONTRIBUTING.md#development-workflow), write tests only and implement no production code. Report whether each new test's RED is an expected compilation failure or a behavioural failure.
 - Report pre-existing defects and documentation gaps as out of scope instead of fixing them silently.
 
 ## Environment notes

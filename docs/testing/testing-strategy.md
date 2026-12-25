@@ -254,4 +254,4 @@ A change is done, as far as testing goes, when all of these hold:
 - `./mvnw -B verify` passes locally, and the CI run for the commit succeeds.
 - No test is skipped, disabled, sleeping or unseeded.
 - For changes to configuration or simulation logic, `./mvnw -B verify -Pmutation` leaves no new surviving mutant without a recorded reason.
-- The documentation affected by the change is updated in the same change.
+- The documentation affected by the change is updated through the documentation synchronization steps of the [development workflow](../../CONTRIBUTING.md#development-workflow).

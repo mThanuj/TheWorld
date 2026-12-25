@@ -35,6 +35,7 @@ Follow the fifteen steps in [execution-workflow.md](references/execution-workflo
 - Bug fix: reproduce it with a failing test before fixing it.
 - New feature: write the tests first where practical.
 - Test-only request: do not change production code. If a test seam is unavoidable, explain why and get approval first.
+- RED stage of the [development workflow](../../../CONTRIBUTING.md#development-workflow): write the tests only, and implement no production code. Run the targeted tests, check that each failure has the expected cause, and report whether it is an expected compilation failure or a behavioural failure. GREEN, with `./mvnw -B verify`, comes after the owner implements the code.
 - Run the targeted tests, then `./mvnw -B verify`.
 - Investigate every failure to its root cause. Never weaken a test, a gate or production behaviour to make a build pass.
 
@@ -66,6 +67,7 @@ End every testing task with this report. Report only what you observed. Write "n
 ### Execution results
 - Commands executed, each with its result:
 - Tests discovered / passed / failed / skipped:
+- RED kind, in the RED stage: expected compilation failure or behavioural failure, per new test
 - Coverage (JaCoCo line and branch), when run:
 - Mutation score (PIT), when run:
 

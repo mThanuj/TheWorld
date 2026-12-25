@@ -45,6 +45,8 @@ For each finding, give the severity, location (file and ID), problem, and a reco
 
 Compare the repository with the docs. The docs follow the evidence for status only. Requirements never change to match the code.
 
+In the [development workflow](../../../../CONTRIBUTING.md#development-workflow), sync is steps 14 and 15. It runs after the owner has pushed the implementation and the review has approved it, and the owner commits the result.
+
 1. Run `git status --short` and `git log --oneline -15`. Read `docs/roadmap.md#current-position`.
 2. For each claim in scope (README capabilities, roadmap evidence, architecture "Current implemented architecture", IMPLEMENTED or VERIFIED statuses), open the cited source files and tests.
 3. For CI evidence, run `gh run list --limit 5 --json headSha,conclusion,databaseId` and match runs to commits.

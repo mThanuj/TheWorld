@@ -12,12 +12,36 @@ The canonical documents are:
 
 ## Development workflow
 
-The project follows incremental development (D-031), described in [Incremental development methodology](#incremental-development-methodology).
+The project follows incremental development (D-031), described in [Incremental development methodology](#incremental-development-methodology). Take each task from [docs/roadmap.md](docs/roadmap.md), check the requirements and decisions it references, and make small increments that each pass `./mvnw -B verify`.
 
-1. Take the next task from [docs/roadmap.md](docs/roadmap.md). Check the requirements and decisions it references.
-2. Make small increments. Each one must pass `./mvnw -B verify`.
-3. Ship tests with every behaviour change.
-4. Update the affected documentation in the same change.
+The project owner approved this ongoing process on 2026-12-25:
+
+1. Requirements and architecture are established with ChatGPT.
+2. ChatGPT produces an implementation specification.
+3. ChatGPT prepares a task-specific Claude TDD prompt.
+4. Claude performs the testing impact assessment ([change-impact assessment](docs/testing/testing-strategy.md#change-impact-assessment)).
+5. Claude writes the applicable tests before the production implementation.
+6. The expected RED phase is established.
+7. The project owner implements the production code.
+8. Targeted tests and full verification (`./mvnw -B verify`) establish GREEN.
+9. Refactoring preserves the behavioural contracts: the existing tests pass unchanged.
+10. The required architecture, coverage and mutation gates are verified ([testing strategy](docs/testing/testing-strategy.md#coverage-and-mutation)).
+11. The owner commits and pushes the implementation.
+12. ChatGPT independently reviews the repository and the CI evidence.
+13. After approval, ChatGPT supplies a separate Claude documentation synchronization prompt.
+14. Claude updates the affected canonical documentation.
+15. The documentation checks are executed (`python3 -I .claude/skills/world-docs/scripts/check_docs.py`).
+16. The owner commits and pushes the documentation changes.
+17. Development proceeds to the next task.
+
+Rules for the RED stage, steps 4 to 6:
+
+- The assignment is test-only. It adds or changes tests and test fixtures, and implements no production code.
+- RED comes in two kinds, and the report says which one each new test shows:
+  - An **expected compilation failure**: the tests use a type or member that does not exist yet, so the test sources do not compile. A task that introduces a new type may start this way.
+  - A **behavioural failure**: the tests compile against the existing production code and fail on their assertions, because the behaviour is missing or wrong.
+
+The documentation is synchronized in a separate change, after the implementation has been pushed and reviewed (steps 12 to 16).
 
 CI runs on pushes to `main`, on pull requests and on manual dispatch. A change is complete when the CI run for its commit succeeds.
 
@@ -80,7 +104,7 @@ The [testing strategy](docs/testing/testing-strategy.md) is canonical. It define
   Do not use `System.out` or `System.err` outside CLI presentation code.
 - Simulation logic must not read the wall clock or use unseeded randomness (NFR-DET-002).
 - Keep configuration, simulation, persistence and presentation concerns separate (NFR-ARCH-007).
-- Use the base package `com.theworld`, with subpackages by concern. Today there is `com.theworld.config`.
+- Use the base package `com.theworld`, with subpackages by concern. Today there are `com.theworld.config`, `com.theworld.simulation.time` and `com.theworld.simulation.engine`.
 
 ## Commit conventions
 

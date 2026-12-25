@@ -4,7 +4,7 @@ This register is the canonical record of the architectural and product decisions
 
 Status labels are defined in [CONTRIBUTING.md](../../CONTRIBUTING.md#documentation-status-labels). Requirements that implement each decision are in the [Phase 1 scope](../phase-1/scope.md), which this register links to instead of restating. Open questions (OQ-xxx) are tracked in the [scope's open questions](../phase-1/scope.md#open-questions).
 
-Rationale was not recorded when D-001 to D-031 were confirmed. Every rationale in those entries begins with "Inferred:" and is a reconstruction from the [vision](../vision.md) and the other decisions, not a historical record. Implementation status reflects the repository at the time of writing. The simulation engine does not exist yet; see the [architecture](../architecture.md#current-implemented-architecture).
+Rationale was not recorded when D-001 to D-031 were confirmed. Every rationale in those entries begins with "Inferred:" and is a reconstruction from the [vision](../vision.md) and the other decisions, not a historical record. Implementation status reflects the repository at the time of writing. The simulation engine is not operational yet; its first building blocks are listed in the [architecture](../architecture.md#current-implemented-architecture).
 
 Decisions D-032 to D-071 were approved by the owner on 2026-12-23, at the end of the Milestone 1.3 core simulation engine discussion. Each keeps its discussion identifier (ED-001 to ED-040) as an alias. The owner selected D-032 to D-047 (ED-001 to ED-016) individually, and approved D-048 to D-071 (ED-017 to ED-040) by adopting the recommended approaches. The options compared in that discussion and the reasons for each choice were not supplied with the approval, so these entries record their alternatives and rationale as not recorded. They can be completed if the owner supplies them. Detailed behaviour is in the [core simulation engine specification](../phase-1/systems/core-simulation-engine.md), and the implementing tasks are in the [Milestone 1.3 plan](../phase-1/milestones/1.3-core-simulation-engine.md).
 
@@ -47,12 +47,12 @@ All decisions are **CONFIRMED**.
 | [D-029](#d-029-observability) | Observability | Structured logging, inspection, events and metrics | CONFIRMED | Partially IMPLEMENTED: plain-text SLF4J and Logback logging only |
 | [D-030](#d-030-testing) | Testing | Comprehensive automated testing | CONFIRMED | Test levels, tooling and gates IMPLEMENTED ([D-072](#d-072-testing-architecture-and-tooling)); coverage of systems not yet built is pending |
 | [D-031](#d-031-development-methodology) | Development methodology | Incremental simulation development | CONFIRMED | Process decision, applied through the [roadmap](../roadmap.md) |
-| [D-032](#d-032-engine-lifecycle) | Engine lifecycle | Single engine lifecycle; stopped and failed engines cannot restart | CONFIRMED | Not implemented |
+| [D-032](#d-032-engine-lifecycle) | Engine lifecycle | Single engine lifecycle; stopped and failed engines cannot restart | CONFIRMED | Lifecycle states and transitions IMPLEMENTED and VERIFIED (task 1.3.3); no engine uses them yet |
 | [D-033](#d-033-tick-pacing) | Tick pacing | Fixed-rate pacing without catch-up or timing debt; overruns recorded | CONFIRMED | Not implemented |
-| [D-034](#d-034-tick-counter-and-calendar-separation) | Tick counter and calendar separation | Authoritative `long` tick counter with a separate calendar abstraction | CONFIRMED | Not implemented |
-| [D-035](#d-035-simulation-calendar) | Simulation calendar | 24-hour days, 30-day months, 12-month years of 360 days, no leap years | CONFIRMED | Not implemented |
-| [D-036](#d-036-calendar-epoch) | Calendar epoch | Year 1, Month 1, Day 1, 00:00 at tick zero | CONFIRMED | Not implemented |
-| [D-037](#d-037-simulation-system-abstraction) | Simulation system abstraction | Context-based systems through `SimulationContext` | CONFIRMED | Not implemented |
+| [D-034](#d-034-tick-counter-and-calendar-separation) | Tick counter and calendar separation | Authoritative `long` tick counter with a separate calendar abstraction | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
+| [D-035](#d-035-simulation-calendar) | Simulation calendar | 24-hour days, 30-day months, 12-month years of 360 days, no leap years | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
+| [D-036](#d-036-calendar-epoch) | Calendar epoch | Year 1, Month 1, Day 1, 00:00 at tick zero | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
+| [D-037](#d-037-simulation-system-abstraction) | Simulation system abstraction | Context-based systems through `SimulationContext` | CONFIRMED | `SimulationContext` IMPLEMENTED and VERIFIED; the system abstraction is not implemented (task 1.3.4) |
 | [D-038](#d-038-system-execution-order) | System execution order | Sequential, in registration order; unique identifiers; schedule immutable after startup | CONFIRMED | Not implemented |
 | [D-039](#d-039-tick-execution-sequence) | Tick execution sequence | Commands, systems, clock advance, snapshot, pacing | CONFIRMED | Not implemented |
 | [D-040](#d-040-tick-failure-handling) | Tick failure handling | Fail fast into a terminal FAILED state; no rollback in Phase 1 | CONFIRMED | Not implemented |
@@ -87,7 +87,7 @@ All decisions are **CONFIRMED**.
 | [D-069](#d-069-cli-command-parsing) | CLI command parsing | Dedicated parser separate from engine command processing | CONFIRMED | Not implemented |
 | [D-070](#d-070-application-shutdown) | Application shutdown | Graceful shutdown with a bounded wait, provisional 10 seconds | CONFIRMED | Not implemented |
 | [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Not implemented |
-| [D-072](#d-072-testing-architecture-and-tooling) | Testing architecture and tooling | Suffix-named test levels, AssertJ, seeded property checks without a library, ArchUnit, a JaCoCo gate on every build, PIT in a profile | CONFIRMED | IMPLEMENTED; local runs pass, CI verification pending |
+| [D-072](#d-072-testing-architecture-and-tooling) | Testing architecture and tooling | Suffix-named test levels, AssertJ, seeded property checks without a library, ArchUnit, a JaCoCo gate on every build, PIT in a profile | CONFIRMED | IMPLEMENTED and VERIFIED by CI; mutation testing has local results only |
 
 ## Decisions
 
@@ -776,7 +776,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented. Planned in task 1.3.3.
+**Implementation:** The lifecycle states, their transitions and the [lifecycle operation rules](../phase-1/systems/core-simulation-engine.md#lifecycle-operation-rules) are IMPLEMENTED in `src/main/java/com/theworld/simulation/engine/EngineStatus.java` and `EngineLifecycle.java` (task 1.3.3). VERIFIED by `EngineStatusTest`, `EngineLifecycleTest` and `EngineLifecyclePropertyTest` in CI run 51763233423. No engine uses them yet.
 
 ### D-033 Tick pacing
 
@@ -831,7 +831,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented. Planned in task 1.3.2.
+**Implementation:** IMPLEMENTED in `src/main/java/com/theworld/simulation/time/SimulationClock.java` and `SimulationCalendar.java` (task 1.3.2). The clock holds the only tick counter, a `long`, and the calendar derives dates from it without storing any time. VERIFIED by `SimulationClockTest`, `SimulationCalendarTest`, `SimulationTimeComponentTest`, `SimulationClockPropertyTest` and `SimulationCalendarPropertyTest` in CI run 51763233423.
 
 ### D-035 Simulation calendar
 
@@ -858,7 +858,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** Calendar support for minutes-per-tick values other than the default is open ([OQ-030](../phase-1/scope.md#open-questions)).
 
-**Implementation:** Not implemented. Planned in task 1.3.2.
+**Implementation:** IMPLEMENTED in `src/main/java/com/theworld/simulation/time/SimulationCalendar.java` and `SimulationDateTime.java` (task 1.3.2). VERIFIED by `SimulationCalendarTest`, `SimulationDateTimeTest`, `SimulationCalendarPropertyTest` and `SimulationTimeComponentTest` in CI run 51763233423.
 
 ### D-036 Calendar epoch
 
@@ -885,7 +885,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented. Planned in task 1.3.2.
+**Implementation:** IMPLEMENTED in `src/main/java/com/theworld/simulation/time/SimulationCalendar.java` (task 1.3.2). VERIFIED by the elapsed-minute 0 row of `SimulationCalendarTest.convertsElapsedMinutesToDateTime` in CI run 51763233423.
 
 ### D-037 Simulation system abstraction
 
@@ -912,7 +912,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented. Planned in task 1.3.4.
+**Implementation:** `SimulationContext` is IMPLEMENTED in `src/main/java/com/theworld/simulation/engine/SimulationContext.java`, with the completed ticks, elapsed minutes, minutes per tick and calendar date-time. VERIFIED by `SimulationContextTest` and `SimulationContextPropertyTest` in CI run 51763233423. The system abstraction is not implemented yet (task 1.3.4).
 
 ### D-038 System execution order
 
@@ -1270,7 +1270,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented. Planned in tasks 1.3.3 and 1.3.7.
+**Implementation:** Not implemented. Planned in task 1.3.7. Task 1.3.3 delivered the lifecycle state without thread ownership.
 
 ### D-051 Manual stepping
 
@@ -1883,7 +1883,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** Deferred tools and techniques, with what brings each in, are listed in the [testing strategy](../testing/testing-strategy.md#deferred-capabilities).
 
-**Implementation:** IMPLEMENTED in `pom.xml`, `src/test/java/com/theworld/`, `.github/workflows/ci.yml`, `.github/workflows/mutation.yml` and `.github/scripts/summarize_tests.py`. Local runs on 2026-12-25 pass; CI verification is pending.
+**Implementation:** IMPLEMENTED in `pom.xml`, `src/test/java/com/theworld/`, `.github/workflows/ci.yml`, `.github/workflows/mutation.yml` and `.github/scripts/summarize_tests.py`. CI run 51763233423 succeeded on `8c6eb94`, which verifies the test levels, the coverage gate, the test summary and the report upload. Mutation testing has run only locally, with the results recorded in the [testing strategy](../testing/testing-strategy.md#coverage-and-mutation); the weekly mutation workflow has not run yet.
 
 ## Recording new decisions
 
