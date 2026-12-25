@@ -1,8 +1,7 @@
 ---
 name: world-docs
-description: Use when the user invokes /world-docs to discuss, define, revise, expand, review, sync, audit or report status on The World's requirements, architectural decisions, roadmap or project documentation.
+description: Use when the user runs /world-docs, or when any part of a message, even one sentence inside a coding, testing or unrelated request, states, proposes, questions or changes a requirement, invariant, acceptance criterion, exclusion, open question (OQ-…), architectural or design decision (D-…), game-system rule, phase scope or roadmap milestone for The World. Also use when the user asks to discuss, define, review, audit or sync the project documentation, or asks what is done or left on the roadmap or in a named milestone or phase.
 argument-hint: "[discuss|define|revise|expand|review|sync|status|audit] <topic>"
-disable-model-invocation: true
 ---
 
 # world-docs
@@ -18,6 +17,14 @@ Arguments: `$ARGUMENTS`
 3. Read the decisions and requirements the topic touches. Inspect source files, tests or CI only when the topic concerns implementation status.
 4. Choose the mode from the arguments, or classify the request with [interview-workflow.md](references/interview-workflow.md#classify-the-input). If the input answers a question that is still pending, continue that discussion.
 5. Never ask for information the documentation already contains.
+
+## Invoked for part of a larger request
+
+When the documentation topic is only part of the message, for example one sentence inside a coding or testing request:
+
+1. Apply this skill to that part only. Rule 8 limits what this skill edits; it does not cancel the rest of the request.
+2. Do not change implementation or verification statuses for work done in the same request. That synchronization is a separate change, made after the implementation is pushed and reviewed ([development workflow](../../../CONTRIBUTING.md#development-workflow), steps 12–16).
+3. Handle the documentation part first, then continue with the rest of the request under its own workflow, such as the `world-testing` skill. If the rest depends on an answer the documentation part still needs, ask the question and stop.
 
 ## Modes
 

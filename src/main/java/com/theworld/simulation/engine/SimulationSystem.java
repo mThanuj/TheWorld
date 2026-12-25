@@ -1,6 +1,4 @@
-package com.theworld.simulation.system;
-
-import com.theworld.simulation.engine.SimulationContext;
+package com.theworld.simulation.engine;
 
 public interface SimulationSystem {
 
