@@ -28,12 +28,12 @@ public class SystemSchedule {
 
         String identifier = system.id();
 
-        validateSystemDuringRegistration(identifier);
+        validateSystemIdentifierDuringRegistration(identifier);
 
         this.systems.put(identifier, system);
     }
 
-    private void validateSystemDuringRegistration(String identifier) {
+    private void validateSystemIdentifierDuringRegistration(String identifier) {
         if (identifier == null) {
             throw new IllegalArgumentException("System identifier must not be null");
         }
