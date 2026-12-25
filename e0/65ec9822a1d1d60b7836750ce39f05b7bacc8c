@@ -1,0 +1,41 @@
+src/main/java/com/theworld/simulation/engine/TickExecutor.java
+  h_2d5efb96d9194b 3-6,8-77
+src/test/java/com/theworld/simulation/engine/RecordingSimulationSystem.java
+  s_a30b2fb4155f2b::t_80d318705f5a23 5,10,14-18,20,31
+src/test/java/com/theworld/simulation/engine/SystemFailures.java
+  s_a30b2fb4155f2b::t_f3163c3a1e927a 1-37
+src/test/java/com/theworld/simulation/engine/TickExecutorComponentTest.java
+  s_a30b2fb4155f2b::t_cd5be5eee1346f 1-143
+src/test/java/com/theworld/simulation/engine/TickExecutorFixture.java
+  s_a30b2fb4155f2b::t_5d421d42e225d3 1-53
+src/test/java/com/theworld/simulation/engine/TickExecutorPropertyTest.java
+  s_a30b2fb4155f2b::t_a59bf9cc0d6366 1-324
+src/test/java/com/theworld/simulation/engine/TickExecutorTest.java
+  s_a30b2fb4155f2b::t_07d7c8d9b05d51 1-282
+src/test/java/com/theworld/simulation/time/TickExecutorClockOverflowComponentTest.java
+  s_a30b2fb4155f2b::t_08ee334764e440 1-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "e065ec9822a1d1d60b7836750ce39f05b7bacc8c",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_a30b2fb4155f2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b09b133a-9695-4ea3-877d-123dd45c6f17",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
