@@ -64,7 +64,7 @@ public class EngineStatusTest {
             "FAILED,  RUNNING, false",
             "FAILED,  PAUSED,  false",
             "FAILED,  STOPPED, false",
-            "FAILED,  FAILED,  true"
+            "FAILED,  FAILED,  false"
     })
     void followsTransitionMatrix(EngineStatus current, EngineStatus target, boolean allowed) {
         assertEquals(allowed, current.canTransitionTo(target));
