@@ -279,4 +279,72 @@ class TickExecutorTest {
         assertThat(engine.clock().elapsedMinutes()).isEqualTo(20);
     }
 
+    static Stream<Arguments> clockReadFailures() {
+        return Stream.of(
+                Arguments.of("runtime exception", new IllegalStateException("clock unavailable")),
+                Arguments.of("error", new AssertionError("clock error"))
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("clockReadFailures")
+    void aFailureWhileReadingTheClockFailsTheEngineBeforeAnySystemRuns(String scenario, Throwable failure) {
+        RecordingSimulationSystem environment = new RecordingSimulationSystem("environment");
+        FaultySimulationClock clock = new FaultySimulationClock(10);
+        clock.advance();
+        clock.advance();
+        TickExecutorFixture engine = TickExecutorFixture.running(clock, environment);
+        clock.failNextReadWith(failure);
+
+        Throwable thrown = catchThrowable(engine.executor()::executeTick);
+
+        assertThat(thrown).isSameAs(failure);
+        assertThat(engine.lifecycle().status()).isEqualTo(EngineStatus.FAILED);
+        assertThat(environment.receivedContexts()).isEmpty();
+        assertThat(clock.completedTicks()).isEqualTo(2);
+        assertThat(clock.elapsedMinutes()).isEqualTo(20);
+        assertThat(engine.schedule().systems()).containsExactly(environment);
+        assertThat(engine.schedule().isFrozen()).isTrue();
+    }
+
+    @Test
+    void rejectsEveryTickAfterAClockReadFailure() {
+        RuntimeException failure = new IllegalStateException("clock unavailable");
+        RecordingSimulationSystem environment = new RecordingSimulationSystem("environment");
+        FaultySimulationClock clock = new FaultySimulationClock(10);
+        TickExecutorFixture engine = TickExecutorFixture.running(clock, environment);
+        clock.failNextReadWith(failure);
+        assertThat(catchThrowable(engine.executor()::executeTick)).isSameAs(failure);
+
+        assertThatIllegalStateException()
+                .isThrownBy(engine.executor()::executeTick)
+                .withMessageStartingWith(NOT_RUNNING);
+
+        assertThat(engine.lifecycle().status()).isEqualTo(EngineStatus.FAILED);
+        assertThat(environment.receivedContexts()).isEmpty();
+        assertThat(clock.completedTicks()).isZero();
+        assertThat(clock.elapsedMinutes()).isZero();
+    }
+
+    @Test
+    void anInconsistentClockReadingFailsTheEngineThroughContextValidation() {
+        RecordingSimulationSystem environment = new RecordingSimulationSystem("environment");
+        FaultySimulationClock clock = new FaultySimulationClock(10, 11);
+        clock.advance();
+        clock.advance();
+        TickExecutorFixture engine = TickExecutorFixture.running(clock, environment);
+
+        Throwable thrown = catchThrowable(engine.executor()::executeTick);
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("elapsedMinutes must equal completedTicks * minutesPerTick");
+        assertThat(engine.lifecycle().status()).isEqualTo(EngineStatus.FAILED);
+        assertThat(environment.receivedContexts()).isEmpty();
+        assertThat(clock.completedTicks()).isEqualTo(2);
+        assertThat(clock.elapsedMinutes()).isEqualTo(20);
+        assertThat(engine.schedule().systems()).containsExactly(environment);
+        assertThat(engine.schedule().isFrozen()).isTrue();
+    }
+
 }

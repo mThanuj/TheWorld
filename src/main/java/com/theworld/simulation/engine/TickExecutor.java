@@ -28,23 +28,28 @@ public class TickExecutor {
     public void executeTick() {
         this.validateEngineStatus(this.engineLifecycle.status());
 
-        long currentCompletedTicks = this.simulationClock.completedTicks();
-        long elapsedMinutes = this.simulationClock.elapsedMinutes();
-        int minutesPerTick = this.simulationClock.minutesPerTick();
-
-        SimulationDateTime simulationDateTime = SimulationCalendar.fromElapsedMinutes(elapsedMinutes);
-        SimulationContext simulationContext = new SimulationContext(currentCompletedTicks, elapsedMinutes, minutesPerTick, simulationDateTime);
 
         try {
+            SimulationContext simulationContext = this.createSimulationContext();
+
             for (SimulationSystem system : this.systemSchedule.systems()) {
                 system.execute(simulationContext);
             }
 
             this.simulationClock.advance();
-        } catch (Throwable throwable) {
+        } catch (RuntimeException | Error failure) {
             this.engineLifecycle.fail();
-            throw throwable;
+            throw failure;
         }
+    }
+
+    private SimulationContext createSimulationContext() {
+        long currentCompletedTicks = this.simulationClock.completedTicks();
+        long elapsedMinutes = this.simulationClock.elapsedMinutes();
+        int minutesPerTick = this.simulationClock.minutesPerTick();
+
+        SimulationDateTime simulationDateTime = SimulationCalendar.fromElapsedMinutes(elapsedMinutes);
+        return new SimulationContext(currentCompletedTicks, elapsedMinutes, minutesPerTick, simulationDateTime);
     }
 
     private void validateEngineStatus(EngineStatus engineStatus) {
