@@ -1,0 +1,41 @@
+src/main/java/com/theworld/simulation/engine/SimulationSystem.java
+  h_2d5efb96d9194b 1-9
+.claude/skills/world-docs/SKILL.md
+  s_34ec37c33cbc89::t_2f92e6e31605cb 3,21-28
+src/test/java/com/theworld/simulation/engine/RecordingSimulationSystem.java
+  s_a30b2fb4155f2b::t_048edb55d63bdf 1-29
+src/test/java/com/theworld/simulation/engine/SimulationSystemComponentTest.java
+  s_a30b2fb4155f2b::t_53258a02e61820 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "dcd137e5940eab3bb8d988aff640042667c95879",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_34ec37c33cbc89": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "930087fd-7bcc-4472-b5bc-b7fdec246436",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_a30b2fb4155f2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b09b133a-9695-4ea3-877d-123dd45c6f17",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
