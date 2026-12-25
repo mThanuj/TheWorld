@@ -1,0 +1,39 @@
+src/main/java/com/theworld/simulation/pacing/MonotonicTimeSource.java
+  h_2d5efb96d9194b 1-8
+src/main/java/com/theworld/simulation/pacing/SystemMonotonicTimeSource.java
+  h_2d5efb96d9194b 1-10
+src/test/java/com/theworld/architecture/ArchitectureTest.java
+  s_a30b2fb4155f2b::t_6865d2de391821 3-7,24,61-89,123-131
+src/test/java/com/theworld/architecture/NondeterministicAccess.java
+  s_a30b2fb4155f2b::t_6f42a1327cb8b7 36-39
+src/test/java/com/theworld/simulation/pacing/ManualMonotonicTimeSource.java
+  s_a30b2fb4155f2b::t_bb7a4b88630fe3 1-25
+src/test/java/com/theworld/simulation/pacing/ManualMonotonicTimeSourceTest.java
+  s_a30b2fb4155f2b::t_df79ef89f9b941 1-87
+src/test/java/com/theworld/simulation/pacing/SystemMonotonicTimeSourceIT.java
+  s_a30b2fb4155f2b::t_702c1068c1cd59 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "619b44da0778e7a47f3d4167f4593f1408102251",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_a30b2fb4155f2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b09b133a-9695-4ea3-877d-123dd45c6f17",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
