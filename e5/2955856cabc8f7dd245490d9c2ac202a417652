@@ -1,0 +1,31 @@
+src/main/java/com/theworld/simulation/engine/SystemSchedule.java
+  h_2d5efb96d9194b 1-65
+src/test/java/com/theworld/simulation/engine/SystemSchedulePropertyTest.java
+  s_a30b2fb4155f2b::t_27bf8ec8083d3d 1-283
+src/test/java/com/theworld/simulation/engine/SystemScheduleTest.java
+  s_a30b2fb4155f2b::t_b439bb1ef3374f 1-436
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "e52955856cabc8f7dd245490d9c2ac202a417652",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_a30b2fb4155f2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b09b133a-9695-4ea3-877d-123dd45c6f17",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
