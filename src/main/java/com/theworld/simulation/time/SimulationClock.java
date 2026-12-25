@@ -10,8 +10,18 @@ public class SimulationClock {
     private final int minutesPerTick;
 
     public SimulationClock(SimulationConfig simulationConfig) {
-        this.completedTicks = 0L;
+        this(simulationConfig, 0L);
+    }
+
+    SimulationClock(SimulationConfig simulationConfig, long completedTicks) {
         this.minutesPerTick = Objects.requireNonNull(simulationConfig, "simulationConfig").minutesPerTick();
+
+        if (completedTicks < 0) {
+            throw new IllegalArgumentException("completedTicks must not be negative but was " + completedTicks);
+        }
+
+        Math.multiplyExact(completedTicks, this.minutesPerTick);
+        this.completedTicks = completedTicks;
     }
 
     public void advance() {

@@ -11,6 +11,11 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Switches flipped by the test-category profiles below; plain `verify` keeps every gate on. -->
+        <surefire.skip>false</surefire.skip>
+        <skipITs>false</skipITs>
+        <coverage.check.skip>false</coverage.check.skip>
+        <mutation.threshold>100</mutation.threshold>
     </properties>
 
     <dependencies>
@@ -35,6 +40,19 @@
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>6.1.3</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Plain ArchUnit rules called from Jupiter tests; the archunit-junit5 engine targets JUnit Platform 1.x. -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit</artifactId>
+            <version>1.5.1</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -67,6 +85,46 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-site-plugin</artifactId>
                     <version>3.22.0</version>
+                </plugin>
+                <!-- Mutation testing, bound only by the `mutation` and `full` profiles. Main is not a target class:
+                     its only uncovered path runs in the child process of PackagedApplicationE2EIT, which PIT cannot
+                     observe. argLine is explicit so the JaCoCo agent is not passed to PIT's worker JVMs. -->
+                <plugin>
+                    <groupId>org.pitest</groupId>
+                    <artifactId>pitest-maven</artifactId>
+                    <version>1.31.1</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.pitest</groupId>
+                            <artifactId>pitest-junit5-plugin</artifactId>
+                            <version>1.2.3</version>
+                        </dependency>
+                        <dependency>
+                            <groupId>org.junit.platform</groupId>
+                            <artifactId>junit-platform-launcher</artifactId>
+                            <version>6.1.3</version>
+                        </dependency>
+                    </dependencies>
+                    <configuration>
+                        <targetClasses>
+                            <param>com.theworld.config.*</param>
+                            <param>com.theworld.simulation.*</param>
+                        </targetClasses>
+                        <targetTests>
+                            <param>com.theworld.*</param>
+                        </targetTests>
+                        <excludedTestClasses>
+                            <param>com.theworld.*ArchitectureTest</param>
+                            <param>com.theworld.*E2EIT</param>
+                        </excludedTestClasses>
+                        <argLine>-Xmx512m</argLine>
+                        <mutationThreshold>${mutation.threshold}</mutationThreshold>
+                        <timestampedReports>false</timestampedReports>
+                        <outputFormats>
+                            <param>HTML</param>
+                            <param>XML</param>
+                        </outputFormats>
+                    </configuration>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -124,23 +182,91 @@
                     <failOnWarning>true</failOnWarning>
                 </configuration>
             </plugin>
-            <!-- Runs JUnit Platform tests on the JDK 25 toolchain selected above. -->
+            <!-- Runs JUnit Platform tests named *Test (unit, component, property, architecture) on the JDK 25 toolchain.
+                 Explicit includes keep Surefire and Failsafe disjoint; an empty run fails instead of passing silently. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.7.0</version>
+                <configuration>
+                    <skip>${surefire.skip}</skip>
+                    <includes>
+                        <include>**/*Test.java</include>
+                    </includes>
+                    <failIfNoTests>true</failIfNoTests>
+                </configuration>
             </plugin>
-            <!-- Runs *IT / IT* / *ITCase tests after packaging; failures fail the build in the verify phase. -->
+            <!-- Runs tests named *IT (integration, *SystemIT, *E2EIT) after packaging; failures fail the build in verify.
+                 theworld.jar points end-to-end tests at the packaged application. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <version>3.7.0</version>
+                <configuration>
+                    <includes>
+                        <include>**/*IT.java</include>
+                    </includes>
+                    <failIfNoTests>true</failIfNoTests>
+                    <systemPropertyVariables>
+                        <theworld.jar>${project.build.directory}/${project.build.finalName}.jar</theworld.jar>
+                    </systemPropertyVariables>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>
                             <goal>integration-test</goal>
                             <goal>verify</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Combined Surefire + Failsafe coverage: both forks pick up the agent through ${argLine} and append to
+                 target/jacoco.exec. The report and the coverage gate run in verify. Thresholds sit below the measured
+                 coverage; the figures are in docs/testing/testing-strategy.md. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.16</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${coverage.check.skip}</skip>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.95</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.95</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
@@ -240,5 +366,156 @@
             </plugin>
         </plugins>
     </build>
+
+    <!-- Test-category profiles for focused runs; docs/testing/testing-strategy.md lists every command.
+         Category profiles skip the coverage gate because they run a subset; plain `verify` and `full` are the gates.
+         -Dtest / -Dit.test patterns fail the run when they match no test (failIfNoSpecifiedTests defaults to true). -->
+    <profiles>
+        <profile>
+            <id>unit</id>
+            <properties>
+                <test>**/*Test, !**/*ComponentTest, !**/*PropertyTest, !**/*ArchitectureTest</test>
+                <skipITs>true</skipITs>
+                <coverage.check.skip>true</coverage.check.skip>
+            </properties>
+        </profile>
+        <profile>
+            <id>component</id>
+            <properties>
+                <test>**/*ComponentTest</test>
+                <skipITs>true</skipITs>
+                <coverage.check.skip>true</coverage.check.skip>
+            </properties>
+        </profile>
+        <profile>
+            <id>property</id>
+            <properties>
+                <test>**/*PropertyTest</test>
+                <skipITs>true</skipITs>
+                <coverage.check.skip>true</coverage.check.skip>
+            </properties>
+        </profile>
+        <profile>
+            <id>architecture</id>
+            <properties>
+                <test>**/*ArchitectureTest</test>
+                <skipITs>true</skipITs>
+                <coverage.check.skip>true</coverage.check.skip>
+            </properties>
+        </profile>
+        <profile>
+            <id>integration</id>
+            <properties>
+                <surefire.skip>true</surefire.skip>
+                <it.test>**/*IT, !**/*SystemIT, !**/*E2EIT</it.test>
+                <coverage.check.skip>true</coverage.check.skip>
+            </properties>
+        </profile>
+        <profile>
+            <id>system</id>
+            <properties>
+                <surefire.skip>true</surefire.skip>
+                <it.test>**/*SystemIT</it.test>
+                <coverage.check.skip>true</coverage.check.skip>
+            </properties>
+        </profile>
+        <profile>
+            <id>e2e</id>
+            <properties>
+                <surefire.skip>true</surefire.skip>
+                <it.test>**/*E2EIT</it.test>
+                <coverage.check.skip>true</coverage.check.skip>
+            </properties>
+        </profile>
+        <!-- PIT only: Surefire, Failsafe and the coverage gate are skipped because PIT runs the tests itself. -->
+        <profile>
+            <id>mutation</id>
+            <properties>
+                <surefire.skip>true</surefire.skip>
+                <skipITs>true</skipITs>
+                <coverage.check.skip>true</coverage.check.skip>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <version>3.7.0</version>
+                        <executions>
+                            <execution>
+                                <id>require-jdk-25</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireJavaVersion>
+                                            <version>[25,26)</version>
+                                            <message>PIT runs its worker JVMs on the JDK that runs Maven. Set JAVA_HOME to a JDK 25 for -Pmutation and -Pfull.</message>
+                                        </requireJavaVersion>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <executions>
+                            <execution>
+                                <id>mutation-coverage</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- Every default gate plus mutation testing. -->
+        <profile>
+            <id>full</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <version>3.7.0</version>
+                        <executions>
+                            <execution>
+                                <id>require-jdk-25</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireJavaVersion>
+                                            <version>[25,26)</version>
+                                            <message>PIT runs its worker JVMs on the JDK that runs Maven. Set JAVA_HOME to a JDK 25 for -Pmutation and -Pfull.</message>
+                                        </requireJavaVersion>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <executions>
+                            <execution>
+                                <id>mutation-coverage</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 </project>

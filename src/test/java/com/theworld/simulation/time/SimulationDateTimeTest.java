@@ -4,28 +4,27 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
-public class SimulationDateTimeTest {
+class SimulationDateTimeTest {
 
     @ParameterizedTest(name = "accepts {0}")
     @CsvSource({
-            "initial date,        1,  1,  1, 0, 0",
-            "maximum month,       1, 12,  1, 0, 0",
-            "day 30 of month 2,   1,  2, 30, 0, 0"
+            "initial date,               1,                   1,  1,  0,  0",
+            "maximum month,              1,                   12, 1,  0,  0",
+            "day 30 of month 2,          1,                   2,  30, 0,  0",
+            "last minute of a day,       1,                   1,  1,  23, 59",
+            "largest representable date, 9223372036854775807, 12, 30, 23, 59"
     })
     void acceptsValidDateTime(String scenario, long year, int month, int day, int hour, int minute) {
         SimulationDateTime dateTime = new SimulationDateTime(year, month, day, hour, minute);
 
-        assertAll(
-                () -> assertEquals(year, dateTime.year()),
-                () -> assertEquals(month, dateTime.month()),
-                () -> assertEquals(day, dateTime.day()),
-                () -> assertEquals(hour, dateTime.hour()),
-                () -> assertEquals(minute, dateTime.minute())
-        );
+        assertThat(dateTime.year()).isEqualTo(year);
+        assertThat(dateTime.month()).isEqualTo(month);
+        assertThat(dateTime.day()).isEqualTo(day);
+        assertThat(dateTime.hour()).isEqualTo(hour);
+        assertThat(dateTime.minute()).isEqualTo(minute);
     }
 
     @ParameterizedTest(name = "rejects {0}")
@@ -42,19 +41,16 @@ public class SimulationDateTimeTest {
             "minute 60,      1,  1,  1,  0, 60"
     })
     void rejectsOutOfRangeComponent(String scenario, long year, int month, int day, int hour, int minute) {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> new SimulationDateTime(year, month, day, hour, minute)
-        );
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new SimulationDateTime(year, month, day, hour, minute));
     }
 
     @Test
-    void equalDateTimeValuesAreEqualRecords() {
+    void equalComponentsMakeEqualValues() {
         SimulationDateTime first = new SimulationDateTime(2, 2, 1, 1, 9);
         SimulationDateTime second = new SimulationDateTime(2, 2, 1, 1, 9);
 
-        assertEquals(first, second);
-        assertEquals(first.hashCode(), second.hashCode());
+        assertThat(first).isEqualTo(second).hasSameHashCodeAs(second);
     }
 
 }

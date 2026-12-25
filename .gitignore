@@ -60,3 +60,8 @@ saves/
 .claude/skills/*
 !.claude/skills/world-docs/
 !.claude/skills/world-docs/**
+
+# Track project testing skill and path-scoped rules
+!.claude/skills/world-testing/
+!.claude/skills/world-testing/**
+!.claude/rules/

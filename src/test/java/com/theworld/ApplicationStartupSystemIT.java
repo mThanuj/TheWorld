@@ -10,11 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
-class MainLoggingTest {
+class ApplicationStartupSystemIT {
 
     private final Logger mainLogger = (Logger) LoggerFactory.getLogger(Main.class);
     private final ListAppender<ILoggingEvent> captured = new ListAppender<>();
@@ -32,13 +31,15 @@ class MainLoggingTest {
     }
 
     @Test
-    void mainLogsStartupAtInfo() throws IOException {
+    void startupLogsTheLoadedConfigurationAtInfo() throws IOException {
         Main.main();
 
-        assertEquals(
-                List.of("Simulation configuration loaded: minutesPerTick=10, ticksPerSecond=1"),
-                captured.list.stream().map(ILoggingEvent::getFormattedMessage).toList()
-        );
-        captured.list.forEach(event -> assertEquals(Level.INFO, event.getLevel()));
+        assertThat(captured.list)
+                .extracting(ILoggingEvent::getFormattedMessage)
+                .containsExactly("Simulation configuration loaded: minutesPerTick=10, ticksPerSecond=1");
+        assertThat(captured.list)
+                .extracting(ILoggingEvent::getLevel)
+                .containsOnly(Level.INFO);
     }
+
 }

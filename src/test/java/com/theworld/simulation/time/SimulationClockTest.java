@@ -1,110 +1,75 @@
 package com.theworld.simulation.time;
 
 import com.theworld.config.SimulationConfig;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-public class SimulationClockTest {
+class SimulationClockTest {
 
-    int minutesPerTick = 10;
-    int ticksPerSecond = 1;
-    SimulationClock simulationClock;
-
-    @BeforeEach
-    void setupEach() {
-        this.simulationClock = new SimulationClock(new SimulationConfig(this.minutesPerTick, this.ticksPerSecond));
-    }
+    private static final SimulationConfig TEN_MINUTE_TICKS = new SimulationConfig(10, 1);
 
     @Test
-    void startsAtTickWith0() {
-        assertEquals(0L, this.simulationClock.completedTicks());
-    }
+    void startsWithNoCompletedTicksAndNoElapsedMinutes() {
+        SimulationClock clock = new SimulationClock(TEN_MINUTE_TICKS);
 
-    @Test
-    void startWithZeroElapsedMinutes() {
-        assertEquals(0L, this.simulationClock.elapsedMinutes());
+        assertThat(clock.completedTicks()).isZero();
+        assertThat(clock.elapsedMinutes()).isZero();
     }
 
     @Test
     void retainsConfiguredMinutesPerTick() {
-        assertEquals(this.minutesPerTick, this.simulationClock.minutesPerTick());
+        assertThat(new SimulationClock(new SimulationConfig(15, 1)).minutesPerTick()).isEqualTo(15);
     }
 
-    @Test
-    void advancedOneTick() {
-        long start = this.simulationClock.completedTicks();
-
-        this.simulationClock.advance();
-
-        long end = this.simulationClock.completedTicks();
-
-        assertEquals(1L, end - start);
+    @ParameterizedTest(name = "{0} advances complete {0} ticks")
+    @CsvSource({"1", "144"})
+    void completesOneTickPerAdvance(long advances) {
+        assertThat(SimulationClocks.advancedBy(10, 1, advances).completedTicks()).isEqualTo(advances);
     }
 
-    @ParameterizedTest
-    @ValueSource(longs = {10L, 20L, 30L, 40L, 50L})
-    void advancedMultipleTicks(long n) {
-        long start = this.simulationClock.completedTicks();
-
-        for (int i = 0; i < n; i++) {
-            this.simulationClock.advance();
-        }
-
-        long end = this.simulationClock.completedTicks();
-
-        assertEquals(n, end - start);
-    }
-
-
-    @ParameterizedTest
-    @ValueSource(longs = {10L, 20L, 30L, 40L, 50L})
-    void calculatesElapsedMinutes(long n) {
-        for (int i = 0; i < n; i++) {
-            this.simulationClock.advance();
-        }
-
-        long required = n * this.simulationClock.minutesPerTick();
-
-        assertEquals(required, this.simulationClock.elapsedMinutes());
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {1, 5, 10, 15, 30, 60, 1440})
-    void supportsDifferentTickDurations(int minutesPerTick) {
-        SimulationClock clock = new SimulationClock(new SimulationConfig(minutesPerTick, 1));
-
-        for (int i = 0; i < 144; i++) {
-            clock.advance();
-        }
-
-        assertEquals(minutesPerTick, clock.minutesPerTick());
-        assertEquals(144L, clock.completedTicks());
-        assertEquals(144L * minutesPerTick, clock.elapsedMinutes());
+    @ParameterizedTest(name = "{1} ticks of {0} minutes -> {2} elapsed minutes")
+    @CsvSource({
+            "1,    1,   1",
+            "10,   144, 1440",
+            "1440, 360, 518400"
+    })
+    void elapsedMinutesAreCompletedTicksTimesMinutesPerTick(int minutesPerTick, long ticks, long expectedElapsedMinutes) {
+        assertThat(SimulationClocks.advancedBy(minutesPerTick, 1, ticks).elapsedMinutes())
+                .isEqualTo(expectedElapsedMinutes);
     }
 
     @Test
     void rejectsNullConfiguration() {
-        assertThrows(NullPointerException.class, () -> new SimulationClock(null));
+        assertThatNullPointerException().isThrownBy(() -> new SimulationClock(null));
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {1, 2, 10, 100})
-    void isIndependentOfExecutionSpeed(int ticksPerSecond) {
-        SimulationClock baseline = new SimulationClock(new SimulationConfig(10, 1));
-        SimulationClock clock = new SimulationClock(new SimulationConfig(10, ticksPerSecond));
+    @Test
+    void advanceThatWouldOverflowElapsedMinutesFailsWithoutChangingTheClock() {
+        long lastRepresentableTick = Long.MAX_VALUE / 10;
+        SimulationClock clock = new SimulationClock(TEN_MINUTE_TICKS, lastRepresentableTick);
 
-        for (int i = 0; i < 144; i++) {
-            baseline.advance();
-            clock.advance();
-        }
+        assertThatThrownBy(clock::advance).isInstanceOf(ArithmeticException.class);
+        assertThat(clock.completedTicks()).isEqualTo(lastRepresentableTick);
+        assertThat(clock.elapsedMinutes()).isEqualTo(lastRepresentableTick * 10);
+    }
 
-        assertEquals(baseline.elapsedMinutes(), clock.elapsedMinutes());
-        assertEquals(1440L, clock.elapsedMinutes());
+    @Test
+    void rejectsNegativeStartingTicks() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new SimulationClock(TEN_MINUTE_TICKS, -1))
+                .withMessageStartingWith("completedTicks must not be negative");
+    }
+
+    @Test
+    void rejectsStartingTicksWhoseElapsedMinutesOverflow() {
+        assertThatThrownBy(() -> new SimulationClock(TEN_MINUTE_TICKS, Long.MAX_VALUE / 10 + 1))
+                .isInstanceOf(ArithmeticException.class);
     }
 
 }

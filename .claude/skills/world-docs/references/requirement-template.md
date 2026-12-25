@@ -15,7 +15,7 @@ Requirements live as table rows in the matching area section of `docs/phase-1/sc
 | ID | The next unused number for the prefix. Never reuse or renumber. |
 | Requirement | One testable behaviour in plain present tense, matching the existing rows. State what, not how. Write numbers only if the owner approved them; otherwise write TBD and link an OQ. |
 | Decisions | Every `D-NNN` the requirement depends on. A new requirement with no decision behind it usually needs one; see the [decision template](decision-template.md). |
-| Status | The approval status, then a delivery status when there is evidence, for example `CONFIRMED; IMPLEMENTED in ConfigLoader.java, VERIFIED by ConfigLoaderTest`. Link open points as `; see [OQ-NNN](#open-questions)`. |
+| Status | The approval status, then a delivery status when there is evidence, for example `CONFIRMED; IMPLEMENTED in ConfigLoader.java, VERIFIED by ConfigLoaderIT`. Link open points as `; see [OQ-NNN](#open-questions)`. |
 
 ## When to create an identifier
 

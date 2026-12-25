@@ -5,33 +5,31 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static com.theworld.simulation.engine.EngineStatus.FAILED;
+import static com.theworld.simulation.engine.EngineStatus.PAUSED;
+import static com.theworld.simulation.engine.EngineStatus.READY;
+import static com.theworld.simulation.engine.EngineStatus.RUNNING;
+import static com.theworld.simulation.engine.EngineStatus.STOPPED;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
-public class EngineStatusTest {
+class EngineStatusTest {
 
     @Test
-    void declaresLifecycleStatusesInOrder() {
-        EngineStatus[] expected = {
-                EngineStatus.READY,
-                EngineStatus.RUNNING,
-                EngineStatus.PAUSED,
-                EngineStatus.STOPPED,
-                EngineStatus.FAILED
-        };
-
-        assertArrayEquals(expected, EngineStatus.values());
+    void declaresExactlyTheDocumentedStatuses() {
+        assertThat(EngineStatus.values()).containsExactlyInAnyOrder(READY, RUNNING, PAUSED, STOPPED, FAILED);
     }
 
     @ParameterizedTest
     @EnumSource(value = EngineStatus.class, names = {"STOPPED", "FAILED"})
     void terminalStatusesReportTerminal(EngineStatus status) {
-        assertTrue(status.isTerminal());
+        assertThat(status.isTerminal()).isTrue();
     }
 
     @ParameterizedTest
     @EnumSource(value = EngineStatus.class, names = {"STOPPED", "FAILED"}, mode = EnumSource.Mode.EXCLUDE)
     void nonTerminalStatusesReportNotTerminal(EngineStatus status) {
-        assertFalse(status.isTerminal());
+        assertThat(status.isTerminal()).isFalse();
     }
 
     @ParameterizedTest(name = "{0} -> {1}: {2}")
@@ -67,13 +65,13 @@ public class EngineStatusTest {
             "FAILED,  FAILED,  false"
     })
     void followsTransitionMatrix(EngineStatus current, EngineStatus target, boolean allowed) {
-        assertEquals(allowed, current.canTransitionTo(target));
+        assertThat(current.canTransitionTo(target)).isEqualTo(allowed);
     }
 
     @ParameterizedTest
     @EnumSource(EngineStatus.class)
     void rejectsNullTargetStatus(EngineStatus current) {
-        assertThrows(IllegalArgumentException.class, () -> current.canTransitionTo(null));
+        assertThatIllegalArgumentException().isThrownBy(() -> current.canTransitionTo(null));
     }
 
 }

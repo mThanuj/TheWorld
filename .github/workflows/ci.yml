@@ -30,3 +30,22 @@ jobs:
 
       - name: Verify with Maven Wrapper
         run: ./mvnw -B -V verify
+
+      - name: Summarize tests by category
+        if: always()
+        run: >-
+          python3 -I .github/scripts/summarize_tests.py target
+          --require unit,component,property,architecture,integration,system,e2e
+          >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+            target/site/jacoco/
+          retention-days: 14
+          if-no-files-found: warn

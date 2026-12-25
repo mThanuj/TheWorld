@@ -345,6 +345,8 @@ Milestone 1.3 adds nothing to saves. Later, [FR-PERSIST-005](../scope.md#persist
 
 ## Testing strategy
 
+Test levels, naming and conventions are defined in the [testing strategy](../../testing/testing-strategy.md). This section lists what the engine's tests cover.
+
 | Category | Engine coverage |
 |---|---|
 | Unit tests (`*Test`) | Calendar conversion, lifecycle transitions, schedule registration, synchronous tick execution without the simulation thread, command validation and processing order, snapshot immutability, random source reproducibility, event history bounds, and the CLI parser. |

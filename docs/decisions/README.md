@@ -8,6 +8,8 @@ Rationale was not recorded when D-001 to D-031 were confirmed. Every rationale i
 
 Decisions D-032 to D-071 were approved by the owner on 2026-12-23, at the end of the Milestone 1.3 core simulation engine discussion. Each keeps its discussion identifier (ED-001 to ED-040) as an alias. The owner selected D-032 to D-047 (ED-001 to ED-016) individually, and approved D-048 to D-071 (ED-017 to ED-040) by adopting the recommended approaches. The options compared in that discussion and the reasons for each choice were not supplied with the approval, so these entries record their alternatives and rationale as not recorded. They can be completed if the owner supplies them. Detailed behaviour is in the [core simulation engine specification](../phase-1/systems/core-simulation-engine.md), and the implementing tasks are in the [Milestone 1.3 plan](../phase-1/milestones/1.3-core-simulation-engine.md).
 
+D-072 was approved by the owner on 2026-12-25 with the testing architecture plan. Its alternatives and reasons are the ones discussed in that plan.
+
 ## Summary
 
 All decisions are **CONFIRMED**.
@@ -41,9 +43,9 @@ All decisions are **CONFIRMED**.
 | [D-025](#d-025-human-perception) | Human perception | Global knowledge through a perception interface | CONFIRMED | Not implemented |
 | [D-026](#d-026-production) | Production | Data-driven recipe-based production | CONFIRMED | Not implemented |
 | [D-027](#d-027-occupations) | Occupations | Emergent occupational specialization | CONFIRMED | Not implemented |
-| [D-028](#d-028-configuration) | Configuration | Data-driven JSON configuration | CONFIRMED | IMPLEMENTED for the simulation configuration; VERIFIED by `ConfigLoaderTest` and `SimulationConfigTest` |
+| [D-028](#d-028-configuration) | Configuration | Data-driven JSON configuration | CONFIRMED | IMPLEMENTED for the simulation configuration; VERIFIED by `ConfigLoaderIT` and `SimulationConfigTest` |
 | [D-029](#d-029-observability) | Observability | Structured logging, inspection, events and metrics | CONFIRMED | Partially IMPLEMENTED: plain-text SLF4J and Logback logging only |
-| [D-030](#d-030-testing) | Testing | Comprehensive automated testing | CONFIRMED | Test infrastructure IMPLEMENTED and VERIFIED by CI; comprehensive coverage is pending |
+| [D-030](#d-030-testing) | Testing | Comprehensive automated testing | CONFIRMED | Test levels, tooling and gates IMPLEMENTED ([D-072](#d-072-testing-architecture-and-tooling)); coverage of systems not yet built is pending |
 | [D-031](#d-031-development-methodology) | Development methodology | Incremental simulation development | CONFIRMED | Process decision, applied through the [roadmap](../roadmap.md) |
 | [D-032](#d-032-engine-lifecycle) | Engine lifecycle | Single engine lifecycle; stopped and failed engines cannot restart | CONFIRMED | Not implemented |
 | [D-033](#d-033-tick-pacing) | Tick pacing | Fixed-rate pacing without catch-up or timing debt; overruns recorded | CONFIRMED | Not implemented |
@@ -85,6 +87,7 @@ All decisions are **CONFIRMED**.
 | [D-069](#d-069-cli-command-parsing) | CLI command parsing | Dedicated parser separate from engine command processing | CONFIRMED | Not implemented |
 | [D-070](#d-070-application-shutdown) | Application shutdown | Graceful shutdown with a bounded wait, provisional 10 seconds | CONFIRMED | Not implemented |
 | [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Not implemented |
+| [D-072](#d-072-testing-architecture-and-tooling) | Testing architecture and tooling | Suffix-named test levels, AssertJ, seeded property checks without a library, ArchUnit, a JaCoCo gate on every build, PIT in a profile | CONFIRMED | IMPLEMENTED; local runs pass, CI verification pending |
 
 ## Decisions
 
@@ -680,7 +683,7 @@ Day and year lengths: resolved by [D-035](#d-035-simulation-calendar); season le
 
 **Related requirements:** [NFR-CFG-001, NFR-ARCH-007](../phase-1/scope.md#non-functional-requirements); [FR-RES-005](../phase-1/scope.md#resources); [FR-SETTLE-004](../phase-1/scope.md#settlements); [FR-PROD-001](../phase-1/scope.md#production).
 
-**Implementation:** IMPLEMENTED for the simulation configuration (`minutesPerTick`, `ticksPerSecond`). VERIFIED by `ConfigLoaderTest` and `SimulationConfigTest`, and by CI. Evidence: `src/main/java/com/theworld/config/ConfigLoader.java`, `src/main/java/com/theworld/config/SimulationConfig.java`, `src/main/resources/config/simulation.json`. Configuration for other systems does not exist.
+**Implementation:** IMPLEMENTED for the simulation configuration (`minutesPerTick`, `ticksPerSecond`). VERIFIED by `ConfigLoaderIT` and `SimulationConfigTest`, and by CI. Evidence: `src/main/java/com/theworld/config/ConfigLoader.java`, `src/main/java/com/theworld/config/SimulationConfig.java`, `src/main/resources/config/simulation.json`. Configuration for other systems does not exist.
 
 ### D-029 Observability
 
@@ -703,7 +706,7 @@ Event retention and metrics: narrowed by [D-066](#d-066-event-history) and [D-06
 
 **Related requirements:** [Observability](../phase-1/scope.md#observability) (FR-OBS-001 to FR-OBS-011); [FR-PLAYER-001](../phase-1/scope.md#player-interaction); [FR-ECON-007](../phase-1/scope.md#economy).
 
-**Implementation:** Partially IMPLEMENTED. SLF4J 2.0.19 with Logback Classic 1.6.10 provides plain-text console and rolling-file logging (`src/main/resources/logback.xml`), and `MainLoggingTest` checks the startup log line. Structured logging, events, metrics and inspection are not implemented.
+**Implementation:** Partially IMPLEMENTED. SLF4J 2.0.19 with Logback Classic 1.6.10 provides plain-text console and rolling-file logging (`src/main/resources/logback.xml`), and `ApplicationStartupSystemIT` checks the startup log line. Structured logging, events, metrics and inspection are not implemented.
 
 ### D-030 Testing
 
@@ -723,7 +726,9 @@ Event retention and metrics: narrowed by [D-066](#d-066-event-history) and [D-06
 
 **Related requirements:** [NFR-TEST-001](../phase-1/scope.md#non-functional-requirements); [Testing strategy](../phase-1/scope.md#testing-strategy); [Acceptance criteria](../phase-1/scope.md#acceptance-criteria).
 
-**Implementation:** Test infrastructure IMPLEMENTED and VERIFIED by CI: JUnit Jupiter 6.1.3, `maven-surefire-plugin` and `maven-failsafe-plugin` in `pom.xml`, with tests under `src/test/java/com/theworld/`. No `*IT` integration tests exist. Comprehensive coverage is pending, because the systems to test do not exist yet.
+Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-architecture-and-tooling).
+
+**Implementation:** Test infrastructure IMPLEMENTED: the levels, tools and gates of [D-072](#d-072-testing-architecture-and-tooling), with tests under `src/test/java/com/theworld/`. Comprehensive coverage is pending, because most of the systems to test do not exist yet.
 
 ### D-031 Development methodology
 
@@ -1823,6 +1828,62 @@ Event retention and metrics: narrowed by [D-066](#d-066-event-history) and [D-06
 **Future considerations:** None recorded.
 
 **Implementation:** Not implemented. Applies to every Milestone 1.3 task, and 1.3.14 in particular.
+
+### D-072 Testing architecture and tooling
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-25
+
+**Context:** [NFR-TEST-001](../phase-1/scope.md#non-functional-requirements) and [D-030](#d-030-testing) call for comprehensive automated tests. The suite was a flat set of JUnit classes with mixed assertion styles, no coverage, mutation or architecture checks, and a Failsafe configuration with no tests. The owner asked for a layered testing architecture with independently runnable levels, standard techniques, quality gates and canonical documentation.
+
+**Alternatives considered:**
+
+| Option | Summary | Why not selected |
+|---|---|---|
+| JUnit tags for levels | Annotate classes with `@Tag("unit")` and similar, and filter by tag | A missing tag silently drops a class from its level. Suffixes decide the runner (Surefire or Failsafe) as well, and an ArchUnit rule can enforce them. |
+| jqwik for property tests | jqwik 1.10.2 with an `org.junit.platform:*` exclusion so it runs on JUnit Platform 6 | Its engine prints a maintainer message on every run telling AI agents not to use the library. The owner chose plain JUnit instead. |
+| `archunit-junit5` | ArchUnit's own JUnit engine with `@ArchTest` fields | Built against JUnit Platform 1.x. The plain `archunit` library called from Jupiter tests needs no second engine. |
+| Coverage gate in a profile only | Run the JaCoCo check only on request | Coverage would erode between explicit runs. The check is cheap enough for every `verify`. |
+| Mutation testing on every build | Run PIT inside `verify` and on every pull request | Slower feedback on every change, and PIT needs Maven itself on JDK 25. It runs in a profile and a weekly workflow instead. |
+
+**Selected approach:** The architecture in the [testing strategy](../testing/testing-strategy.md):
+
+- Seven test levels, identified by class-name suffix: `*Test`, `*ComponentTest`, `*PropertyTest` and `*ArchitectureTest` on Surefire; `*IT`, `*SystemIT` and `*E2EIT` on Failsafe. Each level has a Maven profile.
+- AssertJ as the only assertion library.
+- Property-based tests through a small seeded generator in test code (`com.theworld.testing.PropertyCheck`), with no property-testing library.
+- ArchUnit rules for package dependencies, cycles, determinism, logging and the test suite's own conventions.
+- A JaCoCo line and branch gate of 95% on every `verify`.
+- PIT mutation testing in the `mutation` and `full` profiles and in a weekly workflow, with a threshold in `pom.xml`.
+- CI that fails when any required test category runs no tests.
+
+**Rationale:** Recommendation accepted: suffixes make every class's level and runner visible and checkable; each tool was checked for compatibility with Java 25, JUnit 6 and the enforcer rules before adoption; and expensive checks run where they do not slow down pull requests. For property testing, the owner chose plain JUnit over jqwik once the jqwik maintainer's message was found, which matched the recommendation.
+
+**Benefits:**
+
+- Any level can be run on its own, and the levels together run every test exactly once.
+- Determinism and architecture rules are enforced by the build rather than by review.
+- Property tests are reproducible by default, because the seed is fixed.
+
+**Trade-offs:**
+
+- Property failures are not shrunk automatically. The failing sample and seed are reported instead.
+- PIT needs Maven to run on JDK 25, because it does not use toolchains.
+- Test-only dependencies grow by AssertJ, ArchUnit, JaCoCo and PIT.
+
+**Consequences:**
+
+- Failsafe runs only `*IT` classes. The `IT*` and `*ITCase` patterns are no longer used.
+- `ConfigLoaderTest` became `ConfigLoaderIT`, and `MainLoggingTest` became `ApplicationStartupSystemIT`. The placeholder `MainTest` was removed.
+- `PackagedApplicationE2EIT` tests the packaged jar in a separate JVM, including the exit status 1 path that cannot be tested in-process.
+- `SimulationClock` gained a package-private constructor that starts from a given tick count, so overflow can be tested without billions of ticks.
+- The testing strategy moved from the Phase 1 scope to its own document. The invariants and acceptance criteria stay in the scope.
+
+**Affected requirements:** [NFR-TEST-001](../phase-1/scope.md#non-functional-requirements): the levels and gates that satisfy it are defined. [OQ-025](../phase-1/scope.md#open-questions) stays open; no benchmark tool was adopted.
+
+**Future considerations:** Deferred tools and techniques, with what brings each in, are listed in the [testing strategy](../testing/testing-strategy.md#deferred-capabilities).
+
+**Implementation:** IMPLEMENTED in `pom.xml`, `src/test/java/com/theworld/`, `.github/workflows/ci.yml`, `.github/workflows/mutation.yml` and `.github/scripts/summarize_tests.py`. Local runs on 2026-12-25 pass; CI verification is pending.
 
 ## Recording new decisions
 

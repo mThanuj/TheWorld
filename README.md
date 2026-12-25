@@ -28,10 +28,10 @@ Read the full [vision](docs/vision.md).
 |---|---|---|
 | Build tooling | Maven through the Maven Wrapper. The JDK 25 toolchain is selected automatically. Every plugin version is pinned. Enforcer rules check the Maven version, plugin versions and dependency versions. Compiler warnings (`-Xlint:all`) fail the build. | VERIFIED by CI |
 | Runnable jar | `./mvnw verify` produces a self-contained `target/theworld-1.0-SNAPSHOT.jar` whose entry point is `com.theworld.Main`. | IMPLEMENTED; packaging VERIFIED by CI |
-| Simulation configuration | `config/simulation.json` is bound to a validated `SimulationConfig` (`minutesPerTick`, `ticksPerSecond`). Missing, unknown, null, non-numeric, fractional and non-positive values are rejected, as are trailing content and a top-level `null`. On invalid configuration the application logs the error and exits with status 1. | VERIFIED by `ConfigLoaderTest` and `SimulationConfigTest` |
-| Logging | SLF4J with Logback, writing to the console and to a rolling file at `logs/theworld.log`. The format is plain text. | VERIFIED by `MainLoggingTest` (startup log line) |
-| Automated tests | JUnit Jupiter tests on Maven Surefire. Maven Failsafe is configured for `*IT` integration tests, though none exist yet. | VERIFIED by CI |
-| Continuous integration | GitHub Actions runs `./mvnw -B -V verify` on Temurin JDK 25 for pushes to `main`, pull requests and manual runs. | VERIFIED by a successful run |
+| Simulation configuration | `config/simulation.json` is bound to a validated `SimulationConfig` (`minutesPerTick`, `ticksPerSecond`). Missing, unknown, null, non-numeric, fractional and non-positive values are rejected, as are trailing content and a top-level `null`. On invalid configuration the application logs the error and exits with status 1. | VERIFIED by `SimulationConfigTest`, `ConfigLoaderIT` and `PackagedApplicationE2EIT` (exit status 1) |
+| Logging | SLF4J with Logback, writing to the console and to a rolling file at `logs/theworld.log`. The format is plain text. | VERIFIED by `ApplicationStartupSystemIT` and `PackagedApplicationE2EIT` (startup log line on the console and in the file) |
+| Automated tests | Seven test levels named by class suffix: unit, component, property and architecture tests on Maven Surefire; integration, system and end-to-end tests on Maven Failsafe. AssertJ assertions, seeded property tests, ArchUnit rules, a JaCoCo coverage gate on every build and PIT mutation testing in a profile. See the [testing strategy](docs/testing/testing-strategy.md). | IMPLEMENTED; local runs pass, CI verification pending |
+| Continuous integration | GitHub Actions runs `./mvnw -B -V verify` on Temurin JDK 25 for pushes to `main`, pull requests and manual runs, then summarizes the tests by category and uploads the test and coverage reports. A weekly workflow runs mutation testing. | `verify` VERIFIED by a successful run; the summary, report upload and mutation workflow are pending their first run |
 
 ### Planned for Phase 1
 
@@ -50,7 +50,7 @@ None of the following is operational yet. The authoritative requirements are in 
 
 ## Technology stack
 
-`pom.xml`, `.mvn/wrapper/maven-wrapper.properties` and `.github/workflows/ci.yml` are the source of truth for versions.
+`pom.xml`, `.mvn/wrapper/maven-wrapper.properties` and `.github/workflows/` are the source of truth for versions.
 
 | Area | Technology | Version |
 |---|---|---|
@@ -60,7 +60,12 @@ None of the following is operational yet. The authoritative requirements are in 
 | Logging API | SLF4J | 2.0.19 |
 | Logging backend | Logback Classic | 1.6.10 |
 | Testing | JUnit Jupiter | 6.1.3 |
-| CI | GitHub Actions with `actions/checkout` and `actions/setup-java` (Eclipse Temurin) | v7, v6, JDK 25 |
+| Test runners | Maven Surefire and Maven Failsafe | 3.7.0 |
+| Test assertions | AssertJ | 3.27.7 |
+| Architecture tests | ArchUnit | 1.5.1 |
+| Coverage | JaCoCo | 0.8.16 |
+| Mutation testing | PIT (`pitest-maven`) with `pitest-junit5-plugin` | 1.31.1, 1.2.3 |
+| CI | GitHub Actions with `actions/checkout`, `actions/setup-java` (Eclipse Temurin) and `actions/upload-artifact` | v7, v6, v7, JDK 25 |
 
 ## Prerequisites
 
@@ -72,18 +77,20 @@ None of the following is operational yet. The authoritative requirements are in 
 
 Run these commands from the repository root. On Windows, use `mvnw.cmd` instead of `./mvnw`.
 
-Full build, identical to CI. It runs enforcer checks, compilation, unit tests, packaging and the integration-test phase:
+Full build, identical to CI. It runs enforcer checks, compilation, the Surefire tests, packaging, the Failsafe tests and the coverage gate:
 
 ```sh
 ./mvnw -B verify
 ```
 
-Unit tests only, or a single test class:
+Surefire tests only, or a single test class:
 
 ```sh
 ./mvnw test
-./mvnw test -Dtest=ConfigLoaderTest
+./mvnw test -Dtest=SimulationClockTest
 ```
+
+Each test level also has its own profile, such as `./mvnw -B test -Punit` or `./mvnw -B verify -Pe2e`. Every command, including mutation testing, is listed in the [testing strategy](docs/testing/testing-strategy.md#commands).
 
 Run the packaged application:
 
@@ -110,17 +117,24 @@ The configuration file is packaged inside the jar. To change it, edit `src/main/
 | Document | Contents |
 |---|---|
 | [Vision](docs/vision.md) | Long-term vision and non-goals |
-| [Phase 1 scope](docs/phase-1/scope.md) | Authoritative Phase 1 requirements, testing strategy, acceptance criteria and open questions |
+| [Phase 1 scope](docs/phase-1/scope.md) | Authoritative Phase 1 requirements, invariants, acceptance criteria and open questions |
+| [Testing strategy](docs/testing/testing-strategy.md) | Test levels, techniques, tooling, conventions, quality gates and commands |
 | [Architecture](docs/architecture.md) | Implemented and planned technical architecture and architectural constraints |
 | [Roadmap](docs/roadmap.md) | Milestones, current task and progress |
-| [Decision register](docs/decisions/README.md) | Confirmed decisions D-001 to D-071 |
+| [Decision register](docs/decisions/README.md) | Confirmed decisions D-001 to D-072 |
 | [Contributing](CONTRIBUTING.md) | Development workflow, standards and conventions |
 
 ## Repository structure
 
 ```text
 TheWorld/
-├── .github/workflows/ci.yml          GitHub Actions workflow
+├── .claude/                          Claude Code project knowledge
+│   ├── rules/testing.md              Testing rules loaded for test and build files
+│   └── skills/                       world-docs and world-testing skills
+├── .github/
+│   ├── workflows/ci.yml              Build and test workflow
+│   ├── workflows/mutation.yml        Weekly mutation testing workflow
+│   └── scripts/summarize_tests.py    Test summary by category for CI
 ├── .mvn/wrapper/                     Maven Wrapper configuration
 ├── docs/                             Project documentation
 │   ├── vision.md
@@ -129,6 +143,7 @@ TheWorld/
 │   ├── phase-1/scope.md
 │   ├── phase-1/systems/core-simulation-engine.md
 │   ├── phase-1/milestones/1.3-core-simulation-engine.md
+│   ├── testing/testing-strategy.md
 │   └── decisions/README.md
 ├── src/
 │   ├── main/
@@ -139,8 +154,11 @@ TheWorld/
 │   │       ├── config/simulation.json  Default simulation configuration
 │   │       └── logback.xml           Runtime logging configuration
 │   └── test/
-│       ├── java/com/theworld/        Unit tests
+│       ├── java/com/theworld/        Tests, in the packages they test
+│       │   ├── architecture/         ArchUnit rules
+│       │   └── testing/              Shared test infrastructure
 │       └── resources/                Test fixtures and test logging configuration
+├── CLAUDE.md                         Mandatory rules for Claude Code sessions
 ├── CONTRIBUTING.md
 ├── README.md
 ├── mvnw, mvnw.cmd                    Maven Wrapper scripts

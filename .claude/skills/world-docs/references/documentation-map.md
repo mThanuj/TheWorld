@@ -17,6 +17,8 @@ docs/
 │   │   └── core-simulation-engine.md        Core simulation engine (Milestone 1.3)
 │   └── milestones/            Milestone implementation plans (created on demand)
 │       └── 1.3-core-simulation-engine.md    Milestone 1.3 tasks
+├── testing/
+│   └── testing-strategy.md    Test levels, techniques, tooling, conventions, gates, commands
 └── decisions/
     └── README.md              Decision register
 ```
@@ -40,7 +42,8 @@ Link each new file from `scope.md` (for systems) or `roadmap.md` (for milestones
 | Open questions | `docs/phase-1/scope.md#open-questions` |
 | Exclusions (DEFERRED) | `docs/phase-1/scope.md#explicit-exclusions` |
 | Provisional parameters and TBD values | `docs/phase-1/scope.md#provisional-parameters` |
-| Invariants and acceptance criteria | `docs/phase-1/scope.md#testing-strategy`, `#acceptance-criteria` |
+| Invariants and acceptance criteria | `docs/phase-1/scope.md#state-invariants`, `#acceptance-criteria` |
+| Test levels, naming, standards, gates and commands | `docs/testing/testing-strategy.md` |
 | Decisions | `docs/decisions/README.md` |
 | Architectural constraints | `docs/architecture.md#architectural-constraints` |
 | What is implemented today | `docs/architecture.md#current-implemented-architecture`, `README.md#current-capabilities` |
@@ -57,6 +60,7 @@ Each fact has exactly one canonical home. Everywhere else links to it.
 | Decision, rationale, alternatives | `decisions/README.md` | Cite `D-NNN` |
 | Milestone status | `roadmap.md` | Repeat only in the README status line |
 | Technology versions | `README.md` (from `pom.xml`) | Link |
+| Testing strategy: levels, techniques, conventions, gates | `docs/testing/testing-strategy.md` | Link; `scope.md` keeps NFR-TEST-001, the invariants and the acceptance criteria |
 | Architectural constraints | `architecture.md` | Link |
 | Status label meanings | `CONTRIBUTING.md` | Use the labels |
 

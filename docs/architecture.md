@@ -51,11 +51,11 @@ flowchart LR
 2. If loading throws `JacksonException` or `IllegalArgumentException`, `Main` logs `Simulation config error: <message>` at ERROR and exits with status 1.
 3. Otherwise `Main` logs `Simulation configuration loaded: minutesPerTick=10, ticksPerSecond=1` at INFO and returns. Nothing else runs.
 
-`MainLoggingTest` verifies the success path.
+`ApplicationStartupSystemIT` verifies the success path in-process. `PackagedApplicationE2EIT` runs the packaged jar and verifies both the success path and exit status 1 on invalid configuration.
 
 ### Configuration validation
 
-**VERIFIED** by `ConfigLoaderTest` and `SimulationConfigTest`.
+**VERIFIED** by `ConfigLoaderIT` and `SimulationConfigTest`.
 
 | Rule | Mechanism | Failure |
 |---|---|---|
@@ -83,12 +83,13 @@ SLF4J API 2.0.19 with Logback Classic 1.6.10. The application logs to the consol
 flowchart LR
     V["validate: enforcer rules"] --> T["select JDK 25 toolchain"]
     T --> C["compile: -Xlint:all, warnings fail"]
-    C --> U["test: Surefire unit tests"]
+    C --> U["test: Surefire unit, component, property and architecture tests"]
     U --> P["package: jar, then shaded fat jar"]
-    P --> I["integration-test and verify: Failsafe"]
+    P --> I["integration-test: Failsafe integration, system and end-to-end tests"]
+    I --> G["verify: JaCoCo coverage gate"]
 ```
 
-The GitHub Actions workflow (`.github/workflows/ci.yml`) runs this command on Temurin JDK 25 for pushes to `main`, pull requests and manual runs. Exact plugin and dependency versions live in `pom.xml`; [CONTRIBUTING.md](../CONTRIBUTING.md#build-verification) explains what fails a build.
+The GitHub Actions workflow (`.github/workflows/ci.yml`) runs this command on Temurin JDK 25 for pushes to `main`, pull requests and manual runs. A weekly workflow (`.github/workflows/mutation.yml`) runs PIT mutation testing. The test levels and gates are defined in the [testing strategy](testing/testing-strategy.md); the coverage gate, the level split and the mutation workflow were added on 2026-12-25, and their CI verification is pending. Exact plugin and dependency versions live in `pom.xml`; [CONTRIBUTING.md](../CONTRIBUTING.md#build-verification) explains what fails a build.
 
 ## Planned Phase 1 architecture
 
@@ -387,7 +388,7 @@ Each configuration type is an immutable record that validates its own invariants
 
 ### Testing
 
-The canonical testing strategy, invariants and acceptance criteria are in the [scope](phase-1/scope.md#testing-strategy).
+The canonical testing strategy is [docs/testing/testing-strategy.md](testing/testing-strategy.md). The invariants and acceptance criteria are in the [scope](phase-1/scope.md#testing-strategy).
 
 **CONFIRMED** (D-071): deterministic unit tests and controlled concurrency integration tests, which do not rely on arbitrary sleeps for correctness. **PROPOSED:** the engine can run headless and be advanced one tick at a time without the simulation thread. Scenario, determinism and invariant tests drive it directly with fixed seeds, without sleeps or real-time pacing. The threaded loop and the command queue get their own focused tests.
 

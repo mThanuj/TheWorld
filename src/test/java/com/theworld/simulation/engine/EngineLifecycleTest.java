@@ -4,17 +4,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import java.util.function.Consumer;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
-public class EngineLifecycleTest {
+class EngineLifecycleTest {
 
     @Test
     void startsInReadyStatus() {
-        assertEquals(EngineStatus.READY, new EngineLifecycle().status());
+        assertThat(new EngineLifecycle().status()).isEqualTo(EngineStatus.READY);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -29,52 +27,47 @@ public class EngineLifecycleTest {
             "fail running engine,   RUNNING, FAIL,   FAILED",
             "fail paused engine,    PAUSED,  FAIL,   FAILED"
     })
-    void appliesValidOperation(String scenario, EngineStatus initial, Operation operation, EngineStatus expected) {
-        EngineLifecycle lifecycle = lifecycleIn(initial);
+    void appliesValidOperation(String scenario, EngineStatus initial, LifecycleOperation operation,
+                               EngineStatus expected) {
+        EngineLifecycle lifecycle = EngineLifecycles.inStatus(initial);
 
         operation.applyTo(lifecycle);
 
-        assertEquals(expected, lifecycle.status());
+        assertThat(lifecycle.status()).isEqualTo(expected);
     }
 
-    @Test
-    void repeatedStopRemainsStopped() {
-        EngineLifecycle lifecycle = lifecycleIn(EngineStatus.STOPPED);
+    @ParameterizedTest(name = "stopping a {0} engine leaves it {0}")
+    @CsvSource({"STOPPED", "FAILED"})
+    void stoppingATerminalEngineIsANoOp(EngineStatus terminal) {
+        EngineLifecycle lifecycle = EngineLifecycles.inStatus(terminal);
 
-        assertDoesNotThrow(lifecycle::stop);
-        assertEquals(EngineStatus.STOPPED, lifecycle.status());
-    }
-
-    @Test
-    void stoppingFailedEngineRemainsFailed() {
-        EngineLifecycle lifecycle = lifecycleIn(EngineStatus.FAILED);
-
-        assertDoesNotThrow(lifecycle::stop);
-        assertEquals(EngineStatus.FAILED, lifecycle.status());
+        assertThatCode(lifecycle::stop).doesNotThrowAnyException();
+        assertThat(lifecycle.status()).isEqualTo(terminal);
     }
 
     @ParameterizedTest(name = "{0}")
     @CsvSource({
-            "redundant start,         RUNNING, START",
-            "start paused engine,     PAUSED,  START",
-            "restart stopped engine,  STOPPED, START",
-            "restart failed engine,   FAILED,  START",
-            "pause ready engine,      READY,   PAUSE",
-            "redundant pause,         PAUSED,  PAUSE",
-            "pause stopped engine,    STOPPED, PAUSE",
-            "pause failed engine,     FAILED,  PAUSE",
-            "resume ready engine,     READY,   RESUME",
-            "redundant resume,        RUNNING, RESUME",
-            "resume stopped engine,   STOPPED, RESUME",
-            "resume failed engine,    FAILED,  RESUME",
-            "fail stopped engine,     STOPPED, FAIL",
-            "fail failed engine,      FAILED,  FAIL"
+            "redundant start,        RUNNING, START",
+            "start paused engine,    PAUSED,  START",
+            "restart stopped engine, STOPPED, START",
+            "restart failed engine,  FAILED,  START",
+            "pause ready engine,     READY,   PAUSE",
+            "redundant pause,        PAUSED,  PAUSE",
+            "pause stopped engine,   STOPPED, PAUSE",
+            "pause failed engine,    FAILED,  PAUSE",
+            "resume ready engine,    READY,   RESUME",
+            "redundant resume,       RUNNING, RESUME",
+            "resume stopped engine,  STOPPED, RESUME",
+            "resume failed engine,   FAILED,  RESUME",
+            "fail stopped engine,    STOPPED, FAIL",
+            "fail failed engine,     FAILED,  FAIL"
     })
-    void rejectsInvalidOperationAndPreservesStatus(String scenario, EngineStatus initial, Operation operation) {
-        EngineLifecycle lifecycle = lifecycleIn(initial);
+    void rejectsInvalidOperationAndPreservesStatus(String scenario, EngineStatus initial,
+                                                   LifecycleOperation operation) {
+        EngineLifecycle lifecycle = EngineLifecycles.inStatus(initial);
 
-        assertThrows(IllegalStateException.class, () -> operation.applyTo(lifecycle));
-        assertEquals(initial, lifecycle.status());
+        assertThatIllegalStateException().isThrownBy(() -> operation.applyTo(lifecycle));
+        assertThat(lifecycle.status()).isEqualTo(initial);
     }
 
     @ParameterizedTest(name = "{0} terminal: {1}")
@@ -86,45 +79,7 @@ public class EngineLifecycleTest {
             "FAILED,  true"
     })
     void reportsWhetherStatusIsTerminal(EngineStatus status, boolean terminal) {
-        assertEquals(terminal, lifecycleIn(status).isTerminal());
-    }
-
-    private static EngineLifecycle lifecycleIn(EngineStatus status) {
-        EngineLifecycle lifecycle = new EngineLifecycle();
-
-        switch (status) {
-            case READY -> {
-            }
-            case RUNNING -> lifecycle.start();
-            case PAUSED -> {
-                lifecycle.start();
-                lifecycle.pause();
-            }
-            case STOPPED -> lifecycle.stop();
-            case FAILED -> lifecycle.fail();
-        }
-
-        assertEquals(status, lifecycle.status(), "setup did not reach " + status);
-
-        return lifecycle;
-    }
-
-    enum Operation {
-        START(EngineLifecycle::start),
-        PAUSE(EngineLifecycle::pause),
-        RESUME(EngineLifecycle::resume),
-        STOP(EngineLifecycle::stop),
-        FAIL(EngineLifecycle::fail);
-
-        private final Consumer<EngineLifecycle> action;
-
-        Operation(Consumer<EngineLifecycle> action) {
-            this.action = action;
-        }
-
-        void applyTo(EngineLifecycle lifecycle) {
-            this.action.accept(lifecycle);
-        }
+        assertThat(EngineLifecycles.inStatus(status).isTerminal()).isEqualTo(terminal);
     }
 
 }

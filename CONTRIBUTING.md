@@ -5,7 +5,8 @@ This guide covers how to build, test, write, commit and document changes in The 
 The canonical documents are:
 
 - [docs/architecture.md](docs/architecture.md): architecture and architectural constraints.
-- [docs/phase-1/scope.md](docs/phase-1/scope.md): Phase 1 requirements, testing strategy, invariants, acceptance criteria and open questions.
+- [docs/phase-1/scope.md](docs/phase-1/scope.md): Phase 1 requirements, invariants, acceptance criteria and open questions.
+- [docs/testing/testing-strategy.md](docs/testing/testing-strategy.md): test levels, techniques, tooling, conventions, quality gates and commands.
 - [docs/decisions/README.md](docs/decisions/README.md): the decision register.
 - [docs/roadmap.md](docs/roadmap.md): milestones, tasks and status.
 
@@ -41,24 +42,30 @@ The build requires a JDK 25 on the machine, discovered through a Maven toolchain
 | Enforcer `requirePluginVersions` | A plugin without an explicit version. |
 | JDK toolchain | No JDK 25 toolchain found (`maven-toolchains-plugin`, version `[25,26)`). |
 | Compiler warnings | Any compiler warning. The compiler runs with `-Xlint:all` and `failOnWarning=true`. |
-| Unit tests | A failing test run by Maven Surefire. |
-| Integration tests | A failing test run by Maven Failsafe: classes named `*IT`, `IT*` or `*ITCase`. |
+| Surefire tests | A failing unit, component, property or architecture test: classes named `*Test`. |
+| Architecture tests | A violated ArchUnit rule, including a test class whose name has no runner suffix. |
+| Failsafe tests | A failing integration, system or end-to-end test, run after packaging: classes named `*IT`. |
+| Test discovery | A Surefire or Failsafe run that finds no tests (`failIfNoTests`). |
 | Packaging | A failure to build the shaded jar `target/theworld-1.0-SNAPSHOT.jar`. |
+| Coverage gate | JaCoCo line or branch coverage below 95% across all production classes. |
+
+Mutation testing is not part of `verify`. It runs with `-Pmutation` and weekly in CI; see the [testing strategy commands](docs/testing/testing-strategy.md#commands).
 
 Do not weaken these checks or skip tests to get a build through.
 
 ## Testing expectations
 
-The [testing strategy](docs/phase-1/scope.md#testing-strategy) is canonical. It holds the test categories, the state invariants and the acceptance criteria. The expectations below apply to every change.
+The [testing strategy](docs/testing/testing-strategy.md) is canonical. It defines the test levels, naming, techniques, standards, gates and commands. The state invariants and acceptance criteria are in the [Phase 1 scope](docs/phase-1/scope.md#testing-strategy). The expectations below apply to every change.
 
-- Every behaviour change has tests that would fail without it.
+- Every behaviour change has tests that would fail without it, at the levels its [change-impact row](docs/testing/testing-strategy.md#change-impact-assessment) requires.
 - A bug fix starts with a test that reproduces the bug.
-- Name unit tests `*Test` (Surefire) and integration tests `*IT` (Failsafe).
+- Name test classes by level. `*Test`, `*ComponentTest`, `*PropertyTest` and `*ArchitectureTest` run on Surefire; `*IT`, `*SystemIT` and `*E2EIT` run on Failsafe. Any other name fails the build.
+- Use AssertJ for every assertion. Make test classes and methods package-private, and name methods after the behaviour.
 - Keep fixtures under `src/test/resources`, one per scenario, named after the case. Example: `config/null-minutes-per-tick.json`.
-- Use parameterized tests for families of similar cases.
-- Assert the exact exception type and message, or the exact state. Do not assert only that something failed.
-- Keep simulation tests deterministic: fixed seeds, manual tick advancement, no sleeps and no dependence on the wall clock.
-- Tests log to the console only (`src/test/resources/logback-test.xml`).
+- Use parameterized tests for families of similar cases, and give every row a readable name (a leading `scenario` column, or a `name` pattern built from the arguments).
+- Assert the exception type. When more than one rule could reject the same input, also assert the stable rule statement at the start of the message. Assert a full message only when it is user-facing, such as a configuration error. Otherwise assert the exact resulting state. Do not assert only that something failed.
+- Keep tests deterministic: fixed seeds, manual tick advancement, no sleeps and no dependence on the wall clock.
+- Tests log to the console only (`src/test/resources/logback-test.xml`) and write files only to temporary directories.
 
 ## Java coding standards
 
@@ -101,8 +108,9 @@ State each fact once, in its canonical file, and link to it from elsewhere.
 
 | Content | Canonical file |
 |---|---|
-| Phase 1 requirements (FR-*, NFR-*), testing strategy, invariants (INV-*), acceptance criteria (AC-*), exclusions, open questions (OQ-001..OQ-033), provisional parameters | [docs/phase-1/scope.md](docs/phase-1/scope.md) |
-| Decisions D-001..D-071 | [docs/decisions/README.md](docs/decisions/README.md) |
+| Phase 1 requirements (FR-*, NFR-*), invariants (INV-*), acceptance criteria (AC-*), exclusions, open questions (OQ-001..OQ-033), provisional parameters | [docs/phase-1/scope.md](docs/phase-1/scope.md) |
+| Testing strategy: levels, techniques, tooling, conventions, gates, commands | [docs/testing/testing-strategy.md](docs/testing/testing-strategy.md) |
+| Decisions D-001..D-072 | [docs/decisions/README.md](docs/decisions/README.md) |
 | Milestones, tasks, status | [docs/roadmap.md](docs/roadmap.md) |
 | Architecture, architectural constraints | [docs/architecture.md](docs/architecture.md) |
 | Vision | [docs/vision.md](docs/vision.md) |

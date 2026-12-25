@@ -39,7 +39,7 @@ Statuses are **CONFIRMED**. The Scope column is **PROPOSED**. It links each mile
 | 1.16 | Player influence | Pending | [FR-PLAYER-001, FR-PLAYER-003 to FR-PLAYER-007](phase-1/scope.md#player-interaction) |
 | 1.17 | Persistence | Pending | [FR-PERSIST](phase-1/scope.md#persistence), [NFR-ARCH-006](phase-1/scope.md#non-functional-requirements) |
 | 1.18 | Extended observability | Pending | [FR-OBS](phase-1/scope.md#observability) |
-| 1.19 | Validation and benchmarking | Pending | [NFR-PERF](phase-1/scope.md#non-functional-requirements), [Testing strategy](phase-1/scope.md#testing-strategy), [AC-001 to AC-009](phase-1/scope.md#acceptance-criteria) |
+| 1.19 | Validation and benchmarking | Pending | [NFR-PERF](phase-1/scope.md#non-functional-requirements), [Testing strategy](testing/testing-strategy.md), [AC-001 to AC-009](phase-1/scope.md#acceptance-criteria) |
 | 1.20 | Phase 1 release | Pending | Release of the completed phase |
 
 Requirements not named in the table, such as [NFR-ARCH-001 and NFR-ARCH-005](phase-1/scope.md#non-functional-requirements), apply across milestones.
@@ -113,7 +113,7 @@ Each row below adds only what is specific to the milestone.
 | 1.16 Player influence | Let the player influence humans through priorities and incentives, without overriding individual decisions. | Scenario tests show priorities change chosen actions without guaranteeing compliance ([AC-007](phase-1/scope.md#acceptance-criteria)). Open: [OQ-016](phase-1/scope.md#open-questions), [OQ-017](phase-1/scope.md#open-questions). |
 | 1.17 Persistence | Save and restore simulations as versioned local JSON files, independent of the engine. | A save/load round trip is tested. INV-008 is tested. Open: [OQ-018](phase-1/scope.md#open-questions), [OQ-019](phase-1/scope.md#open-questions). |
 | 1.18 Extended observability | Provide structured logs, inspection, events, statistics and metrics. | Open: [OQ-022](phase-1/scope.md#open-questions), [OQ-023](phase-1/scope.md#open-questions). |
-| 1.19 Validation and benchmarking | Validate Phase 1 against the testing strategy and acceptance criteria, and measure performance. | Every test category in the [testing strategy](phase-1/scope.md#testing-strategy) is covered. Benchmark results are recorded for the Standard profile against targets that are TBD ([OQ-024](phase-1/scope.md#open-questions)). Tooling is open ([OQ-025](phase-1/scope.md#open-questions)). AC-001 to AC-009 are assessed. |
+| 1.19 Validation and benchmarking | Validate Phase 1 against the testing strategy and acceptance criteria, and measure performance. | Every test category in the [testing strategy](testing/testing-strategy.md) is covered. Benchmark results are recorded for the Standard profile against targets that are TBD ([OQ-024](phase-1/scope.md#open-questions)). Tooling is open ([OQ-025](phase-1/scope.md#open-questions)). AC-001 to AC-009 are assessed. |
 | 1.20 Phase 1 release | Release the completed Phase 1 prototype. | [AC-009](phase-1/scope.md#acceptance-criteria): CI succeeds on the release commit. Release process is TBD. |
 
 For 1.19 and 1.20, the general criteria above apply to the whole phase rather than to one requirement group.

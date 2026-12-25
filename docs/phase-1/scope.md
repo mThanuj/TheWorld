@@ -252,7 +252,7 @@ The persistence implementation is independent of the simulation engine ([NFR-ARC
 | NFR-PERF-002 | The Stress profile is exploratory and is not required for Phase 1 completion. | D-022 | CONFIRMED |
 | NFR-TECH-001 | The application is written in Java 25 and built with Maven through the Maven Wrapper as a single Maven module. | D-019, D-020 | CONFIRMED, IMPLEMENTED, VERIFIED by CI |
 | NFR-TECH-002 | Phase 1 uses no database and no external game engine. | D-021 | CONFIRMED |
-| NFR-TEST-001 | Behaviour is covered by comprehensive automated tests, as described in the [Testing strategy](#testing-strategy). | D-030, D-071 | CONFIRMED. Test infrastructure IMPLEMENTED and VERIFIED by CI. |
+| NFR-TEST-001 | Behaviour is covered by comprehensive automated tests, as described in the [Testing strategy](#testing-strategy). | D-030, D-071, D-072 | CONFIRMED. Test infrastructure IMPLEMENTED ([D-072](../decisions/README.md#d-072-testing-architecture-and-tooling)); local runs pass, CI verification pending. |
 
 ## Performance targets
 
@@ -272,16 +272,9 @@ These profiles are development targets, not verified performance guarantees. No 
 
 ## Testing strategy
 
-This is the canonical testing strategy. Contributor expectations are in [CONTRIBUTING.md](../../CONTRIBUTING.md#testing-expectations).
+The canonical testing strategy is [docs/testing/testing-strategy.md](../testing/testing-strategy.md). It defines the test levels, techniques, tooling, conventions, quality gates and commands, and tracks which techniques are still DEFERRED. This section holds the requirements those tests must prove: [NFR-TEST-001](#non-functional-requirements), the state invariants below and the [acceptance criteria](#acceptance-criteria). Contributor expectations are in [CONTRIBUTING.md](../../CONTRIBUTING.md#testing-expectations).
 
-| Category | Purpose | Status |
-|---|---|---|
-| Unit tests | Verify components, systems, configuration and utilities in isolation. JUnit Jupiter on Maven Surefire; classes named `*Test`. | IMPLEMENTED for configuration loading and startup logging; VERIFIED by CI |
-| Integration tests | Verify collaboration across boundaries, such as configuration to engine, engine to persistence and CLI to engine. Maven Failsafe; classes named `*IT`, `IT*` or `*ITCase`. | Failsafe IMPLEMENTED; no integration tests yet |
-| Simulation scenario tests | Run small, seeded worlds for a fixed number of manually advanced ticks and assert outcomes, such as a hungry human with food nearby eating. | Pending |
-| Determinism tests | Run the same seed, configuration and command script twice, and compare the resulting state ([NFR-DET-001](#non-functional-requirements)). | Pending |
-| State invariant tests | Assert the invariants below after every tick of scenario runs and in targeted unit tests. | Pending |
-| Basic performance benchmarks | Measure tick duration and related metrics for the scale profiles. | Pending; tooling [OQ-025](#open-questions) |
+Invariants are asserted after every tick of scenario runs and in targeted unit tests, as the systems they constrain are built.
 
 ### State invariants
 

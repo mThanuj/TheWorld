@@ -1,0 +1,76 @@
+# Test standards
+
+How tests in this repository are written. The rules are canonical in the [testing strategy](../../../../docs/testing/testing-strategy.md#implementation-standards); this file shows the patterns.
+
+## Checklist
+
+- [ ] The class is package-private and its name has the right suffix.
+- [ ] Each method is package-private, tests one behaviour, and is named after it: `rejectsNegativeStartingTicks`, not `testClock2`.
+- [ ] Arrange, act and assert are separated by blank lines.
+- [ ] Every assertion is AssertJ. No JUnit `Assertions`, no Hamcrest.
+- [ ] No comments in the Java source.
+- [ ] No `Thread.sleep`, no wall clock, no unseeded randomness, no `@Disabled`.
+- [ ] Fixtures are reused before new ones are written.
+
+## Parameterized tables
+
+Every row needs a readable name in the report. When the values alone do not explain the case, put a `scenario` column first and use `name = "{0}"`:
+
+```java
+@ParameterizedTest(name = "{0}")
+@CsvSource({
+        "initial context,  0, 0,  10",
+        "single tick,      1, 10, 10"
+})
+void acceptsConsistentContext(String scenario, long completedTicks, long elapsedMinutes, int minutesPerTick) {
+```
+
+When the values explain themselves, build the name from the arguments instead, as in `@ParameterizedTest(name = "{0} -> {1}: {2}")` for the transition matrix.
+
+Use `@EnumSource` to cover every constant, and `@MethodSource` for typed values such as classes or lists.
+
+## Exceptions
+
+Assert the type. When more than one rule could reject the input, also assert the stable rule statement at the start of the message. Never assert interpolated values.
+
+```java
+assertThatIllegalArgumentException()
+        .isThrownBy(() -> new SimulationClock(config, -1))
+        .withMessageStartingWith("completedTicks must not be negative");
+```
+
+Assert the full message only when users see it, such as configuration errors that `Main` logs:
+
+```java
+.withMessage("Configuration resource not found: config/does-not-exist.json");
+```
+
+When a failed operation must leave state unchanged, assert the state after the exception too.
+
+## Property tests
+
+```java
+@Test
+void conversionRoundTripsToElapsedMinutes() {
+    forAll(samples -> samples.longBetween(0, Long.MAX_VALUE), elapsedMinutes ->
+            assertThat(toElapsedMinutes(SimulationCalendar.fromElapsedMinutes(elapsedMinutes)))
+                    .isEqualTo(elapsedMinutes));
+}
+```
+
+- Use `PropertyCheck.forAll` only in `*PropertyTest` classes.
+- Bound the generators to the valid domain instead of filtering samples afterwards.
+- Combine several values into a private record, so a failure prints all of them.
+- A property states a law, such as a round trip, an ordering, a conservation rule or "no change on rejection". It does not repeat a single example.
+
+## Fixtures
+
+| Need | Use |
+|---|---|
+| A clock after N ticks | `SimulationClocks.advancedBy(minutesPerTick, ticksPerSecond, ticks)` |
+| A lifecycle in a given status | `EngineLifecycles.inStatus(status)` |
+| Lifecycle operations as data | `LifecycleOperation` |
+| A configuration file | `src/test/resources/config/<case>.json`, one per case |
+| Replacing the bundled configuration in an end-to-end test | `src/test/resources/e2e/<case>/config/simulation.json`, first on the class path |
+
+A new fixture lives next to the tests that use it, is package-private, has no test methods, and asserts that its own setup succeeded.

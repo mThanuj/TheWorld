@@ -1,0 +1,19 @@
+---
+paths:
+  - "src/main/**"
+  - "src/test/**"
+  - "pom.xml"
+---
+
+# Testing conventions
+
+These apply whenever you read or change production code, tests or the build. The canonical rules are in [docs/testing/testing-strategy.md](../../docs/testing/testing-strategy.md); the procedure is the `world-testing` skill.
+
+- The class suffix decides the runner: `*Test`, `*ComponentTest`, `*PropertyTest` and `*ArchitectureTest` run on Surefire; `*IT`, `*SystemIT` and `*E2EIT` run on Failsafe after packaging. Any other name fails the build.
+- Tests mirror the production package. Test classes and methods are package-private and named after the behaviour.
+- AssertJ only. For exceptions, assert the type and, when several rules could reject the input, the rule statement with `withMessageStartingWith`. Full messages only for user-facing errors.
+- No comments in Java main or test code.
+- No `Thread.sleep`, no wall clock and no unseeded randomness in tests or simulation code. ArchUnit enforces the bans on sleeps and unseeded randomness in tests, and on the wall clock and unseeded randomness in simulation code. Advance simulated time explicitly.
+- Property tests use `PropertyCheck.forAll` in `*PropertyTest` classes, with bounded generators and a fixed seed.
+- A changed production behaviour needs a test that fails without it; a bug fix starts with a failing regression test.
+- Never lower the JaCoCo gate (95% line and branch), the `mutation.threshold`, or any enforcer rule, and never exclude a class, to get a build through.
