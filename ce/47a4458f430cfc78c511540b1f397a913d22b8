@@ -1,0 +1,33 @@
+src/main/java/com/theworld/simulation/time/SimulationCalendar.java
+  h_2d5efb96d9194b 1-48
+src/main/java/com/theworld/simulation/time/SimulationDateTime.java
+  h_2d5efb96d9194b 1-48
+src/test/java/com/theworld/simulation/time/SimulationCalendarTest.java
+  s_a30b2fb4155f2b::t_a446ae306ae8b9 1-89
+src/test/java/com/theworld/simulation/time/SimulationDateTimeTest.java
+  s_a30b2fb4155f2b::t_f23184edf2f9b4 1-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "ce47a4458f430cfc78c511540b1f397a913d22b8",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_a30b2fb4155f2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b09b133a-9695-4ea3-877d-123dd45c6f17",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
