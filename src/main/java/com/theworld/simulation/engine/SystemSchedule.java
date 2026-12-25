@@ -10,7 +10,7 @@ public class SystemSchedule {
 
     private final Map<String, SimulationSystem> systems;
     private boolean frozen;
-    private static final Pattern systemIdentifierPattern = Pattern.compile("[a-z][a-z0-9]*(?:-[a-z0-9]+)*");
+    private static final Pattern SYSTEM_IDENTIFIER_PATTERN = Pattern.compile("[a-z][a-z0-9]*(?:-[a-z0-9]+)*");
 
     public SystemSchedule() {
         this.systems = new LinkedHashMap<>();
@@ -32,26 +32,28 @@ public class SystemSchedule {
             throw new IllegalArgumentException("System must not be null");
         }
 
-        if (system.id() == null) {
+        String identifier = system.id();
+
+        if (identifier == null) {
             throw new IllegalArgumentException("System identifier must not be null");
         }
 
-        if (system.id().isBlank()) {
+        if (identifier.isBlank()) {
             throw new IllegalArgumentException("System identifier must not be blank");
         }
 
-        Matcher systemIdentifierMatcher = systemIdentifierPattern.matcher(system.id());
+        Matcher systemIdentifierMatcher = SYSTEM_IDENTIFIER_PATTERN.matcher(identifier);
         if (!systemIdentifierMatcher.matches()) {
             throw new IllegalArgumentException("Invalid system identifier");
         }
 
-        if (this.systems.containsKey(system.id())) {
+        if (this.systems.containsKey(identifier)) {
             throw new IllegalArgumentException("Duplicate system identifier");
         }
     }
 
     public List<SimulationSystem> systems() {
-        return this.systems.values().stream().toList();
+        return List.copyOf(this.systems.values());
     }
 
     public void freeze() {
