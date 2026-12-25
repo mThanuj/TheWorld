@@ -1,0 +1,30 @@
+src/test/java/com/theworld/simulation/engine/EngineStatusTest.java
+  h_2d5efb96d9194b 5,8,37-76
+  s_a30b2fb4155f2b::t_e6ca59ae75dc55 77-78
+src/main/java/com/theworld/simulation/engine/EngineStatus.java
+  h_2d5efb96d9194b 14-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "84d7609ddbcfac530a13da5135ff35cc789ce4d8",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_a30b2fb4155f2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b09b133a-9695-4ea3-877d-123dd45c6f17",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
