@@ -198,25 +198,25 @@ Mutation testing stays out of `ci.yml` so pull-request feedback stays fast. Both
 
 ## Commands
 
-Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-class totals of CI run 51776156017 on `dcd137e`, grouped by level.
+Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-class totals of CI run 51781189762 on `e529558`, grouped by level.
 
 | Command | Runs | Tests |
 |---|---|---|
-| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 189 + 17 |
-| `./mvnw -B test` | Surefire levels only, without packaging | 189 |
-| `./mvnw -B test -Punit` | Unit tests | 152 |
+| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 287 + 17 |
+| `./mvnw -B test` | Surefire levels only, without packaging | 287 |
+| `./mvnw -B test -Punit` | Unit tests | 244 |
 | `./mvnw -B test -Pcomponent` | Component tests | 12 |
-| `./mvnw -B test -Pproperty` | Property tests | 12 |
+| `./mvnw -B test -Pproperty` | Property tests | 18 |
 | `./mvnw -B test -Parchitecture` | Architecture tests | 13 |
 | `./mvnw -B verify -Pintegration` | Integration tests, after packaging | 13 |
 | `./mvnw -B verify -Psystem` | System tests, after packaging | 1 |
 | `./mvnw -B verify -Pe2e` | End-to-end tests against the packaged jar | 3 |
 | `./mvnw -B verify -Pmutation` | PIT only. Maven must run on JDK 25. | Mutation report in `target/pit-reports/` |
-| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 189 + 17, then mutation |
+| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 287 + 17, then mutation |
 | `./mvnw -B test -Dtest=SimulationClockTest` | One Surefire class | |
 | `./mvnw -B test -Dtest=SimulationCalendarPropertyTest -Dtheworld.property.seed=42` | Property tests over another sample set | |
 
-The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 206 tests as `verify`.
+The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 304 tests as `verify`.
 
 ## Troubleshooting
 

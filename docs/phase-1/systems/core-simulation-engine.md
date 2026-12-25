@@ -9,7 +9,7 @@
 | Phase | 1 |
 | Milestone | 1.3 ([roadmap](../../roadmap.md#milestone-13-tasks), [implementation plan](../milestones/1.3-core-simulation-engine.md)) |
 | Approval status | The decisions are CONFIRMED (D-032 to D-071, 2026-12-23). The acceptance criteria, and every class, field and reason-code name that no decision names, are PROPOSED until owner review or their implementation task. |
-| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext` and the system abstraction `SimulationSystem` are IMPLEMENTED (tasks 1.3.2 to 1.3.4; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context)). The engine itself is not implemented: there is no tick loop, schedule, thread, command processing or snapshot. |
+| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext`, the system abstraction `SimulationSystem` and the system schedule `SystemSchedule` are IMPLEMENTED (tasks 1.3.2 to 1.3.5; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context)). The engine itself is not implemented: there is no tick loop, thread, command processing or snapshot, and no engine startup freezes the schedule. |
 
 ## Overview
 
@@ -135,9 +135,9 @@ flowchart TB
 | Tick counter | The authoritative simulated time: a Java `long` that is zero at the epoch and increases by one after each successful tick. IMPLEMENTED as `SimulationClock`. | D-034, D-036, D-039 |
 | Calendar | Derives year, month, day, hour and minute from the tick counter and the minutes per tick. It stores no time of its own. IMPLEMENTED as `SimulationCalendar`, which converts elapsed minutes into a `SimulationDateTime`. | D-034, D-035, D-036 |
 | Lifecycle state | One of READY, RUNNING, PAUSED, STOPPED and FAILED. IMPLEMENTED as `EngineStatus` and `EngineLifecycle`, without thread ownership. | D-032, D-040, D-050 |
-| Simulation system | A unit of simulation behaviour with a unique, stable string identifier. It executes once per tick and receives a `SimulationContext`. IMPLEMENTED as the `SimulationSystem` interface; nothing registers or executes systems yet. See [System identifiers](#system-identifiers). | D-037, D-062 |
+| Simulation system | A unit of simulation behaviour with a unique, stable string identifier. It executes once per tick and receives a `SimulationContext`. IMPLEMENTED as the `SimulationSystem` interface; `SystemSchedule` registers systems, but nothing executes them yet. See [System identifiers](#system-identifiers). | D-037, D-062 |
 | `SimulationContext` | What a system receives when it executes: the completed ticks, elapsed minutes, minutes per tick and calendar date-time, validated for consistency. IMPLEMENTED as a record. | D-037 |
-| System schedule | The registered systems, in registration order. It cannot change after startup. | D-038 |
+| System schedule | The registered systems, in registration order. It cannot change after startup. IMPLEMENTED as `SystemSchedule`, which an explicit `freeze()` makes unchangeable; no engine startup calls it yet. See [System registration](#system-registration). | D-038 |
 | Command | An immutable typed record implementing `SimulationCommand`. Its constructor performs structural validation. | D-041 |
 | Command queues | A control queue and a simulation queue, each a bounded `LinkedBlockingQueue`. | D-043, D-044, D-045 |
 | Command processor | Takes commands from the queues within the per-boundary limits, validates them in context, and applies or rejects them. | D-041, D-045, D-046 |
@@ -158,9 +158,30 @@ flowchart TB
 - non-null and non-blank;
 - stable;
 - unique among the registered systems;
-- in lowercase kebab-case, the planned naming convention.
+- in lowercase kebab-case: it matches `[a-z][a-z0-9]*(?:-[a-z0-9]+)*`.
 
-This is the contract, not its enforcement. `SimulationSystem` does not check identifiers. Validating them and rejecting duplicates belong to task 1.3.5 (AC-ENGINE-10 for duplicates).
+The format means an identifier starts with an ASCII lowercase letter and contains only ASCII lowercase letters and digits, with single hyphens between non-empty segments, for example `environment`, `human-needs`, `system2` or `resource-2`. Uppercase letters, surrounding or embedded whitespace, underscores, leading, trailing or consecutive hyphens, a leading digit, other punctuation and non-ASCII letters are rejected. Identifiers are not trimmed or normalized.
+
+**IMPLEMENTED** in `SystemSchedule.register` (task 1.3.5). `SimulationSystem` itself does not check identifiers. The schedule rejects null, blank and badly formatted identifiers and duplicates, as listed in [System registration](#system-registration), using the identifier that `id()` returns when the system is registered. It does not detect an identifier that changes after registration: keeping it stable is the responsibility of the `SimulationSystem` implementation.
+
+### System registration
+
+**IMPLEMENTED** in `SystemSchedule` (task 1.3.5). `register(SimulationSystem)` makes these checks in this order and throws on the first that fails. A failed registration leaves the registered systems and their order unchanged.
+
+| Check | Failure | Message starts with |
+|---|---|---|
+| The schedule is not frozen | `IllegalStateException` | `System schedule is frozen` |
+| The system is not null | `IllegalArgumentException` | `System must not be null` |
+| The identifier is not null | `IllegalArgumentException` | `System identifier must not be null` |
+| The identifier is not blank | `IllegalArgumentException` | `System identifier must not be blank` |
+| The identifier has the [identifier format](#system-identifiers) | `IllegalArgumentException` | `Invalid system identifier` |
+| No registered system has the identifier | `IllegalArgumentException` | `Duplicate system identifier` |
+
+- Because the frozen check comes first, a frozen schedule rejects every registration with `IllegalStateException`, even a null system or an invalid identifier.
+- A new schedule is empty and not frozen. `freeze()` is permanent and idempotent, an empty schedule can be frozen, and `isFrozen()` reports the state.
+- `systems()` returns an unmodifiable snapshot in registration order. A snapshot returned earlier does not change when more systems are registered.
+- Registering and freezing never execute a system. The schedule does not advance time, manage threads or execute systems.
+- No engine startup calls `freeze()` yet, so the rule that registration after startup fails (AC-ENGINE-10) holds at the schedule level only.
 
 ### Commands in Milestone 1.3
 
@@ -306,7 +327,7 @@ At the default configuration, a day is 144 ticks, a month 4,320 ticks and a year
 | Structurally invalid command arguments | The command's constructor throws, so nothing is submitted. | D-041 |
 | A command that is invalid in the current context | Rejected with a reason code; the state is unchanged. | D-041, D-057 |
 | A full queue | Rejected immediately; the caller is not blocked. | D-044, D-057 |
-| A duplicate system identifier, or registration after startup | Registration fails. The failure type is PROPOSED in task 1.3.5. | D-038, D-062 |
+| A duplicate system identifier, or registration after startup | Registration fails: `SystemSchedule.register` throws `IllegalArgumentException` for a duplicate and `IllegalStateException` once the schedule is frozen ([System registration](#system-registration)). No engine startup freezes the schedule yet. | D-038, D-062 |
 | An unexpected exception during execution | The engine moves to FAILED. The remaining systems in the tick do not run and the counter does not advance. A failure status is published without exposing partially modified state, and the last valid snapshot is preserved. There is no rollback. | D-040, D-055 |
 | A result callback that blocks or throws | It does not block or fail the simulation thread. | D-058 |
 | The termination wait expires | The application reports it and does not claim a forced termination. | D-070 |

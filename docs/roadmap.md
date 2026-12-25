@@ -11,9 +11,9 @@ Status labels (CONFIRMED, IMPLEMENTED, VERIFIED, PROPOSED, DEFERRED, OPEN, TBD) 
 | Phase | 1 |
 | Last completed milestone | 1.2, Project initialization (Complete) |
 | Current milestone | 1.3, Core simulation engine (In progress) |
-| Current task | 1.3.5, System registration and scheduling (In progress) |
+| Current task | 1.3.6, Synchronous fixed-tick execution (In progress) |
 
-Milestone 1.2 is complete. In Milestone 1.3, tasks 1.3.1 to 1.3.4 are complete and task 1.3.5 is current. See [Milestone 1.3 tasks](#milestone-13-tasks) and the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md). The simulation clock, calendar, engine lifecycle, simulation context and system abstraction are implemented and tested, but the simulation engine is not operational: there is no system registration or schedule, tick loop, simulation thread or command processing yet. See [current capabilities](../README.md#current-capabilities).
+Milestone 1.2 is complete. In Milestone 1.3, tasks 1.3.1 to 1.3.5 are complete and task 1.3.6 is current. See [Milestone 1.3 tasks](#milestone-13-tasks) and the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md). The simulation clock, calendar, engine lifecycle, simulation context, system abstraction and system schedule are implemented and tested, but the simulation engine is not operational: nothing executes systems, and there is no tick loop, simulation thread or command processing yet. See [current capabilities](../README.md#current-capabilities).
 
 ## Phase 1 milestones
 
@@ -68,8 +68,8 @@ Milestone 1.3 is In progress. The task breakdown is **CONFIRMED** by the owner (
 | 1.3.2 Simulation clock and calendar | Complete | `SimulationClock`: `b9460f8`, `812cb76`; `SimulationCalendar` and `SimulationDateTime`: `ce47a44`, `adab7a4`; the package-private clock constructor for boundary tests and the restructured tests: `8c6eb94`. Key files: `src/main/java/com/theworld/simulation/time/`. CI run 51763233423 succeeded on `8c6eb94`. The tests for each criterion are listed in the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md#132--simulation-clock-and-calendar). |
 | 1.3.3 Engine lifecycle and state management | Complete | `EngineStatus`: `ed905cb`, `8058a92`, `74e820e`, `84d7609`, `36b6b15`; `EngineLifecycle`: `73635cd`, `0f63a94`; the restructured tests: `8c6eb94`. Key files: `src/main/java/com/theworld/simulation/engine/EngineStatus.java`, `EngineLifecycle.java`. CI run 51763233423 succeeded on `8c6eb94`. The tests for each criterion are listed in the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md#133--engine-lifecycle-and-state-management). Thread coordination is not part of this task. |
 | 1.3.4 Simulation context and system abstraction | Complete | `SimulationContext`: `948d1d7`, with the tests restructured in `8c6eb94`. `SimulationSystem`, the `RecordingSimulationSystem` fixture and `SimulationSystemComponentTest`: `dcd137e`, which also moved the interface from `com.theworld.simulation.system`, where `acae4fe` first committed it, to `com.theworld.simulation.engine`. Key files: `src/main/java/com/theworld/simulation/engine/SimulationContext.java`, `SimulationSystem.java`. CI run 51776156017 succeeded on `dcd137e`. The tests for each part are listed in the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md#134--simulation-context-and-system-abstraction). |
-| 1.3.5 System registration and scheduling | In progress | Set as the current task by the owner on 2026-12-25. No implementation or test commits yet. |
-| 1.3.6 Synchronous fixed-tick execution | Pending | — |
+| 1.3.5 System registration and scheduling | Complete | `SystemSchedule`, `SystemScheduleTest` and `SystemSchedulePropertyTest`: `e529558`. Key file: `src/main/java/com/theworld/simulation/engine/SystemSchedule.java`. CI run 51781189762 succeeded on `e529558`. The tests for each criterion are listed in the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md#135--system-registration-and-scheduling). AC-ENGINE-10 is verified at the schedule level; no engine startup freezes the schedule yet. |
+| 1.3.6 Synchronous fixed-tick execution | In progress | Set as the current task by the owner on 2026-12-25. No implementation or test commits yet. |
 | 1.3.7 Dedicated simulation thread and pacing | Pending | — |
 | 1.3.8 Command infrastructure | Pending | — |
 | 1.3.9 Thread coordination and shutdown | Pending | — |
@@ -180,12 +180,12 @@ The graph omits one known conflict. The temperature and shelter needs in 1.8 dep
 - Milestone 1.1, scope definition, recorded in [scope.md](phase-1/scope.md) and the [decision register](decisions/README.md).
 - Milestone 1.2, tasks 1.2.1 to 1.2.7: project setup, Maven infrastructure, testing infrastructure, logging infrastructure, JSON processing infrastructure, GitHub Actions CI and project documentation.
 - Milestone 1.3, task 1.3.1: the engine requirements and architecture, recorded in the [core simulation engine specification](phase-1/systems/core-simulation-engine.md) and the [implementation plan](phase-1/milestones/1.3-core-simulation-engine.md).
-- Milestone 1.3, tasks 1.3.2 to 1.3.4: the simulation clock and calendar, the engine lifecycle, and the simulation context and system abstraction.
+- Milestone 1.3, tasks 1.3.2 to 1.3.5: the simulation clock and calendar, the engine lifecycle, the simulation context and system abstraction, and the system schedule.
 - The resulting repository capabilities are listed in the [README](../README.md#current-capabilities). They do not include an operational simulation engine.
 
 ### Pending
 
-- Milestone 1.3, core simulation engine (In progress), at task 1.3.5, system registration and scheduling (In progress). Tasks 1.3.6 to 1.3.15 are Pending.
+- Milestone 1.3, core simulation engine (In progress), at task 1.3.6, synchronous fixed-tick execution (In progress). Tasks 1.3.7 to 1.3.15 are Pending.
 - Milestones 1.4 to 1.20, as listed in [Phase 1 milestones](#phase-1-milestones).
 
 ### Deferred
