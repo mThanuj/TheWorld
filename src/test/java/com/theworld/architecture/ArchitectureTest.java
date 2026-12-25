@@ -1,5 +1,10 @@
 package com.theworld.architecture;
 
+import com.theworld.simulation.engine.SimulationContext;
+import com.theworld.simulation.engine.SimulationSystem;
+import com.theworld.simulation.pacing.SystemMonotonicTimeSource;
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -16,6 +21,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class ArchitectureTest {
 
@@ -53,6 +59,35 @@ class ArchitectureTest {
     }
 
     @Test
+    void onlyTheSystemMonotonicTimeSourceReadsTheMonotonicClock() {
+        noClasses().that().resideInAPackage("com.theworld.simulation..")
+                .should().accessTargetWhere(NondeterministicAccess.MONOTONIC_CLOCK
+                        .and(not(accessedFrom(SystemMonotonicTimeSource.class, "nanoTime"))))
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void theSystemMonotonicTimeSourceReturnsSystemNanoTimeDirectly() {
+        assertThat(PRODUCTION_CLASSES.get(SystemMonotonicTimeSource.class).getMethod("nanoTime").getAccessesFromSelf())
+                .extracting(access -> access.getTarget().getFullName())
+                .containsExactly("java.lang.System.nanoTime()");
+    }
+
+    @Test
+    void simulatedTimeDoesNotDependOnRealTimePacing() {
+        noClasses().that().resideInAPackage("com.theworld.simulation.time..")
+                .should().dependOnClassesThat().resideInAPackage("com.theworld.simulation.pacing..")
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void simulationSystemsAndTheirContextDoNotDependOnRealTimePacing() {
+        noClasses().that().areAssignableTo(SimulationSystem.class).or().belongToAnyOf(SimulationContext.class)
+                .should().dependOnClassesThat().resideInAPackage("com.theworld.simulation.pacing..")
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
     void simulationUsesNoUnseededRandomness() {
         noClasses().that().resideInAPackage("com.theworld.simulation..")
                 .should().accessTargetWhere(NondeterministicAccess.UNSEEDED_RANDOMNESS)
@@ -83,6 +118,15 @@ class ArchitectureTest {
                 .andShould().beFinal()
                 .andShould().haveName("LOG")
                 .check(PRODUCTION_CLASSES);
+    }
+
+    private static DescribedPredicate<JavaAccess<?>> accessedFrom(Class<?> owner, String methodName) {
+        return DescribedPredicate.describe(
+                "accessed from " + owner.getSimpleName() + "." + methodName + "()",
+                access -> access.getOrigin().getOwner().isEquivalentTo(owner)
+                        && access.getOrigin().getName().equals(methodName)
+                        && access.getOrigin().getRawParameterTypes().isEmpty()
+        );
     }
 
 }

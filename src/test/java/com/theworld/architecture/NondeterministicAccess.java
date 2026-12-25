@@ -26,12 +26,15 @@ final class NondeterministicAccess {
 
     static final DescribedPredicate<JavaAccess<?>> WALL_CLOCK = anyOf("read the wall clock", List.of(
             method(System.class, "currentTimeMillis"),
-            method(System.class, "nanoTime"),
             javaTimeMember("now", name -> name.equals("now")),
             javaTimeMember("system*", name -> name.startsWith("system")),
             constructor(Date.class),
             constructor(GregorianCalendar.class),
             anyOverload(Calendar.class, "getInstance")
+    ));
+
+    static final DescribedPredicate<JavaAccess<?>> MONOTONIC_CLOCK = anyOf("read the monotonic clock", List.of(
+            method(System.class, "nanoTime")
     ));
 
     static final DescribedPredicate<JavaAccess<?>> UNSEEDED_RANDOMNESS = anyOf("use unseeded randomness", List.of(
