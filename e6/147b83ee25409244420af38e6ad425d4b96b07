@@ -1,0 +1,145 @@
+src/main/java/com/theworld/validation/RejectedArgumentException.java
+  h_2d5efb96d9194b 1-22
+src/main/java/com/theworld/validation/RejectedStateException.java
+  h_2d5efb96d9194b 1-22
+pom.xml
+  s_66fd1ca5496107::t_0eb66fd8cd132b 140
+src/test/architecture/java/com/theworld/architecture/ArchitectureTest.java
+  s_66fd1ca5496107::t_9753256c5bd004 33,36,41,44-63
+src/test/component/java/com/theworld/simulation/engine/SimulationEngineComponentTest.java
+  s_66fd1ca5496107::t_6234b983137220 5,14-19,84,93-94,118,121-122,133,144-145,152-153,165,168,196-197,212-213
+src/test/component/java/com/theworld/simulation/engine/TickExecutorComponentTest.java
+  s_66fd1ca5496107::t_f6013e2ce00e53 4,12,113
+src/test/fixtures/java/com/theworld/testing/Rejections.java
+  s_66fd1ca5496107::t_a238e4cc9489b0 1-39
+src/test/integration/java/com/theworld/config/ConfigLoaderIT.java
+  s_66fd1ca5496107::t_4fc46f90fb3673 3,19,40-41,43-49,54-57,62-65
+src/test/property/java/com/theworld/simulation/engine/EngineLifecyclePropertyTest.java
+  s_66fd1ca5496107::t_5c873f2e2df330 3,9,30,61-69
+src/test/property/java/com/theworld/simulation/engine/SimulationContextPropertyTest.java
+  s_66fd1ca5496107::t_b879c3e2dda8d9 6,10,40-41,54-55
+src/test/property/java/com/theworld/simulation/engine/SimulationEnginePropertyTest.java
+  s_66fd1ca5496107::t_9b44b28ec7f018 6,17,68-69,103-104,120,123-124,144,147,149-151,153
+src/test/property/java/com/theworld/simulation/engine/SystemSchedulePropertyTest.java
+  s_66fd1ca5496107::t_4fc15401608796 4-5,11-14,16,59,77-78,81,83-85,133-134,195,197,262-263
+src/test/property/java/com/theworld/simulation/engine/TickExecutorPropertyTest.java
+  s_66fd1ca5496107::t_9c441591bbe549 6,14,150,215
+src/test/property/java/com/theworld/simulation/pacing/TickPacerPropertyTest.java
+  s_66fd1ca5496107::t_181893d8333652 4,15,289,298,308-310,314,316,356-357,468,470,474,486-487
+src/test/property/java/com/theworld/simulation/time/SimulationCalendarPropertyTest.java
+  s_66fd1ca5496107::t_96c1a964bb2105 3,9,54-55
+src/test/unit/java/com/theworld/config/ConfigLoaderRejectionTest.java
+  s_66fd1ca5496107::t_3e79f92eb7938d 1-36
+src/test/unit/java/com/theworld/config/SimulationConfigRejectionTest.java
+  s_66fd1ca5496107::t_f8e421a9ce7c21 1-36
+src/test/unit/java/com/theworld/config/SimulationConfigTest.java
+  s_66fd1ca5496107::t_e0fd5653aa54f8 3,8,29-30,36-37
+src/test/unit/java/com/theworld/simulation/engine/EngineLifecycleRejectionTest.java
+  s_66fd1ca5496107::t_f28a0294846f4f 1-40
+src/test/unit/java/com/theworld/simulation/engine/EngineLifecycleTest.java
+  s_66fd1ca5496107::t_08b2cc9cf3eb6d 3,8,51-64,67-68,71
+src/test/unit/java/com/theworld/simulation/engine/EngineStatusTest.java
+  s_66fd1ca5496107::t_5ae7ec4efb000e 3,14,75-76
+src/test/unit/java/com/theworld/simulation/engine/SimulationContextRejectionTest.java
+  s_66fd1ca5496107::t_3f465943e93401 1-40
+src/test/unit/java/com/theworld/simulation/engine/SimulationContextTest.java
+  s_66fd1ca5496107::t_41384d6ac08891 4,9,37-47,51,54-55,60-61
+src/test/unit/java/com/theworld/simulation/engine/SimulationEngineTest.java
+  s_66fd1ca5496107::t_ce403192ef5651 5-7,17,37-38,43-44,52-53
+src/test/unit/java/com/theworld/simulation/engine/SystemScheduleRejectionTest.java
+  s_66fd1ca5496107::t_dc3a435f10462a 1-41
+src/test/unit/java/com/theworld/simulation/engine/SystemScheduleTest.java
+  s_66fd1ca5496107::t_f5d23039beec8d 3-4,16-22,130,141-142,181,185-186,197,210,224-225,269-270,295-296,307,318
+src/test/unit/java/com/theworld/simulation/engine/TickExecutorRejectionTest.java
+  s_66fd1ca5496107::t_96d31c63ea57b7 1-40
+src/test/unit/java/com/theworld/simulation/engine/TickExecutorTest.java
+  s_66fd1ca5496107::t_8f0118b17060ad 6-7,18-19,31-33,40-42,87,106,126,311,329
+src/test/unit/java/com/theworld/simulation/pacing/TickPacerRejectionTest.java
+  s_66fd1ca5496107::t_04ff8096cae873 1-40
+src/test/unit/java/com/theworld/simulation/pacing/TickPacerTest.java
+  s_66fd1ca5496107::t_013bf0a2ad46cd 3-4,20-21,35-36,41-42,191,208,229,245,274,300,341,493-494,562,642,759,808,825
+src/test/unit/java/com/theworld/simulation/time/SimulationCalendarRejectionTest.java
+  s_66fd1ca5496107::t_d76f57ce23b772 1-35
+src/test/unit/java/com/theworld/simulation/time/SimulationCalendarTest.java
+  s_66fd1ca5496107::t_565ec785f429f2 3,9,37-38
+src/test/unit/java/com/theworld/simulation/time/SimulationClockRejectionTest.java
+  s_66fd1ca5496107::t_f78f07feb6328e 1-36
+src/test/unit/java/com/theworld/simulation/time/SimulationClockTest.java
+  s_66fd1ca5496107::t_cabaad8d36d77d 4,9,49-50,65-66
+src/test/unit/java/com/theworld/simulation/time/SimulationDateTimeRejectionTest.java
+  s_66fd1ca5496107::t_67d6ea1bf7efb9 1-39
+src/test/unit/java/com/theworld/simulation/time/SimulationDateTimeTest.java
+  s_66fd1ca5496107::t_1c5124042daa03 3,8,33-42,44-47
+src/test/unit/java/com/theworld/validation/RejectionReasonTest.java
+  s_66fd1ca5496107::t_272680fa78bf6f 1-91
+src/main/java/com/theworld/config/ConfigLoader.java
+  h_2d5efb96d9194b 32,37
+src/main/java/com/theworld/config/ConfigLoaderRejection.java
+  h_2d5efb96d9194b 1-28
+src/main/java/com/theworld/config/SimulationConfig.java
+  h_2d5efb96d9194b 11,15
+src/main/java/com/theworld/config/SimulationConfigRejection.java
+  h_2d5efb96d9194b 1-28
+src/main/java/com/theworld/simulation/engine/EngineLifecycle.java
+  h_2d5efb96d9194b 21,29,37,57
+src/main/java/com/theworld/simulation/engine/EngineLifecycleRejection.java
+  h_2d5efb96d9194b 1-31
+src/main/java/com/theworld/simulation/engine/EngineStatus.java
+  h_2d5efb96d9194b 16
+src/main/java/com/theworld/simulation/engine/SimulationContext.java
+  h_2d5efb96d9194b 23,29,35,41,47-48,57-58
+src/main/java/com/theworld/simulation/engine/SimulationContextRejection.java
+  h_2d5efb96d9194b 1-32
+src/main/java/com/theworld/simulation/engine/SystemSchedule.java
+  h_2d5efb96d9194b 22,26,38,42,47,51
+src/main/java/com/theworld/simulation/engine/SystemScheduleRejection.java
+  h_2d5efb96d9194b 1-32
+src/main/java/com/theworld/simulation/engine/TickExecutor.java
+  h_2d5efb96d9194b 57,61,67,73,79
+src/main/java/com/theworld/simulation/engine/TickExecutorRejection.java
+  h_2d5efb96d9194b 1-31
+src/main/java/com/theworld/simulation/pacing/TickPacer.java
+  h_2d5efb96d9194b 28,34,44,71,77
+src/main/java/com/theworld/simulation/pacing/TickPacerRejection.java
+  h_2d5efb96d9194b 1-31
+src/main/java/com/theworld/simulation/time/SimulationCalendar.java
+  h_2d5efb96d9194b 22
+src/main/java/com/theworld/simulation/time/SimulationCalendarRejection.java
+  h_2d5efb96d9194b 1-27
+src/main/java/com/theworld/simulation/time/SimulationClock.java
+  h_2d5efb96d9194b 19,47
+src/main/java/com/theworld/simulation/time/SimulationClockRejection.java
+  h_2d5efb96d9194b 1-28
+src/main/java/com/theworld/simulation/time/SimulationDateTime.java
+  h_2d5efb96d9194b 20,26,32,38,44
+src/main/java/com/theworld/simulation/time/SimulationDateTimeRejection.java
+  h_2d5efb96d9194b 1-31
+src/main/java/com/theworld/validation/RejectionKind.java
+  h_2d5efb96d9194b 1-6
+src/main/java/com/theworld/validation/RejectionReason.java
+  h_2d5efb96d9194b 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "e6147b83ee25409244420af38e6ad425d4b96b07",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_66fd1ca5496107": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49ee725b-9039-42ec-b11b-bbb711b4c4ca",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
