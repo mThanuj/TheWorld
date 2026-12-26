@@ -3,16 +3,20 @@ package com.theworld.simulation.engine;
 import com.theworld.config.SimulationConfig;
 import com.theworld.simulation.pacing.MonotonicTimeSource;
 import com.theworld.validation.RejectedArgumentException;
+import com.theworld.validation.RejectedStateException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
+import static com.theworld.simulation.engine.EngineLifecycleRejection.CANNOT_START;
 import static com.theworld.simulation.engine.SystemScheduleRejection.BLANK_IDENTIFIER;
 import static com.theworld.simulation.engine.SystemScheduleRejection.DUPLICATE_IDENTIFIER;
+import static com.theworld.simulation.engine.SystemScheduleRejection.FROZEN;
 import static com.theworld.simulation.engine.SystemScheduleRejection.INVALID_IDENTIFIER;
 import static com.theworld.simulation.engine.SystemScheduleRejection.MISSING_IDENTIFIER;
 import static com.theworld.simulation.engine.SystemScheduleRejection.MISSING_SYSTEM;
@@ -204,8 +208,150 @@ class SimulationEngineComponentTest {
         assertThat(second.status()).isEqualTo(EngineStatus.READY);
     }
 
+    @Test
+    void startingAReadyEngineWithoutSystemsMakesItRunning() {
+        SimulationEngine engine = newEngine();
+
+        engine.start();
+
+        assertThat(engine.status()).isEqualTo(EngineStatus.RUNNING);
+    }
+
+    @Test
+    void startingAReadyEngineWithRegisteredSystemsMakesItRunning() {
+        SimulationEngine engine = newEngine();
+        engine.registerSystem(new RecordingSimulationSystem("environment"));
+        engine.registerSystem(new RecordingSimulationSystem("human-needs"));
+        engine.registerSystem(new RecordingSimulationSystem("resource-regeneration"));
+
+        engine.start();
+
+        assertThat(engine.status()).isEqualTo(EngineStatus.RUNNING);
+    }
+
+    @Test
+    void startupDoesNotExecuteTheRegisteredSystems() {
+        RecordingSimulationSystem environment = new RecordingSimulationSystem("environment");
+        RecordingSimulationSystem failing = new RecordingSimulationSystem("human-needs",
+                SystemFailures.throwing(new AssertionError("executed during startup")));
+        SimulationEngine engine = newEngine();
+        engine.registerSystem(environment);
+        engine.registerSystem(failing);
+
+        engine.start();
+
+        assertThat(environment.receivedContexts()).isEmpty();
+        assertThat(failing.receivedContexts()).isEmpty();
+    }
+
+    @Test
+    void startupDoesNotReadTheTimeSource() {
+        AtomicInteger reads = new AtomicInteger();
+        SimulationEngine engine = new SimulationEngine(new SimulationConfig(10, 1), countingReads(reads));
+        engine.registerSystem(new RecordingSimulationSystem("environment"));
+
+        engine.start();
+
+        assertThat(reads).hasValue(0);
+    }
+
+    @Test
+    void startsAfterARejectedRegistration() {
+        SimulationEngine engine = newEngine();
+        assertRejected(RejectedArgumentException.class, MISSING_SYSTEM, () -> engine.registerSystem(null));
+
+        engine.start();
+
+        assertThat(engine.status()).isEqualTo(EngineStatus.RUNNING);
+    }
+
+    @Test
+    void rejectsStartingARunningEngineAndStaysRunning() {
+        SimulationEngine engine = newEngine();
+        engine.start();
+
+        assertRejected(RejectedStateException.class, CANNOT_START, engine::start);
+
+        assertThat(engine.status()).isEqualTo(EngineStatus.RUNNING);
+    }
+
+    @Test
+    void aRejectedStartKeepsRegistrationClosed() {
+        SimulationEngine engine = newEngine();
+        engine.start();
+        assertRejected(RejectedStateException.class, CANNOT_START, engine::start);
+
+        assertRejected(RejectedStateException.class, FROZEN,
+                () -> engine.registerSystem(new RecordingSimulationSystem("environment")));
+
+        assertThat(engine.status()).isEqualTo(EngineStatus.RUNNING);
+    }
+
+    static Stream<Arguments> registrationsAfterStartup() {
+        return Stream.of(
+                Arguments.of("valid unregistered system", new RecordingSimulationSystem("human-needs")),
+                Arguments.of("system with a registered identifier", new RecordingSimulationSystem("environment")),
+                Arguments.of("null system", null),
+                Arguments.of("null identifier", new RecordingSimulationSystem(null)),
+                Arguments.of("blank identifier", new RecordingSimulationSystem(" ")),
+                Arguments.of("invalid identifier", new RecordingSimulationSystem("Human-Needs"))
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("registrationsAfterStartup")
+    void rejectsEveryRegistrationAfterStartupAsFrozenAndStaysRunning(String scenario, SimulationSystem system) {
+        SimulationEngine engine = newEngine();
+        engine.registerSystem(new RecordingSimulationSystem("environment"));
+        engine.start();
+
+        assertRejected(RejectedStateException.class, FROZEN, () -> engine.registerSystem(system));
+
+        assertThat(engine.status()).isEqualTo(EngineStatus.RUNNING);
+    }
+
+    @Test
+    void startingOneEngineLeavesAnotherReady() {
+        SimulationEngine first = newEngine();
+        SimulationEngine second = newEngine();
+
+        first.start();
+
+        assertThat(second.status()).isEqualTo(EngineStatus.READY);
+    }
+
+    @Test
+    void startingOneEngineLeavesRegistrationWithAnotherOpen() {
+        SimulationEngine first = newEngine();
+        SimulationEngine second = newEngine();
+        first.start();
+
+        second.registerSystem(new RecordingSimulationSystem("environment"));
+
+        assertIdentifierIsTaken(second, "environment");
+    }
+
+    @Test
+    void separateEnginesStartIndependently() {
+        SimulationEngine first = newEngine();
+        SimulationEngine second = newEngine();
+        first.start();
+
+        second.start();
+
+        assertThat(first.status()).isEqualTo(EngineStatus.RUNNING);
+        assertThat(second.status()).isEqualTo(EngineStatus.RUNNING);
+    }
+
     private static SimulationEngine newEngine() {
         return new SimulationEngine(new SimulationConfig(10, 1), () -> 0L);
+    }
+
+    private static MonotonicTimeSource countingReads(AtomicInteger reads) {
+        return () -> {
+            reads.incrementAndGet();
+            return 0L;
+        };
     }
 
     private static void assertIdentifierIsTaken(SimulationEngine engine, String identifier) {
