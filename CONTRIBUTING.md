@@ -36,7 +36,7 @@ The project owner approved this ongoing process on 2026-12-25:
 
 Rules for the RED stage, steps 4 to 6:
 
-- The assignment is test-only. It adds or changes tests and test fixtures, and implements no production code.
+- The assignment is test-only. It adds or changes tests and test fixtures, and implements no production code, with one exception: the base rejection reasons ([D-074](docs/decisions/README.md#d-074-typed-rejection-reasons)). When the TDD prompt lists new rejection reasons, Claude adds each constant, with its kind and message, to its `*Rejection` enum, or creates a new enum in the standard shape, and adds the matching rows to the enum's catalogue test. Claude writes no throw sites and no validation logic; the owner adds those in GREEN.
 - RED comes in two kinds, and the report says which one each new test shows:
   - An **expected compilation failure**: the tests use a type or member that does not exist yet, so the test sources do not compile. A task that introduces a new type may start this way.
   - A **behavioural failure**: the tests compile against the existing production code and fail on their assertions, because the behaviour is missing or wrong.
@@ -87,7 +87,7 @@ The [testing strategy](docs/testing/testing-strategy.md) is canonical. It define
 - Use AssertJ for every assertion. Make test classes and methods package-private, and name methods after the behaviour.
 - Put each test class in the source root of its level, `src/test/<level>/java`, and every helper in `src/test/fixtures/java`, both in the package of the code under test ([source roots](docs/testing/testing-strategy.md#source-roots)). Keep resource fixtures in the `resources` folder of the level that reads them, one per scenario, named after the case. Example: `src/test/integration/resources/config/null-minutes-per-tick.json`.
 - Use parameterized tests for families of similar cases, and give every row a readable name (a leading `scenario` column, or a `name` pattern built from the arguments).
-- For every exception the code under test throws, assert both its type and the stable rule statement at the start of its message, even when only one rule could reject the input. Assert the exact message when it is user-facing, such as a configuration error. Otherwise assert the exact resulting state. Do not assert only that something failed.
+- Assert a rejection's exact type and its reason with `Rejections.assertRejected`, not its message text ([D-074](docs/decisions/README.md#d-074-typed-rejection-reasons)). Assert the exact message only when it is user-facing, such as a configuration error. Otherwise assert the exact resulting state. Do not assert only that something failed.
 - Keep tests deterministic: fixed seeds, manual tick advancement, no sleeps and no dependence on the wall clock.
 - Tests log to the console only (`src/test/fixtures/resources/logback-test.xml`) and write files only to temporary directories.
 

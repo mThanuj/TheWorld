@@ -12,6 +12,8 @@ D-072 was approved by the owner on 2026-12-25 with the testing architecture plan
 
 D-073 was approved by the owner on 2026-12-26 in the test layout design discussion. Its alternatives and reasons are the ones discussed there.
 
+D-074 was approved by the owner on 2026-12-26 in the typed rejection reasons design discussion. Its alternatives and reasons are the ones discussed there.
+
 ## Summary
 
 All decisions are **CONFIRMED**.
@@ -91,6 +93,7 @@ All decisions are **CONFIRMED**.
 | [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Applied to the tests of tasks 1.3.2 to 1.3.6, including the synchronous tick tests, and of increments 1.3.7.1 and 1.3.7.2; concurrency tests pending |
 | [D-072](#d-072-testing-architecture-and-tooling) | Testing architecture and tooling | Suffix-named test levels, AssertJ, seeded property checks without a library, ArchUnit, a JaCoCo gate on every build, PIT in a profile | CONFIRMED | IMPLEMENTED and VERIFIED by CI; mutation testing has local results only |
 | [D-073](#d-073-test-source-layout) | Test source layout | One test source root per level plus a fixtures root, each with its own resources | CONFIRMED | IMPLEMENTED; CI verification pending |
+| [D-074](#d-074-typed-rejection-reasons) | Typed rejection reasons | One rejection-reason enum per enforcing class carries each message, and each reason creates its own typed exception | CONFIRMED | Not implemented |
 
 ## Decisions
 
@@ -1946,6 +1949,75 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 **Future considerations:** None recorded.
 
 **Implementation:** IMPLEMENTED in `pom.xml` and `src/test/`, and enforced by the four layout rules in `TestSuiteArchitectureTest`, each of which was seen failing against a deliberately misplaced file in a copy of the repository. Observed locally on 2026-12-26: `./mvnw -B verify` ran 545 Surefire and 18 Failsafe tests with no failures, the coverage gate was met, and each of the seven category profiles ran its own level, 563 tests in total. A local `./mvnw -B verify -Pmutation` run by the owner on 2026-12-26 killed 140 of 140 mutants, with none lacking coverage. CI verification is pending.
+
+### D-074 Typed rejection reasons
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-26
+
+**Context:** The 38 exception messages the project defines are string literals at 39 throw sites in `src/main`, and the tests repeat them, for example the `SystemSchedule` identifier rules as private constants in four test classes. The owner asked for each message to live in one place, without redundancy between tests and production code.
+
+**Alternatives considered:**
+
+| Option | Summary | Why not selected |
+|---|---|---|
+| A — Production constants | Each class declares its messages as constants, and tests assert against them | Message assertions become circular: a reworded or mistyped message still passes. Cross-package uses would need public constants. |
+| B — Test-side fixture | One expected-messages fixture per package, used by all its tests; production keeps its literals | Recommended, but the owner chose typed reasons. The copy between production and tests would remain. |
+| Narrower scope | Only the simulation packages, or only `com.theworld.simulation.engine` first | The owner chose to migrate every package, configuration included |
+| One central catalogue | A single enum in a shared package listing every reason | That package would hold knowledge of every other package, and every new rule would edit the same file |
+| Throw site picks the type | The throw site chooses `RejectedArgumentException` or `RejectedStateException` for a reason | The owner chose reasons that declare their kind and create their own exception |
+| Text asserted only where users see it | No test pins the non-user-facing message texts | The owner chose one catalogue test per enum that pins every message |
+
+**Selected approach:**
+
+- A new package, `com.theworld.validation`, depends on no other application package. It holds:
+  - `RejectionKind` (`ARGUMENT`, `STATE`);
+  - `RejectionReason`, with `message()`, `kind()`, and the default methods `exception()` and `exception(String detail)`;
+  - `RejectedArgumentException`, which extends `IllegalArgumentException`, and `RejectedStateException`, which extends `IllegalStateException`. Both expose `reason()`, and their constructors are package-private.
+- One public enum per enforcing class, in that class's package, implements `RejectionReason`: ten enums with 39 reasons, covering every message in `config` and `simulation`. Each constant declares its kind and its stable statement. A per-call value goes in the detail, so every message text stays as it is today.
+- Every throw site uses `REASON.exception()` or `REASON.exception(detail)`. The reason decides the exception type.
+- Architecture rules:
+  - `config` may depend only on `config` and `validation`;
+  - `simulation` may depend only on `simulation`, `config` and `validation`;
+  - `validation` depends on no other application package;
+  - no class outside `validation` constructs an `IllegalArgumentException` or `IllegalStateException`.
+- Tests assert a rejection's exact type and its reason through a shared fixture, `Rejections`. Message text is asserted only in one catalogue test per enum, which pins every reason's kind and message, and where the message is user-facing, in `ConfigLoaderIT` and `PackagedApplicationE2EIT`.
+- JDK exceptions, such as `ArithmeticException` from `Math.multiplyExact`, are out of scope.
+
+**Rationale:**
+
+- Typed reasons were chosen by the owner over the recommended test-side fixture (B), to keep each message in one place without redundancy between tests and production code.
+- The owner chose to include configuration, against the recommendation to limit the change to the simulation packages, without stating a reason.
+- Per-class enums: recommendation accepted. Each message lives beside the code that enforces it, and the packages stay independent.
+- The owner chose reasons that create their own exception over the recommended throw-site choice, so that a throw site cannot pair a reason with the wrong type.
+- The owner chose catalogue tests over the recommendation to assert text only where users see it, so that a typo in any message fails the build.
+
+**Benefits:**
+
+- Each message exists once in `src/main`, and tests no longer repeat it.
+- The compiler and an architecture rule ensure that every enforced rule goes through its reason.
+- Callers can branch on `reason()` instead of parsing text.
+- The documented exception types are unchanged, so `Main` and existing callers keep working.
+
+**Trade-offs:**
+
+- Four shared types and ten enums are added, and every throw site and about 21 test classes change.
+- Each message text still appears twice: in its enum and in its catalogue test.
+- Two architecture rules are widened to admit the new package.
+
+**Consequences:**
+
+- `ArchitectureTest` gains the four rules above, replacing `configurationDependsOnNoOtherApplicationPackage` and `simulationDependsOnlyOnSimulationAndConfigurationTypes`.
+- The exception-testing rule in the [testing strategy](../testing/testing-strategy.md#implementation-standards), CONTRIBUTING, `.claude/rules/testing.md` and the `world-testing` skill becomes: assert the exact type and the reason, and the text only in catalogue tests and for user-facing messages.
+- PIT also mutates `com.theworld.validation`.
+- The [engine specification](../phase-1/systems/core-simulation-engine.md) names the reason of each documented rejection once implemented.
+
+**Affected requirements:** None changed. Builds on [D-072](#d-072-testing-architecture-and-tooling).
+
+**Future considerations:** Whether command rejection results ([D-057](#d-057-command-rejection-results)) reuse `RejectionReason` is decided in task 1.3.8.
+
+**Implementation:** Not implemented. The plan is RED tests by Claude, then the production implementation by the owner.
 
 ## Recording new decisions
 

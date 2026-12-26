@@ -9,7 +9,7 @@ How tests in this repository are written. The rules are canonical in the [testin
 - [ ] Each method is package-private, tests one behaviour, and is named after it: `rejectsNegativeStartingTicks`, not `testClock2`.
 - [ ] Arrange, act and assert are separated by blank lines.
 - [ ] Every assertion is AssertJ. No JUnit `Assertions`, no Hamcrest.
-- [ ] Every expected exception asserts its type and its stable rule statement with `withMessageStartingWith`, or its exact message with `withMessage` when the message is user-facing.
+- [ ] Every project exception asserts its exact type and its reason with `Rejections`. Message text appears only in the enum catalogue tests and for user-facing messages.
 - [ ] No comments in the Java source.
 - [ ] No `Thread.sleep`, no wall clock, no unseeded randomness, no `@Disabled`. Real time comes from `ManualMonotonicTimeSource`; only `SystemMonotonicTimeSourceIT` reads the real monotonic clock.
 - [ ] Fixtures are reused before new ones are written.
@@ -33,21 +33,23 @@ Use `@EnumSource` to cover every constant, and `@MethodSource` for typed values 
 
 ## Exceptions
 
-For every exception the code under test throws, assert both the type and the stable rule statement at the start of the message, even when only one rule could reject the input. Never assert interpolated values.
+A rule the project enforces throws a `RejectedArgumentException` or `RejectedStateException` carrying a reason from that rule's enum (D-074). Assert the exact type and the reason with the `Rejections` fixture, not the message text:
 
 ```java
-assertThatIllegalArgumentException()
-        .isThrownBy(() -> new SimulationClock(config, -1))
-        .withMessageStartingWith("completedTicks must not be negative");
+assertRejected(RejectedArgumentException.class, SystemScheduleRejection.DUPLICATE_IDENTIFIER,
+        () -> schedule.register(duplicate));
 ```
 
-When users see the message, such as configuration errors that `Main` logs, assert the exact message:
+For a throwable already caught, use `assertRejection(thrown, RejectedStateException.class, TickPacerRejection.TICK_NOT_DUE)`. A table of rejections has a reason column of the enum type; `@CsvSource` rows hold the constant name.
+
+Message text is asserted in two places only. Each enum's catalogue test, `<Enum>Test` in the enum's package, pins every reason's kind and exact message. Where users see the message, such as the configuration errors that `Main` logs, the exact text is asserted too:
 
 ```java
-.withMessage("Configuration resource not found: config/does-not-exist.json");
+assertRejection(thrown, RejectedArgumentException.class, ConfigLoaderRejection.RESOURCE_NOT_FOUND);
+assertThat(thrown).hasMessage("Configuration resource not found: config/does-not-exist.json");
 ```
 
-A throwable that the code propagates unchanged is asserted by identity, as in `assertThat(thrown).isSameAs(failure)`. A JDK exception that carries no message defined by the project, such as `UnsupportedOperationException` from an unmodifiable list, is asserted by type.
+A throwable that the code propagates unchanged is asserted by identity, as in `assertThat(thrown).isSameAs(failure)`. A JDK exception, such as `ArithmeticException` from `Math.multiplyExact` or `UnsupportedOperationException` from an unmodifiable list, is asserted by type.
 
 When a failed operation must leave state unchanged, assert the state after the exception too.
 
@@ -72,6 +74,7 @@ void conversionRoundTripsToElapsedMinutes() {
 | Need | Use |
 |---|---|
 | A clock after N ticks | `SimulationClocks.advancedBy(minutesPerTick, ticksPerSecond, ticks)` |
+| A rejection's exact type and reason | `Rejections.assertRejected(type, reason, call)` or `assertRejection(thrown, type, reason)` |
 | A real-time reading that a test controls | `ManualMonotonicTimeSource(initialNanos)`, advanced with `advanceNanos(nanos)` |
 | A lifecycle in a given status | `EngineLifecycles.inStatus(status)` |
 | Lifecycle operations as data | `LifecycleOperation` |

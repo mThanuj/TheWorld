@@ -20,7 +20,7 @@ The fifteen steps for any test-writing or implementation task. Each step names w
 | 14. Review quality | Check assertion strength, coverage gaps and surviving mutants. | [test-review-checklist.md](test-review-checklist.md) |
 | 15. Report | The completion report in `SKILL.md`, with observed results only. | |
 
-In the RED stage of the [development workflow](../../../../CONTRIBUTING.md#development-workflow), steps 1 to 11 apply without any production code change. At step 11 the new tests are expected to fail: confirm that each fails for the expected reason, and record whether it fails to compile or fails on its assertions. Steps 12 to 14 follow once the owner has implemented the code.
+In the RED stage of the [development workflow](../../../../CONTRIBUTING.md#development-workflow), steps 1 to 11 apply without any production code change, except the base rejection reasons the prompt lists (D-074): their enum constants, or a new `*Rejection` enum, and the catalogue test rows. Throw sites and validation logic are the owner's. At step 11 the new tests are expected to fail: confirm that each fails for the expected reason, and record whether it fails to compile or fails on its assertions. Steps 12 to 14 follow once the owner has implemented the code.
 
 ## Commands
 

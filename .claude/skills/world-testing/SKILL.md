@@ -35,7 +35,7 @@ Follow the fifteen steps in [execution-workflow.md](references/execution-workflo
 - Bug fix: reproduce it with a failing test before fixing it.
 - New feature: write the tests first where practical.
 - Test-only request: do not change production code. If a test seam is unavoidable, explain why and get approval first.
-- RED stage of the [development workflow](../../../CONTRIBUTING.md#development-workflow): write the tests only, and implement no production code. Run the targeted tests, check that each failure has the expected cause, and report whether it is an expected compilation failure or a behavioural failure. GREEN, with `./mvnw -B verify`, comes after the owner implements the code.
+- RED stage of the [development workflow](../../../CONTRIBUTING.md#development-workflow): write the tests only, and implement no production code, except the base rejection reasons the prompt lists: add their constants to the `*Rejection` enum, or create the new enum, and add the catalogue test rows (D-074), with no throw sites or validation logic. Run the targeted tests, check that each failure has the expected cause, and report whether it is an expected compilation failure or a behavioural failure. GREEN, with `./mvnw -B verify`, comes after the owner implements the code.
 - Run the targeted tests, then `./mvnw -B verify`.
 - Investigate every failure to its root cause. Never weaken a test, a gate or production behaviour to make a build pass.
 

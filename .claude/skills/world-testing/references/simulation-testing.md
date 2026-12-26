@@ -21,7 +21,7 @@ How to test simulation code so that results never depend on timing, the machine 
 
 For a record that validates several rules, such as `SimulationContext`:
 
-- One table row per rule, with the rule statement as an `expectedRule` column, asserted with `withMessageStartingWith`.
+- One table row per rule, with the rule's reason as an `expectedReason` column of the enum type, asserted with `Rejections.assertRejected` (D-074).
 - A row for each boundary of each rule, and for inputs where two rules interact, such as an overflowing product.
 - Properties that build valid instances from real clock and calendar values, and invalid ones by perturbing a single field.
 

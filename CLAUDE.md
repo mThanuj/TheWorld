@@ -30,7 +30,7 @@ Read these before changing anything. The repository documents are the source of 
 
 - No comments in Java main or test source code.
 - For a test-only request, do not modify production code without explaining why it is necessary.
-- In the RED stage of the [development workflow](CONTRIBUTING.md#development-workflow), write tests only and implement no production code. Report whether each new test's RED is an expected compilation failure or a behavioural failure.
+- In the RED stage of the [development workflow](CONTRIBUTING.md#development-workflow), write tests only and implement no production code, except the base rejection reasons the TDD prompt lists: their `*Rejection` enum constants, or a new enum, and the catalogue test rows (D-074). Write no throw sites or validation logic. Report whether each new test's RED is an expected compilation failure or a behavioural failure.
 - Report pre-existing defects and documentation gaps as out of scope instead of fixing them silently.
 
 ## Environment notes

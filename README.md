@@ -127,7 +127,7 @@ The configuration file is packaged inside the jar. To change it, edit `src/main/
 | [Testing strategy](docs/testing/testing-strategy.md) | Test levels, techniques, tooling, conventions, quality gates and commands |
 | [Architecture](docs/architecture.md) | Implemented and planned technical architecture and architectural constraints |
 | [Roadmap](docs/roadmap.md) | Milestones, current task and progress |
-| [Decision register](docs/decisions/README.md) | Confirmed decisions D-001 to D-073 |
+| [Decision register](docs/decisions/README.md) | Confirmed decisions D-001 to D-074 |
 | [Contributing](CONTRIBUTING.md) | Development workflow, standards and conventions |
 
 ## Repository structure
