@@ -1,0 +1,27 @@
+docs/testing/testing-strategy.md
+  s_66fd1ca5496107::t_369e9837d2fb91 113,154,210,214-216,218,224,228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "4645b76459835845f7390945c694d0fd3d791ece",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_66fd1ca5496107": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49ee725b-9039-42ec-b11b-bbb711b4c4ca",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
