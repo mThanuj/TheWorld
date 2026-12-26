@@ -42,13 +42,13 @@ public class SimulationEngine {
 
     private static void validateSimulationConfig(SimulationConfig simulationConfig) {
         if (simulationConfig == null) {
-            throw new IllegalArgumentException("");
+            throw new IllegalArgumentException("Simulation config must not be null");
         }
     }
 
     private static void validateMonotonicTimeSource(MonotonicTimeSource monotonicTimeSource) {
         if (monotonicTimeSource == null) {
-            throw new IllegalArgumentException("");
+            throw new IllegalArgumentException("Monotonic time source must not be null");
         }
     }
 
