@@ -1,0 +1,29 @@
+docs/phase-1/milestones/1.3-core-simulation-engine.md
+  s_66fd1ca5496107::t_168ce824faef7c 181,185-186,220-245
+docs/roadmap.md
+  s_66fd1ca5496107::t_9daba0dbc34622 16,73,186,191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "8f31f648eea1e6dfbde9bef8755924e431cbe62d",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_66fd1ca5496107": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49ee725b-9039-42ec-b11b-bbb711b4c4ca",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
