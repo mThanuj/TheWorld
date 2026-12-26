@@ -1,0 +1,47 @@
+.claude/rules/testing.md
+  s_66fd1ca5496107::t_7f84ae365ea1cb 14
+.claude/skills/world-testing/SKILL.md
+  s_66fd1ca5496107::t_2fbc6cb904516a 38
+.claude/skills/world-testing/references/execution-workflow.md
+  s_66fd1ca5496107::t_1fbf4a37a23e89 23
+.claude/skills/world-testing/references/simulation-testing.md
+  s_66fd1ca5496107::t_e9b66ffcf814cb 24
+.claude/skills/world-testing/references/test-review-checklist.md
+  s_66fd1ca5496107::t_a461d670780e9c 8
+.claude/skills/world-testing/references/test-standards.md
+  s_66fd1ca5496107::t_d671a9eb9c9803 12,36,39-40,43-45,48-49,52,77
+CLAUDE.md
+  s_66fd1ca5496107::t_66325a46ccec3d 33
+CONTRIBUTING.md
+  s_66fd1ca5496107::t_a9ccc6fb2a9b9c 39,90
+README.md
+  s_66fd1ca5496107::t_67a63e324dd69e 130
+docs/decisions/README.md
+  s_66fd1ca5496107::t_300dd351cb6efc 15-16,96,1953-2021
+docs/testing/testing-strategy.md
+  s_66fd1ca5496107::t_e58d5ab0e81725 116,153-156,180,220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "c8d08c6a751e02f2c99a13a8030f64e2146f9d6b",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  },
+  "sessions": {
+    "s_66fd1ca5496107": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49ee725b-9039-42ec-b11b-bbb711b4c4ca",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
