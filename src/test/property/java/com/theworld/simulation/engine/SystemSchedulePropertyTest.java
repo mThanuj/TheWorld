@@ -1,16 +1,21 @@
 package com.theworld.simulation.engine;
 
 import com.theworld.testing.PropertyCheck;
+import com.theworld.validation.RejectedArgumentException;
+import com.theworld.validation.RejectedStateException;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.theworld.simulation.engine.SystemScheduleRejection.BLANK_IDENTIFIER;
+import static com.theworld.simulation.engine.SystemScheduleRejection.DUPLICATE_IDENTIFIER;
+import static com.theworld.simulation.engine.SystemScheduleRejection.FROZEN;
+import static com.theworld.simulation.engine.SystemScheduleRejection.INVALID_IDENTIFIER;
 import static com.theworld.testing.PropertyCheck.forAll;
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
-import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 class SystemSchedulePropertyTest {
 
@@ -24,11 +29,6 @@ class SystemSchedulePropertyTest {
     );
     private static final List<String> NON_ASCII_LETTERS = List.of("\u00e9", "\u00fc", "\u00df", "\u00f8", "\u0131");
     private static final List<Corruption> CORRUPTIONS = List.of(Corruption.values());
-
-    private static final String BLANK_IDENTIFIER = "System identifier must not be blank";
-    private static final String INVALID_IDENTIFIER = "Invalid system identifier";
-    private static final String DUPLICATE_IDENTIFIER = "Duplicate system identifier";
-    private static final String FROZEN = "System schedule is frozen";
 
     @Test
     void uniqueValidIdentifiersAreScheduledInRegistrationOrder() {
@@ -56,9 +56,7 @@ class SystemSchedulePropertyTest {
                     ? systems.get(attempt.duplicateIndex())
                     : new RecordingSimulationSystem(attempt.identifiers().get(attempt.duplicateIndex()));
 
-            assertThatIllegalArgumentException()
-                    .isThrownBy(() -> schedule.register(duplicate))
-                    .withMessageStartingWith(DUPLICATE_IDENTIFIER);
+            assertRejected(RejectedArgumentException.class, DUPLICATE_IDENTIFIER, () -> schedule.register(duplicate));
 
             assertThat(schedule.systems()).containsExactlyElementsOf(systems);
             assertThat(schedule.isFrozen()).isFalse();
@@ -76,21 +74,15 @@ class SystemSchedulePropertyTest {
             schedule.freeze();
 
             for (String candidate : run.candidates()) {
-                assertThatIllegalStateException()
-                        .isThrownBy(() -> schedule.register(new RecordingSimulationSystem(candidate)))
-                        .withMessageStartingWith(FROZEN);
+                assertRejected(RejectedStateException.class, FROZEN,
+                        () -> schedule.register(new RecordingSimulationSystem(candidate)));
             }
             for (SimulationSystem system : systems) {
-                assertThatIllegalStateException()
-                        .isThrownBy(() -> schedule.register(system))
-                        .withMessageStartingWith(FROZEN);
+                assertRejected(RejectedStateException.class, FROZEN, () -> schedule.register(system));
             }
-            assertThatIllegalStateException()
-                    .isThrownBy(() -> schedule.register(new RecordingSimulationSystem(null)))
-                    .withMessageStartingWith(FROZEN);
-            assertThatIllegalStateException()
-                    .isThrownBy(() -> schedule.register(null))
-                    .withMessageStartingWith(FROZEN);
+            assertRejected(RejectedStateException.class, FROZEN,
+                    () -> schedule.register(new RecordingSimulationSystem(null)));
+            assertRejected(RejectedStateException.class, FROZEN, () -> schedule.register(null));
             assertThatCode(schedule::freeze).doesNotThrowAnyException();
 
             assertThat(schedule.systems()).containsExactlyElementsOf(systems);
@@ -138,9 +130,8 @@ class SystemSchedulePropertyTest {
                     SystemSchedule schedule = scheduleWith(systems);
                     InvalidIdentifier candidate = registration.candidate();
 
-                    assertThatIllegalArgumentException()
-                            .isThrownBy(() -> schedule.register(new RecordingSimulationSystem(candidate.identifier())))
-                            .withMessageStartingWith(candidate.expectedRule());
+                    assertRejected(RejectedArgumentException.class, candidate.expectedReason(),
+                            () -> schedule.register(new RecordingSimulationSystem(candidate.identifier())));
 
                     assertThat(schedule.systems()).containsExactlyElementsOf(systems);
                     assertThat(schedule.isFrozen()).isFalse();
@@ -201,9 +192,9 @@ class SystemSchedulePropertyTest {
             case CONSECUTIVE_HYPHENS -> insertAnywhere(samples, valid, "--");
             case LEADING_DIGIT -> characterFrom(samples, DIGITS) + valid;
         };
-        String expectedRule = corruption == Corruption.BLANK ? BLANK_IDENTIFIER : INVALID_IDENTIFIER;
+        SystemScheduleRejection expectedReason = corruption == Corruption.BLANK ? BLANK_IDENTIFIER : INVALID_IDENTIFIER;
 
-        return new InvalidIdentifier(corruption, identifier, expectedRule);
+        return new InvalidIdentifier(corruption, identifier, expectedReason);
     }
 
     private static String insertAnywhere(PropertyCheck samples, String identifier, String insertion) {
@@ -268,7 +259,8 @@ class SystemSchedulePropertyTest {
         LEADING_DIGIT
     }
 
-    private record InvalidIdentifier(Corruption corruption, String identifier, String expectedRule) {
+    private record InvalidIdentifier(Corruption corruption, String identifier,
+                                     SystemScheduleRejection expectedReason) {
     }
 
     private record InvalidRegistration(List<String> registered, InvalidIdentifier candidate) {

@@ -20,33 +20,32 @@ public record SimulationContext(
 
     private static void validateCompletedTicks(long completedTicks) {
         if (completedTicks < 0) {
-            throw new IllegalArgumentException("completedTicks must not be negative but was " + completedTicks);
+            throw SimulationContextRejection.NEGATIVE_COMPLETED_TICKS.exception(" but was " + completedTicks);
         }
     }
 
     private static void validateElapsedMinutes(long elapsedMinutes) {
         if (elapsedMinutes < 0) {
-            throw new IllegalArgumentException("elapsedMinutes must not be negative but was " + elapsedMinutes);
+            throw SimulationContextRejection.NEGATIVE_ELAPSED_MINUTES.exception(" but was " + elapsedMinutes);
         }
     }
 
     private static void validateMinutesPerTick(int minutesPerTick) {
         if (minutesPerTick <= 0) {
-            throw new IllegalArgumentException("minutesPerTick must be positive but was " + minutesPerTick);
+            throw SimulationContextRejection.MINUTES_PER_TICK_NOT_POSITIVE.exception(" but was " + minutesPerTick);
         }
     }
 
     private static void validateSimulationDateTime(SimulationDateTime simulationDateTime) {
         if (simulationDateTime == null) {
-            throw new IllegalArgumentException("simulationDateTime must not be null");
+            throw SimulationContextRejection.MISSING_DATE_TIME.exception();
         }
     }
 
     private static void validateElapsedMinutesMatchTicks(long completedTicks, long elapsedMinutes, int minutesPerTick) {
         if (elapsedMinutes % minutesPerTick != 0 || elapsedMinutes / minutesPerTick != completedTicks) {
-            throw new IllegalArgumentException(
-                    "elapsedMinutes must equal completedTicks * minutesPerTick (" + completedTicks + " * "
-                            + minutesPerTick + ") but was " + elapsedMinutes
+            throw SimulationContextRejection.ELAPSED_MINUTES_MISMATCH.exception(
+                    " (" + completedTicks + " * " + minutesPerTick + ") but was " + elapsedMinutes
             );
         }
     }
@@ -55,9 +54,8 @@ public record SimulationContext(
         SimulationDateTime expected = SimulationCalendar.fromElapsedMinutes(elapsedMinutes);
 
         if (!expected.equals(simulationDateTime)) {
-            throw new IllegalArgumentException(
-                    "simulationDateTime must be " + expected + " for elapsedMinutes " + elapsedMinutes
-                            + " but was " + simulationDateTime
+            throw SimulationContextRejection.DATE_TIME_MISMATCH.exception(
+                    " " + expected + " for elapsedMinutes " + elapsedMinutes + " but was " + simulationDateTime
             );
         }
     }

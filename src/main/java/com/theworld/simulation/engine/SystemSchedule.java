@@ -19,11 +19,11 @@ public class SystemSchedule {
 
     public void register(SimulationSystem system) {
         if (this.isFrozen()) {
-            throw new IllegalStateException("System schedule is frozen");
+            throw SystemScheduleRejection.FROZEN.exception();
         }
 
         if (system == null) {
-            throw new IllegalArgumentException("System must not be null");
+            throw SystemScheduleRejection.MISSING_SYSTEM.exception();
         }
 
         String identifier = system.id();
@@ -35,20 +35,20 @@ public class SystemSchedule {
 
     private void validateSystemIdentifierDuringRegistration(String identifier) {
         if (identifier == null) {
-            throw new IllegalArgumentException("System identifier must not be null");
+            throw SystemScheduleRejection.MISSING_IDENTIFIER.exception();
         }
 
         if (identifier.isBlank()) {
-            throw new IllegalArgumentException("System identifier must not be blank");
+            throw SystemScheduleRejection.BLANK_IDENTIFIER.exception();
         }
 
         Matcher systemIdentifierMatcher = SYSTEM_IDENTIFIER_PATTERN.matcher(identifier);
         if (!systemIdentifierMatcher.matches()) {
-            throw new IllegalArgumentException("Invalid system identifier");
+            throw SystemScheduleRejection.INVALID_IDENTIFIER.exception();
         }
 
         if (this.systems.containsKey(identifier)) {
-            throw new IllegalArgumentException("Duplicate system identifier");
+            throw SystemScheduleRejection.DUPLICATE_IDENTIFIER.exception();
         }
     }
 

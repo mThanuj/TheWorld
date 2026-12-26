@@ -137,6 +137,7 @@
                         <targetClasses>
                             <param>com.theworld.config.*</param>
                             <param>com.theworld.simulation.*</param>
+                            <param>com.theworld.validation.*</param>
                         </targetClasses>
                         <targetTests>
                             <param>com.theworld.*</param>

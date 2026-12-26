@@ -1,11 +1,12 @@
 package com.theworld.config;
 
+import com.theworld.validation.RejectedArgumentException;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class SimulationConfigTest {
 
@@ -25,17 +26,15 @@ class SimulationConfigTest {
     @ParameterizedTest
     @ValueSource(ints = {0, -1, Integer.MIN_VALUE})
     void rejectsNonPositiveMinutesPerTick(int minutesPerTick) {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationConfig(minutesPerTick, 1))
-                .withMessage("minutesPerTick must be positive");
+        assertRejected(RejectedArgumentException.class, SimulationConfigRejection.MINUTES_PER_TICK_NOT_POSITIVE,
+                () -> new SimulationConfig(minutesPerTick, 1));
     }
 
     @ParameterizedTest
     @ValueSource(ints = {0, -1, Integer.MIN_VALUE})
     void rejectsNonPositiveTicksPerSecond(int ticksPerSecond) {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationConfig(10, ticksPerSecond))
-                .withMessage("ticksPerSecond must be positive");
+        assertRejected(RejectedArgumentException.class, SimulationConfigRejection.TICKS_PER_SECOND_NOT_POSITIVE,
+                () -> new SimulationConfig(10, ticksPerSecond));
     }
 
 }

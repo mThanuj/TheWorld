@@ -3,6 +3,7 @@ package com.theworld.simulation.engine;
 import com.theworld.simulation.time.SimulationCalendar;
 import com.theworld.simulation.time.SimulationClock;
 import com.theworld.testing.PropertyCheck;
+import com.theworld.validation.RejectedStateException;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 import static com.theworld.testing.PropertyCheck.forAll;
+import static com.theworld.testing.Rejections.assertRejection;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -22,7 +24,6 @@ class TickExecutorPropertyTest {
     private static final List<Step> STEPS = List.of(
             Step.START, Step.PAUSE, Step.RESUME, Step.STOP, Step.FAIL, Step.TICK, Step.TICK, Step.TICK
     );
-    private static final String NOT_RUNNING = "Cannot execute tick from";
 
     @Test
     void everyTickRunsEachSystemOnceInRegistrationOrderAndAdvancesTheClockOnce() {
@@ -146,7 +147,7 @@ class TickExecutorPropertyTest {
 
             long completedTicks = failingRun.startTicks() + run.successfulTicks();
             assertThat(failedTick).isSameAs(failingRun.failure());
-            assertThat(laterTick).isInstanceOf(IllegalStateException.class).hasMessageStartingWith(NOT_RUNNING);
+            assertRejection(laterTick, RejectedStateException.class, TickExecutorRejection.NOT_RUNNING);
             assertThat(engine.clock().completedTicks()).isEqualTo(completedTicks);
             assertThat(engine.clock().elapsedMinutes()).isEqualTo(completedTicks * failingRun.minutesPerTick());
             assertThat(engine.lifecycle().status()).isEqualTo(EngineStatus.FAILED);
@@ -211,8 +212,7 @@ class TickExecutorPropertyTest {
                             assertThat(failure).isNull();
                             assertThat(lifecycle.status()).isEqualTo(EngineStatus.RUNNING);
                         } else if (step == Step.TICK) {
-                            assertThat(failure).isInstanceOf(IllegalStateException.class)
-                                    .hasMessageStartingWith(NOT_RUNNING);
+                            assertRejection(failure, RejectedStateException.class, TickExecutorRejection.NOT_RUNNING);
                             assertThat(lifecycle.status()).isEqualTo(before);
                         }
                         assertThat(clock.completedTicks()).isEqualTo(expectedTicks);

@@ -30,18 +30,37 @@ class ArchitectureTest {
             .importPackages("com.theworld");
 
     @Test
-    void configurationDependsOnNoOtherApplicationPackage() {
+    void configurationDependsOnlyOnConfigurationAndValidationTypes() {
         noClasses().that().resideInAPackage("com.theworld.config..")
                 .should().dependOnClassesThat(resideInAPackage("com.theworld..")
-                        .and(not(resideInAPackage("com.theworld.config.."))))
+                        .and(not(resideInAnyPackage("com.theworld.config..", "com.theworld.validation.."))))
                 .check(PRODUCTION_CLASSES);
     }
 
     @Test
-    void simulationDependsOnlyOnSimulationAndConfigurationTypes() {
+    void simulationDependsOnlyOnSimulationConfigurationAndValidationTypes() {
         noClasses().that().resideInAPackage("com.theworld.simulation..")
                 .should().dependOnClassesThat(resideInAPackage("com.theworld..")
-                        .and(not(resideInAnyPackage("com.theworld.simulation..", "com.theworld.config.."))))
+                        .and(not(resideInAnyPackage("com.theworld.simulation..", "com.theworld.config..",
+                                "com.theworld.validation.."))))
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void validationDependsOnNoOtherApplicationPackage() {
+        noClasses().that().resideInAPackage("com.theworld.validation..")
+                .should().dependOnClassesThat(resideInAPackage("com.theworld..")
+                        .and(not(resideInAPackage("com.theworld.validation.."))))
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void onlyValidationConstructsIllegalArgumentAndIllegalStateExceptions() {
+        noClasses().that().resideOutsideOfPackage("com.theworld.validation..")
+                .should().callConstructorWhere(DescribedPredicate.describe(
+                        "a constructor of IllegalArgumentException or IllegalStateException",
+                        call -> call.getTargetOwner().isEquivalentTo(IllegalArgumentException.class)
+                                || call.getTargetOwner().isEquivalentTo(IllegalStateException.class)))
                 .check(PRODUCTION_CLASSES);
     }
 

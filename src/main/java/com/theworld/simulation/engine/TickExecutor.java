@@ -54,29 +54,29 @@ public class TickExecutor {
 
     private void validateEngineStatus(EngineStatus engineStatus) {
         if (engineStatus != EngineStatus.RUNNING) {
-            throw new IllegalStateException("Cannot execute tick from " + engineStatus);
+            throw TickExecutorRejection.NOT_RUNNING.exception(" " + engineStatus);
         }
 
         if (!this.systemSchedule.isFrozen()) {
-            throw new IllegalStateException("System schedule must be frozen");
+            throw TickExecutorRejection.SCHEDULE_NOT_FROZEN.exception();
         }
     }
 
     private static void validateSimulationClock(SimulationClock simulationClock) {
         if (simulationClock == null) {
-            throw new IllegalArgumentException("Simulation clock must not be null");
+            throw TickExecutorRejection.MISSING_CLOCK.exception();
         }
     }
 
     private static void validateEngineLifecycle(EngineLifecycle engineLifecycle) {
         if (engineLifecycle == null) {
-            throw new IllegalArgumentException("Engine lifecycle must not be null");
+            throw TickExecutorRejection.MISSING_LIFECYCLE.exception();
         }
     }
 
     private static void validateSystemSchedule(SystemSchedule systemSchedule) {
         if (systemSchedule == null) {
-            throw new IllegalArgumentException("System schedule must not be null");
+            throw TickExecutorRejection.MISSING_SCHEDULE.exception();
         }
     }
 

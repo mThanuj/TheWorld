@@ -1,6 +1,7 @@
 package com.theworld.simulation.pacing;
 
 import com.theworld.testing.PropertyCheck;
+import com.theworld.validation.RejectedStateException;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 
@@ -11,8 +12,8 @@ import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
 import static com.theworld.testing.PropertyCheck.forAll;
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.fail;
 
@@ -23,10 +24,6 @@ class TickPacerPropertyTest {
     private static final long WRAPAROUND_MARGIN_NANOS = 4 * NANOS_PER_SECOND;
     private static final int MOST_TICKS = 16;
     private static final int MOST_OPERATIONS = 40;
-    private static final String TICK_IN_PROGRESS = "Tick already in progress";
-    private static final String NEXT_TICK_NOT_DUE = "Next tick is not due";
-    private static final String NO_TICK_IN_PROGRESS = "No tick in progress";
-    private static final List<String> RULES = List.of(TICK_IN_PROGRESS, NEXT_TICK_NOT_DUE, NO_TICK_IN_PROGRESS);
     private static final List<OperationKind> OPERATION_KINDS = List.of(OperationKind.values());
     private static final List<TimestampRegion> TIMESTAMP_REGIONS = List.of(TimestampRegion.values());
     private static final List<Throwable> TIME_SOURCE_FAILURES = List.of(
@@ -289,7 +286,7 @@ class TickPacerPropertyTest {
         switch (operation.kind()) {
             case BEGIN -> {
                 if (reference.tickInProgress()) {
-                    assertRejectedWithoutReading(pacer::beginTick, TICK_IN_PROGRESS, source, failure);
+                    assertRejectedWithoutReading(pacer::beginTick, TickPacerRejection.TICK_IN_PROGRESS, source, failure);
                 } else {
                     assertThat(catchThrowable(pacer::beginTick)).isSameAs(failure);
                 }
@@ -298,7 +295,7 @@ class TickPacerPropertyTest {
                 if (reference.tickInProgress()) {
                     assertThat(catchThrowable(pacer::endTick)).isSameAs(failure);
                 } else {
-                    assertRejectedWithoutReading(pacer::endTick, NO_TICK_IN_PROGRESS, source, failure);
+                    assertRejectedWithoutReading(pacer::endTick, TickPacerRejection.NO_TICK_IN_PROGRESS, source, failure);
                 }
             }
             case REMAINING -> assertThat(catchThrowable(pacer::remainingNanos)).isSameAs(failure);
@@ -308,15 +305,15 @@ class TickPacerPropertyTest {
         assertThat(Observation.of(pacer)).as("after a failing %s", operation.kind()).isEqualTo(before);
     }
 
-    private static void assertRejectedWithoutChange(ThrowingCallable operation, String rule, TickPacer pacer,
-                                                    Observation before) {
-        assertThatIllegalStateException().isThrownBy(operation).withMessageStartingWith(rule);
+    private static void assertRejectedWithoutChange(ThrowingCallable operation, TickPacerRejection rule,
+                                                    TickPacer pacer, Observation before) {
+        assertRejected(RejectedStateException.class, rule, operation);
         assertThat(Observation.of(pacer)).as("after a rejection").isEqualTo(before);
     }
 
-    private static void assertRejectedWithoutReading(ThrowingCallable operation, String rule,
+    private static void assertRejectedWithoutReading(ThrowingCallable operation, TickPacerRejection rule,
                                                      FaultyMonotonicTimeSource source, Throwable failure) {
-        assertThatIllegalStateException().isThrownBy(operation).withMessageStartingWith(rule);
+        assertRejected(RejectedStateException.class, rule, operation);
         assertThat(catchThrowable(source::nanoTime)).as("pending time-source failure").isSameAs(failure);
     }
 
@@ -356,10 +353,8 @@ class TickPacerPropertyTest {
     private static String resultOf(Supplier<String> operation) {
         try {
             return operation.get();
-        } catch (IllegalStateException rejection) {
-            String message = String.valueOf(rejection.getMessage());
-
-            return "rejected: " + RULES.stream().filter(message::startsWith).findFirst().orElse(message);
+        } catch (RejectedStateException rejection) {
+            return "rejected: " + rejection.reason();
         }
     }
 
@@ -470,13 +465,13 @@ class TickPacerPropertyTest {
             return kind != OperationKind.REMAINING || this.hasDeadline;
         }
 
-        Optional<String> beginRejection() {
+        Optional<TickPacerRejection> beginRejection() {
             if (this.tickInProgress) {
-                return Optional.of(TICK_IN_PROGRESS);
+                return Optional.of(TickPacerRejection.TICK_IN_PROGRESS);
             }
 
             if (this.hasDeadline && this.now < this.deadline) {
-                return Optional.of(NEXT_TICK_NOT_DUE);
+                return Optional.of(TickPacerRejection.TICK_NOT_DUE);
             }
 
             return Optional.empty();
@@ -488,8 +483,8 @@ class TickPacerPropertyTest {
             this.deadline = this.now + this.period;
         }
 
-        Optional<String> endRejection() {
-            return this.tickInProgress ? Optional.empty() : Optional.of(NO_TICK_IN_PROGRESS);
+        Optional<TickPacerRejection> endRejection() {
+            return this.tickInProgress ? Optional.empty() : Optional.of(TickPacerRejection.NO_TICK_IN_PROGRESS);
         }
 
         boolean end() {

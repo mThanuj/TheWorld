@@ -1,12 +1,13 @@
 package com.theworld.simulation.time;
 
 import com.theworld.config.SimulationConfig;
+import com.theworld.validation.RejectedArgumentException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SimulationClockTest {
@@ -45,9 +46,8 @@ class SimulationClockTest {
 
     @Test
     void rejectsNullConfiguration() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationClock(null))
-                .withMessageStartingWith("Simulation config must not be null");
+        assertRejected(RejectedArgumentException.class, SimulationClockRejection.MISSING_CONFIG,
+                () -> new SimulationClock(null));
     }
 
     @Test
@@ -62,9 +62,8 @@ class SimulationClockTest {
 
     @Test
     void rejectsNegativeStartingTicks() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationClock(TEN_MINUTE_TICKS, -1))
-                .withMessageStartingWith("completedTicks must not be negative");
+        assertRejected(RejectedArgumentException.class, SimulationClockRejection.NEGATIVE_COMPLETED_TICKS,
+                () -> new SimulationClock(TEN_MINUTE_TICKS, -1));
     }
 
     @Test

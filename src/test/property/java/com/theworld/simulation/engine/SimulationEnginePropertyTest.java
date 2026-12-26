@@ -3,6 +3,7 @@ package com.theworld.simulation.engine;
 import com.theworld.config.SimulationConfig;
 import com.theworld.simulation.pacing.MonotonicTimeSource;
 import com.theworld.testing.PropertyCheck;
+import com.theworld.validation.RejectedArgumentException;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -13,17 +14,11 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.theworld.testing.PropertyCheck.forAll;
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class SimulationEnginePropertyTest {
-
-    private static final String NULL_SYSTEM = "System must not be null";
-    private static final String NULL_IDENTIFIER = "System identifier must not be null";
-    private static final String BLANK_IDENTIFIER = "System identifier must not be blank";
-    private static final String INVALID_IDENTIFIER = "Invalid system identifier";
-    private static final String DUPLICATE_IDENTIFIER = "Duplicate system identifier";
 
     private static final String FIRST_CHARACTERS = "abc";
     private static final String LATER_CHARACTERS = "ab1";
@@ -70,9 +65,8 @@ class SimulationEnginePropertyTest {
                     }
 
                     for (String identifier : registered) {
-                        assertThatIllegalArgumentException()
-                                .isThrownBy(() -> engine.registerSystem(new RecordingSimulationSystem(identifier)))
-                                .withMessageStartingWith(DUPLICATE_IDENTIFIER);
+                        assertRejected(RejectedArgumentException.class, SystemScheduleRejection.DUPLICATE_IDENTIFIER,
+                                () -> engine.registerSystem(new RecordingSimulationSystem(identifier)));
                     }
                     assertThatCode(() -> engine.registerSystem(
                             new RecordingSimulationSystem(IDENTIFIER_OUTSIDE_THE_POOL))).doesNotThrowAnyException();
@@ -106,9 +100,8 @@ class SimulationEnginePropertyTest {
 
                 for (String identifier : registeredAnywhere) {
                     if (registered.contains(identifier)) {
-                        assertThatIllegalArgumentException()
-                                .isThrownBy(() -> engine.registerSystem(new RecordingSimulationSystem(identifier)))
-                                .withMessageStartingWith(DUPLICATE_IDENTIFIER);
+                        assertRejected(RejectedArgumentException.class, SystemScheduleRejection.DUPLICATE_IDENTIFIER,
+                                () -> engine.registerSystem(new RecordingSimulationSystem(identifier)));
                     } else {
                         assertThatCode(() -> engine.registerSystem(new RecordingSimulationSystem(identifier)))
                                 .doesNotThrowAnyException();
@@ -124,12 +117,11 @@ class SimulationEnginePropertyTest {
     private static void registerAndCheck(SimulationEngine engine, Set<String> registered,
                                          List<RecordingSimulationSystem> created, Candidate candidate) {
         SimulationSystem system = systemFor(candidate, created);
-        Optional<String> expectedRejection = expectedRejection(candidate, registered);
+        Optional<SystemScheduleRejection> expectedRejection = expectedRejection(candidate, registered);
 
         if (expectedRejection.isPresent()) {
-            assertThatIllegalArgumentException()
-                    .isThrownBy(() -> engine.registerSystem(system))
-                    .withMessageStartingWith(expectedRejection.get());
+            assertRejected(RejectedArgumentException.class, expectedRejection.get(),
+                    () -> engine.registerSystem(system));
         } else {
             assertThatCode(() -> engine.registerSystem(system)).doesNotThrowAnyException();
             registered.add(candidate.identifier());
@@ -149,16 +141,16 @@ class SimulationEnginePropertyTest {
         return system;
     }
 
-    private static Optional<String> expectedRejection(Candidate candidate, Set<String> registered) {
+    private static Optional<SystemScheduleRejection> expectedRejection(Candidate candidate, Set<String> registered) {
         return switch (candidate.kind()) {
             case POOLED -> registered.contains(candidate.identifier())
-                    ? Optional.of(DUPLICATE_IDENTIFIER)
+                    ? Optional.of(SystemScheduleRejection.DUPLICATE_IDENTIFIER)
                     : Optional.empty();
-            case NULL_SYSTEM -> Optional.of(NULL_SYSTEM);
-            case NULL_IDENTIFIER -> Optional.of(NULL_IDENTIFIER);
-            case BLANK -> Optional.of(BLANK_IDENTIFIER);
+            case NULL_SYSTEM -> Optional.of(SystemScheduleRejection.MISSING_SYSTEM);
+            case NULL_IDENTIFIER -> Optional.of(SystemScheduleRejection.MISSING_IDENTIFIER);
+            case BLANK -> Optional.of(SystemScheduleRejection.BLANK_IDENTIFIER);
             case UPPERCASE_LETTER, UNDERSCORE, WHITESPACE_INSIDE_OR_AROUND, LEADING_HYPHEN, TRAILING_HYPHEN,
-                 CONSECUTIVE_HYPHENS, LEADING_DIGIT -> Optional.of(INVALID_IDENTIFIER);
+                 CONSECUTIVE_HYPHENS, LEADING_DIGIT -> Optional.of(SystemScheduleRejection.INVALID_IDENTIFIER);
         };
     }
 

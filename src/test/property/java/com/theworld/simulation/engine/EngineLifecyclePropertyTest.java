@@ -1,10 +1,12 @@
 package com.theworld.simulation.engine;
 
+import com.theworld.validation.RejectedStateException;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static com.theworld.testing.PropertyCheck.forAll;
+import static com.theworld.testing.Rejections.assertRejection;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -25,7 +27,7 @@ class EngineLifecyclePropertyTest {
                 EngineStatus after = lifecycle.status();
 
                 if (failure != null) {
-                    assertThat(failure).isInstanceOf(IllegalStateException.class);
+                    assertRejection(failure, RejectedStateException.class, rejectionOf(operation));
                     assertThat(after).isEqualTo(before);
                 } else if (after == before) {
                     assertThat(operation).isEqualTo(LifecycleOperation.STOP);
@@ -54,6 +56,15 @@ class EngineLifecyclePropertyTest {
                 assertThat(lifecycle.status()).isEqualTo(run.terminal());
             }
         });
+    }
+
+    private static EngineLifecycleRejection rejectionOf(LifecycleOperation operation) {
+        return switch (operation) {
+            case START -> EngineLifecycleRejection.CANNOT_START;
+            case PAUSE -> EngineLifecycleRejection.CANNOT_PAUSE;
+            case RESUME -> EngineLifecycleRejection.CANNOT_RESUME;
+            case STOP, FAIL -> EngineLifecycleRejection.INVALID_TRANSITION;
+        };
     }
 
     private static EngineStatus targetOf(LifecycleOperation operation) {

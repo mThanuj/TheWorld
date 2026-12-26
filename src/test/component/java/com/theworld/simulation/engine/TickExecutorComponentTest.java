@@ -1,6 +1,7 @@
 package com.theworld.simulation.engine;
 
 import com.theworld.simulation.time.SimulationDateTime;
+import com.theworld.validation.RejectedStateException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -8,8 +9,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.stream.Stream;
 
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 class TickExecutorComponentTest {
@@ -109,9 +110,7 @@ class TickExecutorComponentTest {
         engine.executor().executeTick();
         assertThat(catchThrowable(engine.executor()::executeTick)).isSameAs(failure);
 
-        assertThatIllegalStateException()
-                .isThrownBy(engine.executor()::executeTick)
-                .withMessageStartingWith("Cannot execute tick from");
+        assertRejected(RejectedStateException.class, TickExecutorRejection.NOT_RUNNING, engine.executor()::executeTick);
 
         assertThat(engine.lifecycle().status()).isEqualTo(EngineStatus.FAILED);
         assertThat(engine.clock().completedTicks()).isEqualTo(2);

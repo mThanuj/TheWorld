@@ -3,11 +3,12 @@ package com.theworld.simulation.engine;
 import com.theworld.simulation.time.SimulationCalendar;
 import com.theworld.simulation.time.SimulationDateTime;
 import com.theworld.testing.PropertyCheck;
+import com.theworld.validation.RejectedArgumentException;
 import org.junit.jupiter.api.Test;
 
 import static com.theworld.testing.PropertyCheck.forAll;
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class SimulationContextPropertyTest {
 
@@ -36,9 +37,8 @@ class SimulationContextPropertyTest {
             long elapsedMinutes = disagreeingMinutes(state, sample.offset(), sample.ahead());
             SimulationDateTime dateTime = SimulationCalendar.fromElapsedMinutes(elapsedMinutes);
 
-            assertThatIllegalArgumentException()
-                    .isThrownBy(() -> new SimulationContext(state.completedTicks(), elapsedMinutes, state.minutesPerTick(), dateTime))
-                    .withMessageStartingWith("elapsedMinutes must equal completedTicks * minutesPerTick");
+            assertRejected(RejectedArgumentException.class, SimulationContextRejection.ELAPSED_MINUTES_MISMATCH,
+                    () -> new SimulationContext(state.completedTicks(), elapsedMinutes, state.minutesPerTick(), dateTime));
         });
     }
 
@@ -51,9 +51,8 @@ class SimulationContextPropertyTest {
                     disagreeingMinutes(state, sample.offset(), sample.ahead())
             );
 
-            assertThatIllegalArgumentException()
-                    .isThrownBy(() -> new SimulationContext(state.completedTicks(), elapsedMinutes, state.minutesPerTick(), wrongDateTime))
-                    .withMessageStartingWith("simulationDateTime must be");
+            assertRejected(RejectedArgumentException.class, SimulationContextRejection.DATE_TIME_MISMATCH,
+                    () -> new SimulationContext(state.completedTicks(), elapsedMinutes, state.minutesPerTick(), wrongDateTime));
         });
     }
 

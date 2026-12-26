@@ -1,5 +1,6 @@
 package com.theworld.simulation.engine;
 
+import com.theworld.validation.RejectedArgumentException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -10,8 +11,8 @@ import static com.theworld.simulation.engine.EngineStatus.PAUSED;
 import static com.theworld.simulation.engine.EngineStatus.READY;
 import static com.theworld.simulation.engine.EngineStatus.RUNNING;
 import static com.theworld.simulation.engine.EngineStatus.STOPPED;
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class EngineStatusTest {
 
@@ -71,7 +72,8 @@ class EngineStatusTest {
     @ParameterizedTest
     @EnumSource(EngineStatus.class)
     void rejectsNullTargetStatus(EngineStatus current) {
-        assertThatIllegalArgumentException().isThrownBy(() -> current.canTransitionTo(null));
+        assertRejected(RejectedArgumentException.class, EngineLifecycleRejection.MISSING_TARGET_STATUS,
+                () -> current.canTransitionTo(null));
     }
 
 }

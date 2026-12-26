@@ -1,12 +1,13 @@
 package com.theworld.simulation.engine;
 
 import com.theworld.simulation.time.SimulationDateTime;
+import com.theworld.validation.RejectedArgumentException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class SimulationContextTest {
 
@@ -33,33 +34,31 @@ class SimulationContextTest {
 
     @ParameterizedTest(name = "{0}")
     @CsvSource({
-            "negative completed ticks,                 -1,                  0,    10,  1, 1, 1, 0,  0, completedTicks must not be negative",
-            "negative elapsed minutes,                 0,                   -10,  10,  1, 1, 1, 0,  0, elapsedMinutes must not be negative",
-            "zero minutes per tick,                    0,                   0,    0,   1, 1, 1, 0,  0, minutesPerTick must be positive",
-            "negative minutes per tick,                0,                   0,    -10, 1, 1, 1, 0,  0, minutesPerTick must be positive",
-            "elapsed minutes behind completed ticks,   2,                   10,   10,  1, 1, 1, 0, 10, elapsedMinutes must equal completedTicks * minutesPerTick",
-            "elapsed minutes ahead of completed ticks, 1,                   20,   10,  1, 1, 1, 0, 20, elapsedMinutes must equal completedTicks * minutesPerTick",
-            "elapsed minutes not a whole tick,         1,                   10,   15,  1, 1, 1, 0, 10, elapsedMinutes must equal completedTicks * minutesPerTick",
-            "tick product overflows to zero,           4611686018427387904, 0,    4,   1, 1, 1, 0,  0, elapsedMinutes must equal completedTicks * minutesPerTick",
-            "date-time behind elapsed minutes,         1,                   10,   10,  1, 1, 1, 0,  0, simulationDateTime must be",
-            "date-time ahead of elapsed minutes,       1,                   10,   10,  1, 1, 1, 0, 20, simulationDateTime must be",
-            "date-time on the wrong day,               144,                 1440, 10,  1, 1, 1, 0,  0, simulationDateTime must be"
+            "negative completed ticks,                 -1,                  0,    10,  1, 1, 1, 0,  0, NEGATIVE_COMPLETED_TICKS",
+            "negative elapsed minutes,                 0,                   -10,  10,  1, 1, 1, 0,  0, NEGATIVE_ELAPSED_MINUTES",
+            "zero minutes per tick,                    0,                   0,    0,   1, 1, 1, 0,  0, MINUTES_PER_TICK_NOT_POSITIVE",
+            "negative minutes per tick,                0,                   0,    -10, 1, 1, 1, 0,  0, MINUTES_PER_TICK_NOT_POSITIVE",
+            "elapsed minutes behind completed ticks,   2,                   10,   10,  1, 1, 1, 0, 10, ELAPSED_MINUTES_MISMATCH",
+            "elapsed minutes ahead of completed ticks, 1,                   20,   10,  1, 1, 1, 0, 20, ELAPSED_MINUTES_MISMATCH",
+            "elapsed minutes not a whole tick,         1,                   10,   15,  1, 1, 1, 0, 10, ELAPSED_MINUTES_MISMATCH",
+            "tick product overflows to zero,           4611686018427387904, 0,    4,   1, 1, 1, 0,  0, ELAPSED_MINUTES_MISMATCH",
+            "date-time behind elapsed minutes,         1,                   10,   10,  1, 1, 1, 0,  0, DATE_TIME_MISMATCH",
+            "date-time ahead of elapsed minutes,       1,                   10,   10,  1, 1, 1, 0, 20, DATE_TIME_MISMATCH",
+            "date-time on the wrong day,               144,                 1440, 10,  1, 1, 1, 0,  0, DATE_TIME_MISMATCH"
     })
     void rejectsInvalidContextNamingTheBrokenRule(String scenario, long completedTicks, long elapsedMinutes,
                                                   int minutesPerTick, long year, int month, int day, int hour,
-                                                  int minute, String expectedRule) {
+                                                  int minute, SimulationContextRejection expectedReason) {
         SimulationDateTime dateTime = new SimulationDateTime(year, month, day, hour, minute);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationContext(completedTicks, elapsedMinutes, minutesPerTick, dateTime))
-                .withMessageStartingWith(expectedRule);
+        assertRejected(RejectedArgumentException.class, expectedReason,
+                () -> new SimulationContext(completedTicks, elapsedMinutes, minutesPerTick, dateTime));
     }
 
     @Test
     void rejectsNullDateTime() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationContext(0, 0, 10, null))
-                .withMessageStartingWith("simulationDateTime must not be null");
+        assertRejected(RejectedArgumentException.class, SimulationContextRejection.MISSING_DATE_TIME,
+                () -> new SimulationContext(0, 0, 10, null));
     }
 
 }

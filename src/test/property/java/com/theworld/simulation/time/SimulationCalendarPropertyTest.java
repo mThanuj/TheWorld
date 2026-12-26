@@ -1,12 +1,13 @@
 package com.theworld.simulation.time;
 
+import com.theworld.validation.RejectedArgumentException;
 import org.junit.jupiter.api.Test;
 
 import java.util.Comparator;
 
 import static com.theworld.testing.PropertyCheck.forAll;
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class SimulationCalendarPropertyTest {
 
@@ -50,9 +51,8 @@ class SimulationCalendarPropertyTest {
     @Test
     void rejectsEveryNegativeElapsedMinute() {
         forAll(samples -> samples.longBetween(Long.MIN_VALUE, -1), elapsedMinutes ->
-                assertThatIllegalArgumentException()
-                        .isThrownBy(() -> SimulationCalendar.fromElapsedMinutes(elapsedMinutes))
-                        .withMessageStartingWith("Elapsed minutes must be non-negative"));
+                assertRejected(RejectedArgumentException.class, SimulationCalendarRejection.NEGATIVE_ELAPSED_MINUTES,
+                        () -> SimulationCalendar.fromElapsedMinutes(elapsedMinutes)));
     }
 
     private static long toElapsedMinutes(SimulationDateTime dateTime) {

@@ -2,6 +2,9 @@ package com.theworld.simulation.engine;
 
 import com.theworld.config.SimulationConfig;
 import com.theworld.simulation.pacing.MonotonicTimeSource;
+import com.theworld.simulation.pacing.TickPacerRejection;
+import com.theworld.simulation.time.SimulationClockRejection;
+import com.theworld.validation.RejectedArgumentException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -11,14 +14,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class SimulationEngineTest {
-
-    private static final String MISSING_CONFIG = "Simulation config must not be null";
-    private static final String MISSING_TIME_SOURCE = "Monotonic time source must not be null";
 
     private static final SimulationConfig DEFAULT_CONFIG = new SimulationConfig(10, 1);
 
@@ -34,16 +34,14 @@ class SimulationEngineTest {
 
     @Test
     void rejectsAMissingConfiguration() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationEngine(null, () -> 0L))
-                .withMessageStartingWith(MISSING_CONFIG);
+        assertRejected(RejectedArgumentException.class, SimulationClockRejection.MISSING_CONFIG,
+                () -> new SimulationEngine(null, () -> 0L));
     }
 
     @Test
     void rejectsAMissingTimeSource() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationEngine(DEFAULT_CONFIG, null))
-                .withMessageStartingWith(MISSING_TIME_SOURCE);
+        assertRejected(RejectedArgumentException.class, TickPacerRejection.MISSING_TIME_SOURCE,
+                () -> new SimulationEngine(DEFAULT_CONFIG, null));
     }
 
     @Test
@@ -51,9 +49,8 @@ class SimulationEngineTest {
         AtomicInteger reads = new AtomicInteger();
         MonotonicTimeSource source = countingReads(reads);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationEngine(null, source))
-                .withMessageStartingWith(MISSING_CONFIG);
+        assertRejected(RejectedArgumentException.class, SimulationClockRejection.MISSING_CONFIG,
+                () -> new SimulationEngine(null, source));
 
         assertThat(reads).hasValue(0);
     }

@@ -18,7 +18,7 @@ public class EngineLifecycle {
 
     public void start() {
         if (this.engineStatus != EngineStatus.READY) {
-            throw new IllegalStateException("Cannot start from " + this.engineStatus);
+            throw EngineLifecycleRejection.CANNOT_START.exception(" " + this.engineStatus);
         }
 
         this.transitionTo(EngineStatus.RUNNING);
@@ -26,7 +26,7 @@ public class EngineLifecycle {
 
     public void pause() {
         if (this.engineStatus != EngineStatus.RUNNING) {
-            throw new IllegalStateException("Cannot pause from " + this.engineStatus);
+            throw EngineLifecycleRejection.CANNOT_PAUSE.exception(" " + this.engineStatus);
         }
 
         this.transitionTo(EngineStatus.PAUSED);
@@ -34,7 +34,7 @@ public class EngineLifecycle {
 
     public void resume() {
         if (this.engineStatus != EngineStatus.PAUSED) {
-            throw new IllegalStateException("Cannot resume from " + this.engineStatus);
+            throw EngineLifecycleRejection.CANNOT_RESUME.exception(" " + this.engineStatus);
         }
 
         this.transitionTo(EngineStatus.RUNNING);
@@ -54,7 +54,7 @@ public class EngineLifecycle {
 
     private void transitionTo(EngineStatus target) {
         if (!this.engineStatus.canTransitionTo(target)) {
-            throw new IllegalStateException("Cannot transition from " + this.engineStatus + " to " + target);
+            throw EngineLifecycleRejection.INVALID_TRANSITION.exception(" " + this.engineStatus + " to " + target);
         }
 
         this.engineStatus = target;

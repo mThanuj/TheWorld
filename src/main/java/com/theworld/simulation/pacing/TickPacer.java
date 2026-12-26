@@ -25,13 +25,13 @@ public class TickPacer {
 
     public void beginTick() {
         if (this.isTickInProgress()) {
-            throw new IllegalStateException("Tick already in progress");
+            throw TickPacerRejection.TICK_IN_PROGRESS.exception();
         }
 
         long currentNano = this.monotonicTimeSource.nanoTime();
 
         if (this.initialized && this.deadlineNanos - currentNano > 0) {
-            throw new IllegalStateException("Next tick is not due");
+            throw TickPacerRejection.TICK_NOT_DUE.exception();
         }
 
         this.deadlineNanos = currentNano + this.periodNanos();
@@ -41,7 +41,7 @@ public class TickPacer {
 
     public boolean endTick() {
         if (!this.isTickInProgress()) {
-            throw new IllegalStateException("No tick in progress");
+            throw TickPacerRejection.NO_TICK_IN_PROGRESS.exception();
         }
 
         long endNano = this.monotonicTimeSource.nanoTime();
@@ -68,13 +68,13 @@ public class TickPacer {
 
     private static void validateTicksPerSecond(int ticksPerSecond) {
         if (ticksPerSecond <= 0) {
-            throw new IllegalArgumentException("Ticks per second must be positive");
+            throw TickPacerRejection.TICKS_PER_SECOND_NOT_POSITIVE.exception();
         }
     }
 
     private static void validateMonotonicTimeSource(MonotonicTimeSource monotonicTimeSource) {
         if (monotonicTimeSource == null) {
-            throw new IllegalArgumentException("Monotonic time source must not be null");
+            throw TickPacerRejection.MISSING_TIME_SOURCE.exception();
         }
     }
 

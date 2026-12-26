@@ -1,11 +1,12 @@
 package com.theworld.simulation.time;
 
+import com.theworld.validation.RejectedArgumentException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class SimulationDateTimeTest {
 
@@ -29,20 +30,21 @@ class SimulationDateTimeTest {
 
     @ParameterizedTest(name = "rejects {0}")
     @CsvSource({
-            "year 0,         0,  1,  1,  0,  0",
-            "negative year, -1,  1,  1,  0,  0",
-            "month 0,        1,  0,  1,  0,  0",
-            "month 13,       1, 13,  1,  0,  0",
-            "day 0,          1,  1,  0,  0,  0",
-            "day 31,         1,  1, 31,  0,  0",
-            "hour -1,        1,  1,  1, -1,  0",
-            "hour 24,        1,  1,  1, 24,  0",
-            "minute -1,      1,  1,  1,  0, -1",
-            "minute 60,      1,  1,  1,  0, 60"
+            "year 0,         0,  1,  1,  0,  0, YEAR_NOT_POSITIVE",
+            "negative year, -1,  1,  1,  0,  0, YEAR_NOT_POSITIVE",
+            "month 0,        1,  0,  1,  0,  0, MONTH_OUT_OF_RANGE",
+            "month 13,       1, 13,  1,  0,  0, MONTH_OUT_OF_RANGE",
+            "day 0,          1,  1,  0,  0,  0, DAY_OUT_OF_RANGE",
+            "day 31,         1,  1, 31,  0,  0, DAY_OUT_OF_RANGE",
+            "hour -1,        1,  1,  1, -1,  0, HOUR_OUT_OF_RANGE",
+            "hour 24,        1,  1,  1, 24,  0, HOUR_OUT_OF_RANGE",
+            "minute -1,      1,  1,  1,  0, -1, MINUTE_OUT_OF_RANGE",
+            "minute 60,      1,  1,  1,  0, 60, MINUTE_OUT_OF_RANGE"
     })
-    void rejectsOutOfRangeComponent(String scenario, long year, int month, int day, int hour, int minute) {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationDateTime(year, month, day, hour, minute));
+    void rejectsOutOfRangeComponent(String scenario, long year, int month, int day, int hour, int minute,
+                                    SimulationDateTimeRejection expectedReason) {
+        assertRejected(RejectedArgumentException.class, expectedReason,
+                () -> new SimulationDateTime(year, month, day, hour, minute));
     }
 
     @Test

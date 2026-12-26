@@ -1,5 +1,7 @@
 package com.theworld.simulation.pacing;
 
+import com.theworld.validation.RejectedArgumentException;
+import com.theworld.validation.RejectedStateException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -15,34 +17,29 @@ import java.util.function.BiConsumer;
 import java.util.function.LongConsumer;
 import java.util.stream.Stream;
 
+import static com.theworld.testing.Rejections.assertRejected;
+import static com.theworld.testing.Rejections.assertRejection;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
-import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 class TickPacerTest {
 
     private static final int TICKS_PER_SECOND = 2_000_000;
     private static final long PERIOD_NANOS = 500;
-    private static final String TICK_IN_PROGRESS = "Tick already in progress";
-    private static final String NEXT_TICK_NOT_DUE = "Next tick is not due";
-    private static final String NO_TICK_IN_PROGRESS = "No tick in progress";
 
     @ParameterizedTest(name = "{0} ticks per second")
     @ValueSource(ints = {0, -1, -60, Integer.MIN_VALUE})
     void rejectsTicksPerSecondThatAreNotPositive(int ticksPerSecond) {
         ManualMonotonicTimeSource source = new ManualMonotonicTimeSource(0);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new TickPacer(ticksPerSecond, source))
-                .withMessageStartingWith("Ticks per second must be positive");
+        assertRejected(RejectedArgumentException.class, TickPacerRejection.TICKS_PER_SECOND_NOT_POSITIVE,
+                () -> new TickPacer(ticksPerSecond, source));
     }
 
     @Test
     void rejectsAMissingTimeSource() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new TickPacer(TICKS_PER_SECOND, null))
-                .withMessageStartingWith("Monotonic time source must not be null");
+        assertRejected(RejectedArgumentException.class, TickPacerRejection.MISSING_TIME_SOURCE,
+                () -> new TickPacer(TICKS_PER_SECOND, null));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -191,9 +188,7 @@ class TickPacerTest {
         TickPacer pacer = pacerIn(state, new ManualMonotonicTimeSource(0));
         Observation before = Observation.of(pacer);
 
-        assertThatIllegalStateException()
-                .isThrownBy(pacer::beginTick)
-                .withMessageStartingWith(TICK_IN_PROGRESS);
+        assertRejected(RejectedStateException.class, TickPacerRejection.TICK_IN_PROGRESS, pacer::beginTick);
 
         assertThat(Observation.of(pacer)).isEqualTo(before);
     }
@@ -210,7 +205,7 @@ class TickPacerTest {
 
         boolean overrun = pacer.endTick();
 
-        assertThat(rejection).isInstanceOf(IllegalStateException.class);
+        assertRejection(rejection, RejectedStateException.class, TickPacerRejection.TICK_IN_PROGRESS);
         assertThat(overrun).isEqualTo(expectedOverrun);
         assertThat(pacer.isTickInProgress()).isFalse();
     }
@@ -231,9 +226,7 @@ class TickPacerTest {
         pacer.endTick();
         source.advanceNanos(attempt - execution);
 
-        assertThatIllegalStateException()
-                .isThrownBy(pacer::beginTick)
-                .withMessageStartingWith(NEXT_TICK_NOT_DUE);
+        assertRejected(RejectedStateException.class, TickPacerRejection.TICK_NOT_DUE, pacer::beginTick);
 
         assertThat(Observation.of(pacer)).isEqualTo(new Observation(false, PERIOD_NANOS - attempt));
     }
@@ -249,8 +242,7 @@ class TickPacerTest {
         source.advanceNanos(1);
         Throwable atTheDeadline = catchThrowable(pacer::beginTick);
 
-        assertThat(oneNanosecondEarly).isInstanceOf(IllegalStateException.class)
-                .hasMessageStartingWith(NEXT_TICK_NOT_DUE);
+        assertRejection(oneNanosecondEarly, RejectedStateException.class, TickPacerRejection.TICK_NOT_DUE);
         assertThat(atTheDeadline).isNull();
         assertThat(pacer.remainingNanos()).isEqualTo(PERIOD_NANOS);
     }
@@ -279,9 +271,7 @@ class TickPacerTest {
         TickPacer pacer = pacerIn(state, new ManualMonotonicTimeSource(0));
         Observation before = Observation.of(pacer);
 
-        assertThatIllegalStateException()
-                .isThrownBy(pacer::endTick)
-                .withMessageStartingWith(NO_TICK_IN_PROGRESS);
+        assertRejected(RejectedStateException.class, TickPacerRejection.NO_TICK_IN_PROGRESS, pacer::endTick);
 
         assertThat(Observation.of(pacer)).isEqualTo(before);
     }
@@ -307,7 +297,7 @@ class TickPacerTest {
         source.advanceNanos(300);
         Throwable atTheDeadline = catchThrowable(pacer::beginTick);
 
-        assertThat(early).isInstanceOf(IllegalStateException.class).hasMessageStartingWith(NEXT_TICK_NOT_DUE);
+        assertRejection(early, RejectedStateException.class, TickPacerRejection.TICK_NOT_DUE);
         assertThat(atTheDeadline).isNull();
     }
 
@@ -348,7 +338,7 @@ class TickPacerTest {
         source.advanceNanos(300);
         Throwable atTheDeadline = catchThrowable(pacer::beginTick);
 
-        assertThat(early).isInstanceOf(IllegalStateException.class).hasMessageStartingWith(NEXT_TICK_NOT_DUE);
+        assertRejection(early, RejectedStateException.class, TickPacerRejection.TICK_NOT_DUE);
         assertThat(atTheDeadline).isNull();
     }
 
@@ -500,10 +490,8 @@ class TickPacerTest {
         source.advanceNanos(1);
         Throwable atTheRebasedDeadline = catchThrowable(pacer::beginTick);
 
-        assertThat(atTheOriginalSchedule).isInstanceOf(IllegalStateException.class)
-                .hasMessageStartingWith(NEXT_TICK_NOT_DUE);
-        assertThat(oneNanosecondEarly).isInstanceOf(IllegalStateException.class)
-                .hasMessageStartingWith(NEXT_TICK_NOT_DUE);
+        assertRejection(atTheOriginalSchedule, RejectedStateException.class, TickPacerRejection.TICK_NOT_DUE);
+        assertRejection(oneNanosecondEarly, RejectedStateException.class, TickPacerRejection.TICK_NOT_DUE);
         assertThat(atTheRebasedDeadline).isNull();
     }
 
@@ -571,8 +559,7 @@ class TickPacerTest {
         source.advanceNanos(400);
         Throwable atTheRebasedDeadline = catchThrowable(pacer::beginTick);
 
-        assertThat(atTheOriginalSchedule).isInstanceOf(IllegalStateException.class)
-                .hasMessageStartingWith(NEXT_TICK_NOT_DUE);
+        assertRejection(atTheOriginalSchedule, RejectedStateException.class, TickPacerRejection.TICK_NOT_DUE);
         assertThat(atTheRebasedDeadline).isNull();
     }
 
@@ -652,9 +639,7 @@ class TickPacerTest {
         source.advanceNanos(elapsed);
         pacer.endTick();
 
-        assertThatIllegalStateException()
-                .isThrownBy(pacer::beginTick)
-                .withMessageStartingWith(NEXT_TICK_NOT_DUE);
+        assertRejected(RejectedStateException.class, TickPacerRejection.TICK_NOT_DUE, pacer::beginTick);
 
         assertThat(Observation.of(pacer)).isEqualTo(new Observation(false, PERIOD_NANOS - elapsed));
     }
@@ -771,7 +756,7 @@ class TickPacerTest {
         source.advanceNanos(300);
         Throwable atTheDeadline = catchThrowable(pacer::beginTick);
 
-        assertThat(early).isInstanceOf(IllegalStateException.class).hasMessageStartingWith(NEXT_TICK_NOT_DUE);
+        assertRejection(early, RejectedStateException.class, TickPacerRejection.TICK_NOT_DUE);
         assertThat(atTheDeadline).isNull();
         assertThat(pacer.remainingNanos()).isEqualTo(PERIOD_NANOS);
     }
@@ -820,7 +805,7 @@ class TickPacerTest {
 
         Throwable rejection = catchThrowable(pacer::beginTick);
 
-        assertThat(rejection).isInstanceOf(IllegalStateException.class).hasMessageStartingWith(TICK_IN_PROGRESS);
+        assertRejection(rejection, RejectedStateException.class, TickPacerRejection.TICK_IN_PROGRESS);
         assertThat(catchThrowable(source::nanoTime)).isSameAs(failure);
     }
 
@@ -837,7 +822,7 @@ class TickPacerTest {
 
         Throwable rejection = catchThrowable(pacer::endTick);
 
-        assertThat(rejection).isInstanceOf(IllegalStateException.class).hasMessageStartingWith(NO_TICK_IN_PROGRESS);
+        assertRejection(rejection, RejectedStateException.class, TickPacerRejection.NO_TICK_IN_PROGRESS);
         assertThat(catchThrowable(source::nanoTime)).isSameAs(failure);
     }
 

@@ -19,7 +19,7 @@ public final class SimulationCalendar {
             long elapsedMinutes
     ) {
         if (elapsedMinutes < 0) {
-            throw new IllegalArgumentException("Elapsed minutes must be non-negative");
+            throw SimulationCalendarRejection.NEGATIVE_ELAPSED_MINUTES.exception();
         }
 
         long remainingMinutes = elapsedMinutes;

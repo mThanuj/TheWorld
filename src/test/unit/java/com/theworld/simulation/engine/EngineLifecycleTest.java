@@ -1,12 +1,13 @@
 package com.theworld.simulation.engine;
 
+import com.theworld.validation.RejectedStateException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 class EngineLifecycleTest {
 
@@ -47,26 +48,27 @@ class EngineLifecycleTest {
 
     @ParameterizedTest(name = "{0}")
     @CsvSource({
-            "redundant start,        RUNNING, START",
-            "start paused engine,    PAUSED,  START",
-            "restart stopped engine, STOPPED, START",
-            "restart failed engine,  FAILED,  START",
-            "pause ready engine,     READY,   PAUSE",
-            "redundant pause,        PAUSED,  PAUSE",
-            "pause stopped engine,   STOPPED, PAUSE",
-            "pause failed engine,    FAILED,  PAUSE",
-            "resume ready engine,    READY,   RESUME",
-            "redundant resume,       RUNNING, RESUME",
-            "resume stopped engine,  STOPPED, RESUME",
-            "resume failed engine,   FAILED,  RESUME",
-            "fail stopped engine,    STOPPED, FAIL",
-            "fail failed engine,     FAILED,  FAIL"
+            "redundant start,        RUNNING, START,  CANNOT_START",
+            "start paused engine,    PAUSED,  START,  CANNOT_START",
+            "restart stopped engine, STOPPED, START,  CANNOT_START",
+            "restart failed engine,  FAILED,  START,  CANNOT_START",
+            "pause ready engine,     READY,   PAUSE,  CANNOT_PAUSE",
+            "redundant pause,        PAUSED,  PAUSE,  CANNOT_PAUSE",
+            "pause stopped engine,   STOPPED, PAUSE,  CANNOT_PAUSE",
+            "pause failed engine,    FAILED,  PAUSE,  CANNOT_PAUSE",
+            "resume ready engine,    READY,   RESUME, CANNOT_RESUME",
+            "redundant resume,       RUNNING, RESUME, CANNOT_RESUME",
+            "resume stopped engine,  STOPPED, RESUME, CANNOT_RESUME",
+            "resume failed engine,   FAILED,  RESUME, CANNOT_RESUME",
+            "fail stopped engine,    STOPPED, FAIL,   INVALID_TRANSITION",
+            "fail failed engine,     FAILED,  FAIL,   INVALID_TRANSITION"
     })
     void rejectsInvalidOperationAndPreservesStatus(String scenario, EngineStatus initial,
-                                                   LifecycleOperation operation) {
+                                                   LifecycleOperation operation,
+                                                   EngineLifecycleRejection expectedReason) {
         EngineLifecycle lifecycle = EngineLifecycles.inStatus(initial);
 
-        assertThatIllegalStateException().isThrownBy(() -> operation.applyTo(lifecycle));
+        assertRejected(RejectedStateException.class, expectedReason, () -> operation.applyTo(lifecycle));
         assertThat(lifecycle.status()).isEqualTo(initial);
     }
 

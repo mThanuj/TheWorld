@@ -29,12 +29,12 @@ public class ConfigLoader {
     public SimulationConfig loadSimulationConfig(String resourcePath) throws IOException {
         try (InputStream is = getClass().getClassLoader().getResourceAsStream(resourcePath)) {
             if (is == null) {
-                throw new IllegalArgumentException("Configuration resource not found: " + resourcePath);
+                throw ConfigLoaderRejection.RESOURCE_NOT_FOUND.exception(": " + resourcePath);
             }
 
             SimulationConfig config = this.objectMapper.readValue(is, SimulationConfig.class);
             if (config == null) {
-                throw new IllegalArgumentException("Configuration resource contains no configuration object: " + resourcePath);
+                throw ConfigLoaderRejection.NO_CONFIGURATION_OBJECT.exception(": " + resourcePath);
             }
 
             return config;

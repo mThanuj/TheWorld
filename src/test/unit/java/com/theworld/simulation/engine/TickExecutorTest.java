@@ -3,6 +3,8 @@ package com.theworld.simulation.engine;
 import com.theworld.config.SimulationConfig;
 import com.theworld.simulation.time.SimulationClock;
 import com.theworld.simulation.time.SimulationDateTime;
+import com.theworld.validation.RejectedArgumentException;
+import com.theworld.validation.RejectedStateException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -13,15 +15,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.theworld.testing.Rejections.assertRejected;
+import static com.theworld.testing.Rejections.assertRejection;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
-import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 class TickExecutorTest {
-
-    private static final String NOT_RUNNING = "Cannot execute tick from";
-    private static final String NOT_FROZEN = "System schedule must be frozen";
 
     static Stream<Arguments> missingDependencies() {
         SimulationClock clock = new SimulationClock(new SimulationConfig(10, 1));
@@ -29,19 +28,18 @@ class TickExecutorTest {
         SystemSchedule schedule = new SystemSchedule();
 
         return Stream.of(
-                Arguments.of("missing clock", null, lifecycle, schedule, "Simulation clock must not be null"),
-                Arguments.of("missing lifecycle", clock, null, schedule, "Engine lifecycle must not be null"),
-                Arguments.of("missing schedule", clock, lifecycle, null, "System schedule must not be null")
+                Arguments.of("missing clock", null, lifecycle, schedule, TickExecutorRejection.MISSING_CLOCK),
+                Arguments.of("missing lifecycle", clock, null, schedule, TickExecutorRejection.MISSING_LIFECYCLE),
+                Arguments.of("missing schedule", clock, lifecycle, null, TickExecutorRejection.MISSING_SCHEDULE)
         );
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("missingDependencies")
     void rejectsAMissingDependency(String scenario, SimulationClock clock, EngineLifecycle lifecycle,
-                                   SystemSchedule schedule, String expectedRule) {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new TickExecutor(clock, lifecycle, schedule))
-                .withMessageStartingWith(expectedRule);
+                                   SystemSchedule schedule, TickExecutorRejection expectedReason) {
+        assertRejected(RejectedArgumentException.class, expectedReason,
+                () -> new TickExecutor(clock, lifecycle, schedule));
     }
 
     @Test
@@ -86,9 +84,7 @@ class TickExecutorTest {
         SystemSchedule schedule = TickExecutorFixture.frozenScheduleOf(environment);
         TickExecutor executor = new TickExecutor(clock, lifecycle, schedule);
 
-        assertThatIllegalStateException()
-                .isThrownBy(executor::executeTick)
-                .withMessageStartingWith(NOT_RUNNING);
+        assertRejected(RejectedStateException.class, TickExecutorRejection.NOT_RUNNING, executor::executeTick);
 
         assertThat(lifecycle.status()).isEqualTo(status);
         assertThat(clock.completedTicks()).isEqualTo(3);
@@ -107,9 +103,7 @@ class TickExecutorTest {
         schedule.register(environment);
         TickExecutor executor = new TickExecutor(clock, lifecycle, schedule);
 
-        assertThatIllegalStateException()
-                .isThrownBy(executor::executeTick)
-                .withMessageStartingWith(NOT_FROZEN);
+        assertRejected(RejectedStateException.class, TickExecutorRejection.SCHEDULE_NOT_FROZEN, executor::executeTick);
 
         assertThat(lifecycle.status()).isEqualTo(EngineStatus.RUNNING);
         assertThat(clock.completedTicks()).isEqualTo(3);
@@ -129,9 +123,7 @@ class TickExecutorTest {
         schedule.register(environment);
         TickExecutor executor = new TickExecutor(clock, lifecycle, schedule);
 
-        assertThatIllegalStateException()
-                .isThrownBy(executor::executeTick)
-                .withMessageStartingWith(NOT_RUNNING);
+        assertRejected(RejectedStateException.class, TickExecutorRejection.NOT_RUNNING, executor::executeTick);
 
         assertThat(lifecycle.status()).isEqualTo(status);
         assertThat(clock.completedTicks()).isEqualTo(3);
@@ -316,9 +308,7 @@ class TickExecutorTest {
         clock.failNextReadWith(failure);
         assertThat(catchThrowable(engine.executor()::executeTick)).isSameAs(failure);
 
-        assertThatIllegalStateException()
-                .isThrownBy(engine.executor()::executeTick)
-                .withMessageStartingWith(NOT_RUNNING);
+        assertRejected(RejectedStateException.class, TickExecutorRejection.NOT_RUNNING, engine.executor()::executeTick);
 
         assertThat(engine.lifecycle().status()).isEqualTo(EngineStatus.FAILED);
         assertThat(environment.receivedContexts()).isEmpty();
@@ -336,9 +326,7 @@ class TickExecutorTest {
 
         Throwable thrown = catchThrowable(engine.executor()::executeTick);
 
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageStartingWith("elapsedMinutes must equal completedTicks * minutesPerTick");
+        assertRejection(thrown, RejectedArgumentException.class, SimulationContextRejection.ELAPSED_MINUTES_MISMATCH);
         assertThat(engine.lifecycle().status()).isEqualTo(EngineStatus.FAILED);
         assertThat(environment.receivedContexts()).isEmpty();
         assertThat(clock.completedTicks()).isEqualTo(2);

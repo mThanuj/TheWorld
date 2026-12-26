@@ -16,7 +16,7 @@ public class SimulationClock {
         this.minutesPerTick = simulationConfig.minutesPerTick();
 
         if (completedTicks < 0) {
-            throw new IllegalArgumentException("completedTicks must not be negative but was " + completedTicks);
+            throw SimulationClockRejection.NEGATIVE_COMPLETED_TICKS.exception(" but was " + completedTicks);
         }
 
         Math.multiplyExact(completedTicks, this.minutesPerTick);
@@ -44,7 +44,7 @@ public class SimulationClock {
 
     private static void validateSimulationConfig(SimulationConfig simulationConfig) {
         if (simulationConfig == null) {
-            throw new IllegalArgumentException("Simulation config must not be null");
+            throw SimulationClockRejection.MISSING_CONFIG.exception();
         }
     }
 

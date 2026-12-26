@@ -2,6 +2,7 @@ package com.theworld.simulation.engine;
 
 import com.theworld.config.SimulationConfig;
 import com.theworld.simulation.pacing.MonotonicTimeSource;
+import com.theworld.validation.RejectedArgumentException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -10,16 +11,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.stream.Stream;
 
+import static com.theworld.simulation.engine.SystemScheduleRejection.BLANK_IDENTIFIER;
+import static com.theworld.simulation.engine.SystemScheduleRejection.DUPLICATE_IDENTIFIER;
+import static com.theworld.simulation.engine.SystemScheduleRejection.INVALID_IDENTIFIER;
+import static com.theworld.simulation.engine.SystemScheduleRejection.MISSING_IDENTIFIER;
+import static com.theworld.simulation.engine.SystemScheduleRejection.MISSING_SYSTEM;
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class SimulationEngineComponentTest {
-
-    private static final String NULL_SYSTEM = "System must not be null";
-    private static final String NULL_IDENTIFIER = "System identifier must not be null";
-    private static final String BLANK_IDENTIFIER = "System identifier must not be blank";
-    private static final String INVALID_IDENTIFIER = "Invalid system identifier";
-    private static final String DUPLICATE_IDENTIFIER = "Duplicate system identifier";
 
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {
@@ -81,9 +81,7 @@ class SimulationEngineComponentTest {
     void rejectsANullSystemAndStaysReady() {
         SimulationEngine engine = newEngine();
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> engine.registerSystem(null))
-                .withMessageStartingWith(NULL_SYSTEM);
+        assertRejected(RejectedArgumentException.class, MISSING_SYSTEM, () -> engine.registerSystem(null));
 
         assertThat(engine.status()).isEqualTo(EngineStatus.READY);
     }
@@ -92,9 +90,8 @@ class SimulationEngineComponentTest {
     void rejectsASystemWithANullIdentifierAndStaysReady() {
         SimulationEngine engine = newEngine();
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> engine.registerSystem(new RecordingSimulationSystem(null)))
-                .withMessageStartingWith(NULL_IDENTIFIER);
+        assertRejected(RejectedArgumentException.class, MISSING_IDENTIFIER,
+                () -> engine.registerSystem(new RecordingSimulationSystem(null)));
 
         assertThat(engine.status()).isEqualTo(EngineStatus.READY);
     }
@@ -118,12 +115,11 @@ class SimulationEngineComponentTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidIdentifiers")
-    void rejectsAnInvalidIdentifierNamingTheBrokenRule(String scenario, String identifier, String expectedRule) {
+    void rejectsAnInvalidIdentifierNamingTheBrokenRule(String scenario, String identifier, SystemScheduleRejection expectedReason) {
         SimulationEngine engine = newEngine();
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> engine.registerSystem(new RecordingSimulationSystem(identifier)))
-                .withMessageStartingWith(expectedRule);
+        assertRejected(RejectedArgumentException.class, expectedReason,
+                () -> engine.registerSystem(new RecordingSimulationSystem(identifier)));
 
         assertThat(engine.status()).isEqualTo(EngineStatus.READY);
     }
@@ -134,9 +130,7 @@ class SimulationEngineComponentTest {
         SimulationEngine engine = newEngine();
         engine.registerSystem(environment);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> engine.registerSystem(environment))
-                .withMessageStartingWith(DUPLICATE_IDENTIFIER);
+        assertRejected(RejectedArgumentException.class, DUPLICATE_IDENTIFIER, () -> engine.registerSystem(environment));
 
         assertThat(engine.status()).isEqualTo(EngineStatus.READY);
     }
@@ -147,17 +141,16 @@ class SimulationEngineComponentTest {
         engine.registerSystem(new RecordingSimulationSystem("environment"));
         engine.registerSystem(new RecordingSimulationSystem("human-needs"));
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> engine.registerSystem(new RecordingSimulationSystem("environment")))
-                .withMessageStartingWith(DUPLICATE_IDENTIFIER);
+        assertRejected(RejectedArgumentException.class, DUPLICATE_IDENTIFIER,
+                () -> engine.registerSystem(new RecordingSimulationSystem("environment")));
 
         assertThat(engine.status()).isEqualTo(EngineStatus.READY);
     }
 
     static Stream<Arguments> rejectedRegistrations() {
         return Stream.of(
-                Arguments.of("null system", null, NULL_SYSTEM),
-                Arguments.of("null identifier", new RecordingSimulationSystem(null), NULL_IDENTIFIER),
+                Arguments.of("null system", null, MISSING_SYSTEM),
+                Arguments.of("null identifier", new RecordingSimulationSystem(null), MISSING_IDENTIFIER),
                 Arguments.of("blank identifier", new RecordingSimulationSystem(" "), BLANK_IDENTIFIER),
                 Arguments.of("invalid identifier", new RecordingSimulationSystem("Human-Needs"), INVALID_IDENTIFIER),
                 Arguments.of("duplicate identifier", new RecordingSimulationSystem("environment"),
@@ -169,12 +162,10 @@ class SimulationEngineComponentTest {
     @MethodSource("rejectedRegistrations")
     void aRejectedRegistrationKeepsEarlierRegistrationsAndAllowsLaterOnes(String scenario,
                                                                          SimulationSystem rejected,
-                                                                         String expectedRule) {
+                                                                         SystemScheduleRejection expectedReason) {
         SimulationEngine engine = newEngine();
         engine.registerSystem(new RecordingSimulationSystem("environment"));
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> engine.registerSystem(rejected))
-                .withMessageStartingWith(expectedRule);
+        assertRejected(RejectedArgumentException.class, expectedReason, () -> engine.registerSystem(rejected));
 
         engine.registerSystem(new RecordingSimulationSystem("human-needs"));
 
@@ -202,9 +193,8 @@ class SimulationEngineComponentTest {
         SimulationEngine second = newEngine();
         first.registerSystem(new RecordingSimulationSystem("environment"));
         second.registerSystem(new RecordingSimulationSystem("human-needs"));
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> first.registerSystem(new RecordingSimulationSystem("environment")))
-                .withMessageStartingWith(DUPLICATE_IDENTIFIER);
+        assertRejected(RejectedArgumentException.class, DUPLICATE_IDENTIFIER,
+                () -> first.registerSystem(new RecordingSimulationSystem("environment")));
 
         second.registerSystem(new RecordingSimulationSystem("environment"));
 
@@ -219,9 +209,8 @@ class SimulationEngineComponentTest {
     }
 
     private static void assertIdentifierIsTaken(SimulationEngine engine, String identifier) {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> engine.registerSystem(new RecordingSimulationSystem(identifier)))
-                .withMessageStartingWith(DUPLICATE_IDENTIFIER);
+        assertRejected(RejectedArgumentException.class, DUPLICATE_IDENTIFIER,
+                () -> engine.registerSystem(new RecordingSimulationSystem(identifier)));
     }
 
 }

@@ -1,5 +1,6 @@
 package com.theworld.config;
 
+import com.theworld.validation.RejectedArgumentException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -15,8 +16,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.theworld.testing.Rejections.assertRejection;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -36,29 +37,32 @@ class ConfigLoaderIT {
 
     @ParameterizedTest(name = "{0}")
     @CsvSource({
-            "config/negative-minutes-per-tick.json, minutesPerTick must be positive",
-            "config/zero-ticks-per-second.json,     ticksPerSecond must be positive"
+            "config/negative-minutes-per-tick.json, MINUTES_PER_TICK_NOT_POSITIVE, minutesPerTick must be positive",
+            "config/zero-ticks-per-second.json,     TICKS_PER_SECOND_NOT_POSITIVE, ticksPerSecond must be positive"
     })
-    void rejectsOutOfRangeValuesWithTheValidationMessage(String resourcePath, String expectedMessage) {
-        assertThatThrownBy(() -> configLoader.loadSimulationConfig(resourcePath))
-                .isInstanceOf(ValueInstantiationException.class)
-                .cause()
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage(expectedMessage);
+    void rejectsOutOfRangeValuesWithTheValidationMessage(String resourcePath, SimulationConfigRejection expectedReason,
+                                                         String expectedMessage) {
+        Throwable thrown = catchThrowable(() -> configLoader.loadSimulationConfig(resourcePath));
+
+        assertThat(thrown).isInstanceOf(ValueInstantiationException.class);
+        assertRejection(thrown.getCause(), RejectedArgumentException.class, expectedReason);
+        assertThat(thrown.getCause()).hasMessage(expectedMessage);
     }
 
     @Test
     void rejectsAMissingResource() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> configLoader.loadSimulationConfig("config/does-not-exist.json"))
-                .withMessage("Configuration resource not found: config/does-not-exist.json");
+        Throwable thrown = catchThrowable(() -> configLoader.loadSimulationConfig("config/does-not-exist.json"));
+
+        assertRejection(thrown, RejectedArgumentException.class, ConfigLoaderRejection.RESOURCE_NOT_FOUND);
+        assertThat(thrown).hasMessage("Configuration resource not found: config/does-not-exist.json");
     }
 
     @Test
     void rejectsATopLevelNull() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> configLoader.loadSimulationConfig("config/null.json"))
-                .withMessage("Configuration resource contains no configuration object: config/null.json");
+        Throwable thrown = catchThrowable(() -> configLoader.loadSimulationConfig("config/null.json"));
+
+        assertRejection(thrown, RejectedArgumentException.class, ConfigLoaderRejection.NO_CONFIGURATION_OBJECT);
+        assertThat(thrown).hasMessage("Configuration resource contains no configuration object: config/null.json");
     }
 
     @Test

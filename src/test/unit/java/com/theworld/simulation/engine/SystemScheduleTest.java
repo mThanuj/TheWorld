@@ -1,5 +1,7 @@
 package com.theworld.simulation.engine;
 
+import com.theworld.validation.RejectedArgumentException;
+import com.theworld.validation.RejectedStateException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -11,18 +13,18 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
+import static com.theworld.simulation.engine.SystemScheduleRejection.BLANK_IDENTIFIER;
+import static com.theworld.simulation.engine.SystemScheduleRejection.DUPLICATE_IDENTIFIER;
+import static com.theworld.simulation.engine.SystemScheduleRejection.FROZEN;
+import static com.theworld.simulation.engine.SystemScheduleRejection.INVALID_IDENTIFIER;
+import static com.theworld.simulation.engine.SystemScheduleRejection.MISSING_IDENTIFIER;
+import static com.theworld.simulation.engine.SystemScheduleRejection.MISSING_SYSTEM;
+import static com.theworld.testing.Rejections.assertRejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
-import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 class SystemScheduleTest {
-
-    private static final String BLANK_IDENTIFIER = "System identifier must not be blank";
-    private static final String INVALID_IDENTIFIER = "Invalid system identifier";
-    private static final String DUPLICATE_IDENTIFIER = "Duplicate system identifier";
-    private static final String FROZEN = "System schedule is frozen";
 
     @Test
     void startsEmptyAndMutable() {
@@ -125,9 +127,7 @@ class SystemScheduleTest {
         SimulationSystem environment = new RecordingSimulationSystem("environment");
         SystemSchedule schedule = scheduleWith(environment);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> schedule.register(null))
-                .withMessageStartingWith("System must not be null");
+        assertRejected(RejectedArgumentException.class, MISSING_SYSTEM, () -> schedule.register(null));
 
         assertThat(schedule.systems()).containsExactly(environment);
         assertThat(schedule.isFrozen()).isFalse();
@@ -138,9 +138,8 @@ class SystemScheduleTest {
         SimulationSystem environment = new RecordingSimulationSystem("environment");
         SystemSchedule schedule = scheduleWith(environment);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> schedule.register(new RecordingSimulationSystem(null)))
-                .withMessageStartingWith("System identifier must not be null");
+        assertRejected(RejectedArgumentException.class, MISSING_IDENTIFIER,
+                () -> schedule.register(new RecordingSimulationSystem(null)));
 
         assertThat(schedule.systems()).containsExactly(environment);
         assertThat(schedule.isFrozen()).isFalse();
@@ -179,13 +178,12 @@ class SystemScheduleTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidIdentifiers")
     void rejectsInvalidIdentifierNamingTheBrokenRuleAndKeepsTheSchedule(String scenario, String identifier,
-                                                                         String expectedRule) {
+                                                                         SystemScheduleRejection expectedReason) {
         SimulationSystem environment = new RecordingSimulationSystem("environment");
         SystemSchedule schedule = scheduleWith(environment);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> schedule.register(new RecordingSimulationSystem(identifier)))
-                .withMessageStartingWith(expectedRule);
+        assertRejected(RejectedArgumentException.class, expectedReason,
+                () -> schedule.register(new RecordingSimulationSystem(identifier)));
 
         assertThat(schedule.systems()).containsExactly(environment);
         assertThat(schedule.isFrozen()).isFalse();
@@ -196,9 +194,7 @@ class SystemScheduleTest {
         SimulationSystem environment = new RecordingSimulationSystem("environment");
         SystemSchedule schedule = scheduleWith(environment);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> schedule.register(environment))
-                .withMessageStartingWith(DUPLICATE_IDENTIFIER);
+        assertRejected(RejectedArgumentException.class, DUPLICATE_IDENTIFIER, () -> schedule.register(environment));
 
         assertThat(schedule.systems()).containsExactly(environment);
         assertThat(schedule.isFrozen()).isFalse();
@@ -211,9 +207,7 @@ class SystemScheduleTest {
         SimulationSystem replacement = new RecordingSimulationSystem("environment");
         SystemSchedule schedule = scheduleWith(original, needs);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> schedule.register(replacement))
-                .withMessageStartingWith(DUPLICATE_IDENTIFIER);
+        assertRejected(RejectedArgumentException.class, DUPLICATE_IDENTIFIER, () -> schedule.register(replacement));
 
         assertThat(schedule.systems()).satisfiesExactly(
                 first -> assertThat(first).isSameAs(original),
@@ -227,8 +221,8 @@ class SystemScheduleTest {
         SimulationSystem environment = new RecordingSimulationSystem("environment");
         SimulationSystem needs = new RecordingSimulationSystem("human-needs");
         SystemSchedule schedule = scheduleWith(environment);
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> schedule.register(new RecordingSimulationSystem("environment")));
+        assertRejected(RejectedArgumentException.class, DUPLICATE_IDENTIFIER,
+                () -> schedule.register(new RecordingSimulationSystem("environment")));
 
         schedule.register(needs);
 
@@ -272,9 +266,8 @@ class SystemScheduleTest {
     void rejectsRegistrationOnceAnEmptyScheduleIsFrozen() {
         SystemSchedule schedule = frozenScheduleWith();
 
-        assertThatIllegalStateException()
-                .isThrownBy(() -> schedule.register(new RecordingSimulationSystem("environment")))
-                .withMessageStartingWith(FROZEN);
+        assertRejected(RejectedStateException.class, FROZEN,
+                () -> schedule.register(new RecordingSimulationSystem("environment")));
 
         assertThat(schedule.systems()).isEmpty();
         assertThat(schedule.isFrozen()).isTrue();
@@ -299,9 +292,8 @@ class SystemScheduleTest {
         SimulationSystem environment = new RecordingSimulationSystem("environment");
         SystemSchedule schedule = frozenScheduleWith(environment);
 
-        assertThatIllegalStateException()
-                .isThrownBy(() -> schedule.register(new RecordingSimulationSystem(identifier)))
-                .withMessageStartingWith(FROZEN);
+        assertRejected(RejectedStateException.class, FROZEN,
+                () -> schedule.register(new RecordingSimulationSystem(identifier)));
 
         assertThat(schedule.systems()).containsExactly(environment);
         assertThat(schedule.isFrozen()).isTrue();
@@ -312,9 +304,7 @@ class SystemScheduleTest {
         SimulationSystem environment = new RecordingSimulationSystem("environment");
         SystemSchedule schedule = frozenScheduleWith(environment);
 
-        assertThatIllegalStateException()
-                .isThrownBy(() -> schedule.register(environment))
-                .withMessageStartingWith(FROZEN);
+        assertRejected(RejectedStateException.class, FROZEN, () -> schedule.register(environment));
 
         assertThat(schedule.systems()).containsExactly(environment);
         assertThat(schedule.isFrozen()).isTrue();
@@ -325,9 +315,7 @@ class SystemScheduleTest {
         SimulationSystem environment = new RecordingSimulationSystem("environment");
         SystemSchedule schedule = frozenScheduleWith(environment);
 
-        assertThatIllegalStateException()
-                .isThrownBy(() -> schedule.register(null))
-                .withMessageStartingWith(FROZEN);
+        assertRejected(RejectedStateException.class, FROZEN, () -> schedule.register(null));
 
         assertThat(schedule.systems()).containsExactly(environment);
         assertThat(schedule.isFrozen()).isTrue();

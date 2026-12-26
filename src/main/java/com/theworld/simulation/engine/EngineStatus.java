@@ -13,7 +13,7 @@ public enum EngineStatus {
 
     public boolean canTransitionTo(EngineStatus targetStatus) {
         if (targetStatus == null) {
-            throw new IllegalArgumentException("Target engine status cannot be null");
+            throw EngineLifecycleRejection.MISSING_TARGET_STATUS.exception();
         }
 
         return switch (this) {
