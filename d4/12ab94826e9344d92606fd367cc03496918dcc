@@ -1,0 +1,18 @@
+src/main/java/com/theworld/simulation/engine/SimulationEngine.java
+  h_2d5efb96d9194b 8-9,19,33,36-44,48-50,52-54,58-64,66-68
+  h_2d5efb96d9194b 34-35,51,65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "d412ab94826e9344d92606fd367cc03496918dcc",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "h_96a3cdec81ad0c": {
+      "author": "thanuj-mullaguri <thanuj_mullaguri@apple.com>"
+    }
+  }
+}
