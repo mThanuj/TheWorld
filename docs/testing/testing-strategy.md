@@ -51,7 +51,7 @@ Surefire runs in the `test` phase, before packaging. Failsafe runs in the `integ
 | Architecture | IMPLEMENTED | ArchUnit rules called from Jupiter tests. See [Architecture rules](#architecture-rules). |
 | Mutation | IMPLEMENTED | PIT through the `mutation` profile and the weekly mutation workflow. See [Coverage and mutation](#coverage-and-mutation). |
 | Scenario | DEFERRED | Needs a world and humans (milestones 1.4 and 1.7). **PROPOSED:** in-process `*ComponentTest` classes that build a small seeded world from a fixture under `src/test/component/resources/scenarios/`, advance it a fixed number of ticks, and assert outcomes and the [state invariants](../phase-1/scope.md#state-invariants). |
-| Concurrency | DEFERRED | Needs the threaded engine (tasks 1.3.7 to 1.3.9). Tests are `*IT` classes that wait on observable conditions, such as latches and published snapshots, and never on fixed sleeps ([D-071](../decisions/README.md#d-071-engine-testing-approach)). |
+| Concurrency | IMPLEMENTED for engine startup | `SimulationEngineStartupIT` (increment 1.3.7.4) calls the engine from separate platform caller threads, releases racing callers together through latches, repeats each race 200 times and bounds every wait at 10 seconds. The threaded engine (tasks 1.3.7 to 1.3.9) is not implemented yet. Tests are `*IT` classes that wait on observable conditions, such as latches and published snapshots, and never on fixed sleeps ([D-071](../decisions/README.md#d-071-engine-testing-approach)). |
 | Determinism and replay | DEFERRED | Task 1.3.14: run the same configuration, seed and applied commands twice and compare snapshots ([D-061](../decisions/README.md#d-061-determinism-scope)). |
 | Statistical | DEFERRED | Needs the seeded random source (task 1.3.12, [D-060](../decisions/README.md#d-060-random-source)). **PROPOSED:** fixed seeds, a stated sample size, and a tolerance derived from the expected distribution, with the false-failure probability recorded in the test name or the strategy. |
 | Performance | DEFERRED | Milestone 1.19. The tool is [OQ-025](../phase-1/scope.md#open-questions) and the numeric targets are TBD ([OQ-024](../phase-1/scope.md#open-questions)). |
@@ -233,25 +233,25 @@ Mutation testing stays out of `ci.yml` so pull-request feedback stays fast. Both
 
 ## Commands
 
-Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-level totals of CI run 51896147830, which ran `./mvnw -B -V verify` on `c8d08c6`, whose source tree is that of `e6147b8`. Each category profile was also run locally on `c8d08c6` on 2026-12-26 and ran the count shown.
+Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-level totals of CI run 51904617833, which ran `./mvnw -B -V verify` on `dd74778`. Each category profile was also run locally on `dd74778` on 2026-12-26 and ran the count shown.
 
 | Command | Runs | Tests |
 |---|---|---|
-| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 655 + 18 |
-| `./mvnw -B test` | Surefire levels only, without packaging | 655 |
+| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 671 + 28 |
+| `./mvnw -B test` | Surefire levels only, without packaging | 671 |
 | `./mvnw -B test -Punit` | Unit tests | 537 |
-| `./mvnw -B test -Pcomponent` | Component tests | 56 |
+| `./mvnw -B test -Pcomponent` | Component tests | 72 |
 | `./mvnw -B test -Pproperty` | Property tests | 39 |
 | `./mvnw -B test -Parchitecture` | Architecture tests | 23 |
-| `./mvnw -B verify -Pintegration` | Integration tests, after packaging | 14 |
+| `./mvnw -B verify -Pintegration` | Integration tests, after packaging | 24 |
 | `./mvnw -B verify -Psystem` | System tests, after packaging | 1 |
 | `./mvnw -B verify -Pe2e` | End-to-end tests against the packaged jar | 3 |
 | `./mvnw -B verify -Pmutation` | PIT only. Maven must run on JDK 25. | Mutation report in `target/pit-reports/` |
-| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 655 + 18, then mutation |
+| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 671 + 28, then mutation |
 | `./mvnw -B test -Dtest=SimulationClockTest` | One Surefire class | |
 | `./mvnw -B test -Dtest=SimulationCalendarPropertyTest -Dtheworld.property.seed=42` | Property tests over another sample set | |
 
-The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 673 tests as `verify`.
+The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 699 tests as `verify`.
 
 ## Troubleshooting
 

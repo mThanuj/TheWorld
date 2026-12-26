@@ -9,7 +9,7 @@
 | Phase | 1 |
 | Milestone | 1.3 ([roadmap](../../roadmap.md#milestone-13-tasks), [implementation plan](../milestones/1.3-core-simulation-engine.md)) |
 | Approval status | The decisions are CONFIRMED (D-032 to D-071, 2026-12-23). The acceptance criteria, and every class, field and reason-code name that no decision names, are PROPOSED until owner review or their implementation task. |
-| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext`, the system abstraction `SimulationSystem`, the system schedule `SystemSchedule`, the synchronous tick executor `TickExecutor`, the monotonic time source `MonotonicTimeSource` with its adapter `SystemMonotonicTimeSource`, the fixed-rate pacing arithmetic `TickPacer`, and the construction of `SimulationEngine`, which owns them, are IMPLEMENTED (tasks 1.3.2 to 1.3.6 and increments 1.3.7.1 to 1.3.7.3; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context), [Synchronous tick execution](#synchronous-tick-execution), [Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic) and [Engine construction](#engine-construction)). Every documented rejection carries a typed reason ([Rejections](#rejections), D-074). The running engine is not implemented: there is no startup, tick loop, thread, pacing wait, shutdown, command processing or snapshot, nothing drives `TickPacer`, and no engine startup freezes the schedule. |
+| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext`, the system abstraction `SimulationSystem`, the system schedule `SystemSchedule`, the synchronous tick executor `TickExecutor`, the monotonic time source `MonotonicTimeSource` with its adapter `SystemMonotonicTimeSource`, the fixed-rate pacing arithmetic `TickPacer`, the construction of `SimulationEngine`, which owns them, and its synchronized startup transition are IMPLEMENTED (tasks 1.3.2 to 1.3.6 and increments 1.3.7.1 to 1.3.7.4; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context), [Synchronous tick execution](#synchronous-tick-execution), [Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic), [Engine construction](#engine-construction) and [Startup](#startup)). Every documented rejection carries a typed reason ([Rejections](#rejections), D-074). Startup only moves the engine from READY to RUNNING and freezes its schedule, under a lock it shares with `status()` and `registerSystem`. The running engine is not implemented: there is no simulation thread, initialization handshake, tick loop, pacing wait, shutdown, command processing or snapshot, and nothing drives `TickPacer`. |
 
 ## Overview
 
@@ -137,7 +137,7 @@ flowchart TB
 | Lifecycle state | One of READY, RUNNING, PAUSED, STOPPED and FAILED. IMPLEMENTED as `EngineStatus` and `EngineLifecycle`, without thread ownership. | D-032, D-040, D-050 |
 | Simulation system | A unit of simulation behaviour with a unique, stable string identifier. It executes once per tick and receives a `SimulationContext`. IMPLEMENTED as the `SimulationSystem` interface; `SystemSchedule` registers systems, and `TickExecutor` executes them ([Synchronous tick execution](#synchronous-tick-execution)). See [System identifiers](#system-identifiers). | D-037, D-062 |
 | `SimulationContext` | What a system receives when it executes: the completed ticks, elapsed minutes, minutes per tick and calendar date-time, validated for consistency. IMPLEMENTED as a record. | D-037 |
-| System schedule | The registered systems, in registration order. It cannot change after startup. IMPLEMENTED as `SystemSchedule`, which an explicit `freeze()` makes unchangeable; no engine startup calls it yet. See [System registration](#system-registration). | D-038 |
+| System schedule | The registered systems, in registration order. It cannot change after startup. IMPLEMENTED as `SystemSchedule`, which an explicit `freeze()` makes unchangeable; `SimulationEngine.start()` calls it. See [System registration](#system-registration). | D-038 |
 | Command | An immutable typed record implementing `SimulationCommand`. Its constructor performs structural validation. | D-041 |
 | Command queues | A control queue and a simulation queue, each a bounded `LinkedBlockingQueue`. | D-043, D-044, D-045 |
 | Command processor | Takes commands from the queues within the per-boundary limits, validates them in context, and applies or rejects them. | D-041, D-045, D-046 |
@@ -152,7 +152,7 @@ flowchart TB
 | Metrics | Engine-level and per-system performance measurements. | D-067 |
 | Monotonic time source | The real-time reading that pacing uses: nanoseconds from an arbitrary origin, compared only by subtraction. It is separate from simulated time and never feeds simulation decisions. IMPLEMENTED as the `MonotonicTimeSource` interface and the `SystemMonotonicTimeSource` adapter, which returns `System.nanoTime()`. `TickPacer` reads a `MonotonicTimeSource`. `SimulationEngine` receives one and passes it to its `TickPacer` without reading it; `Main` does not create an engine yet. | D-033, D-067 |
 | Tick pacer | The fixed-rate pacing arithmetic: the period, each tick's deadline, the remaining wait and overrun detection, measured on a monotonic time source. It neither waits nor runs ticks. IMPLEMENTED as `TickPacer`; `SimulationEngine` creates one, and nothing drives it yet. See [Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic). | D-033, D-064 |
-| Simulation engine | Creates and owns the lifecycle, tick counter, schedule, tick executor and pacer of one engine instance. Callers construct it and register systems through it. IMPLEMENTED as `SimulationEngine`, construction and registration only. See [Engine construction](#engine-construction). | D-038, D-063, D-064 |
+| Simulation engine | Creates and owns the lifecycle, tick counter, schedule, tick executor and pacer of one engine instance. Callers construct it, register systems through it and start it. IMPLEMENTED as `SimulationEngine`: construction, registration and the startup transition only. See [Engine construction](#engine-construction) and [Startup](#startup). | D-038, D-050, D-063, D-064 |
 
 ### System identifiers
 
@@ -184,7 +184,7 @@ The format means an identifier starts with an ASCII lowercase letter and contain
 - A new schedule is empty and not frozen. `freeze()` is permanent and idempotent, an empty schedule can be frozen, and `isFrozen()` reports the state.
 - `systems()` returns an unmodifiable snapshot in registration order. A snapshot returned earlier does not change when more systems are registered.
 - Registering and freezing never execute a system. The schedule does not advance time, manage threads or execute systems.
-- No engine startup calls `freeze()` yet, so the rule that registration after startup fails (AC-ENGINE-10) holds at the schedule level only.
+- `SimulationEngine.start()` calls `freeze()` ([Startup](#startup)), so every registration through an engine after its startup is rejected with `FROZEN` (AC-ENGINE-10).
 
 ### Commands in Milestone 1.3
 
@@ -344,15 +344,44 @@ The engine exposes none of them, and separate engines share none of them.
 
 **Operations.**
 
-- `status()` returns the lifecycle's current status, READY after construction, and changes nothing.
+- `status()` returns the lifecycle's current status, READY after construction and RUNNING after startup, and changes nothing.
 - `registerSystem(SimulationSystem)` registers a system with the engine's schedule under the [System registration](#system-registration) rules, and throws what `SystemSchedule.register` throws. Registration neither executes the system nor changes the status, and a rejected registration keeps the earlier ones.
-- The engine has no other public operation yet: no start, pause, resume, stop, step, shutdown or snapshot. Synchronized startup (D-050), after which the schedule cannot change (D-038), is not implemented.
+- `start()` moves the engine from READY to RUNNING and freezes its schedule ([Startup](#startup)).
+- The three operations share one lock ([Startup](#startup)). The engine has no other public operation yet: no pause, resume, stop, step, shutdown or snapshot.
 
 ### Startup
 
-- A new engine is READY. Systems are registered before startup, and the schedule cannot change after it (D-038). A new `SimulationEngine` is READY and accepts registrations ([Engine construction](#engine-construction)); startup itself is not implemented.
+- A new engine is READY. Systems are registered before startup, and the schedule cannot change after it (D-038). A new `SimulationEngine` is READY and accepts registrations ([Engine construction](#engine-construction)).
 - Startup and initialization are synchronized (D-050). Inferred: the start operation returns once the simulation thread has finished initializing, and the engine is then RUNNING.
 - After startup, only the simulation thread changes the lifecycle state (D-050).
+
+**IMPLEMENTED** in `SimulationEngine.start()` (increment 1.3.7.4): the synchronized lifecycle transition and the freezing of the schedule, and nothing else. There is no simulation thread yet, so startup has no thread to start or initialize and no initialization handshake, and no thread owns the lifecycle after startup. Those parts of D-050 are not implemented. The simulation platform thread is the next increment, 1.3.7.5.
+
+`start()` runs on the calling thread:
+
+1. It acquires the engine's lock.
+2. It calls `EngineLifecycle.start()`, which moves READY to RUNNING.
+3. It calls `SystemSchedule.freeze()`.
+4. It releases the lock in a `finally` block, so the lock is released whether the operation returns or throws.
+
+**Shared lock.** The engine creates one `ReentrantLock` in its constructor. `start()`, `status()` and `registerSystem` each acquire it for the whole operation and release it in a `finally` block. A start therefore never overlaps a registration or a status read: a registration in progress finishes before startup proceeds, and a registration that acquires the lock after startup sees a frozen schedule. A rejected operation releases the lock as well, so callers on other threads can proceed. The lock has no `Condition`, and it is not the coordination of D-048 (task 1.3.9), which is not implemented.
+
+**Delegated validation.** The engine makes no checks of its own. The lifecycle and the schedule reject what they do not accept, with their own reasons ([Rejections](#rejections)):
+
+| Operation | Rejected when | Rejected by | Failure | Reason | Message starts with |
+|---|---|---|---|---|---|
+| `start()` | The engine is not READY | `EngineLifecycle.start()` | `IllegalStateException` | `EngineLifecycleRejection.CANNOT_START` | `Cannot start from`, followed by the status |
+| `registerSystem` | The engine has started | `SystemSchedule.register` | `IllegalStateException` | `SystemScheduleRejection.FROZEN` | `System schedule is frozen` |
+
+`d412ab9` also checked for a frozen schedule in `registerSystem`, before acquiring the lock. `dd74778` removed that check, because `SystemSchedule.register` makes the same check first, under the lock.
+
+**Effects.**
+
+- A successful start leaves the engine RUNNING with its schedule frozen. The freeze is permanent: no operation unfreezes the schedule, and every later registration is rejected with `FROZEN` before any other check, even a null system or an invalid identifier.
+- A rejected start changes nothing. The engine stays RUNNING, and registration stays closed.
+- A rejected registration before startup does not prevent startup.
+- Startup does not read the time source, execute a system, advance the clock, run a tick, drive the pacer or create a thread.
+- Separate engines start independently. Starting one engine leaves another READY and open to registration.
 
 ### Shutdown
 
@@ -444,7 +473,7 @@ At the default configuration, a day is 144 ticks, a month 4,320 ticks and a year
 | Structurally invalid command arguments | The command's constructor throws, so nothing is submitted. | D-041 |
 | A command that is invalid in the current context | Rejected with a reason code; the state is unchanged. | D-041, D-057 |
 | A full queue | Rejected immediately; the caller is not blocked. | D-044, D-057 |
-| A duplicate system identifier, or registration after startup | Registration fails: `SystemSchedule.register` throws `IllegalArgumentException` for a duplicate and `IllegalStateException` once the schedule is frozen ([System registration](#system-registration)). No engine startup freezes the schedule yet. | D-038, D-062 |
+| A duplicate system identifier, or registration after startup | Registration fails: `SystemSchedule.register` throws `IllegalArgumentException` for a duplicate and `IllegalStateException` once the schedule is frozen ([System registration](#system-registration)). `SimulationEngine.start()` freezes the schedule ([Startup](#startup)). | D-038, D-062 |
 | An unexpected exception during execution | The engine moves to FAILED. The remaining systems in the tick do not run and the counter does not advance. A failure status is published without exposing partially modified state, and the last valid snapshot is preserved. There is no rollback. IMPLEMENTED in `TickExecutor` except the snapshot parts, which need task 1.3.11 ([Synchronous tick execution](#synchronous-tick-execution)). | D-040, D-055 |
 | A result callback that blocks or throws | It does not block or fail the simulation thread. | D-058 |
 | The termination wait expires | The application reports it and does not claim a forced termination. | D-070 |
@@ -534,7 +563,7 @@ Test levels, naming and conventions are defined in the [testing strategy](../../
 | Category | Engine coverage |
 |---|---|
 | Unit tests (`*Test`) | Calendar conversion, lifecycle transitions, schedule registration, synchronous tick execution without the simulation thread, the pacing arithmetic against a controlled time source, command validation and processing order, snapshot immutability, random source reproducibility, event history bounds, and the CLI parser. |
-| Concurrency integration tests (`*IT`) | The threaded engine: pacing, coordination, shutdown and result-delivery isolation. Tests wait on observable conditions such as latches and published snapshots, never on fixed sleeps (D-071). **PROPOSED:** pacing tests use a controllable time source. The `ManualMonotonicTimeSource` test fixture provides one (increment 1.3.7.1); the pacing arithmetic tests of increment 1.3.7.2 use it and `FaultyMonotonicTimeSource`, without threads. |
+| Concurrency integration tests (`*IT`) | The threaded engine: pacing, coordination, shutdown and result-delivery isolation. Tests wait on observable conditions such as latches and published snapshots, never on fixed sleeps (D-071). `SimulationEngineStartupIT` (increment 1.3.7.4) covers startup and registration called from several caller threads; the threaded engine itself is not implemented yet. **PROPOSED:** pacing tests use a controllable time source. The `ManualMonotonicTimeSource` test fixture provides one (increment 1.3.7.1); the pacing arithmetic tests of increment 1.3.7.2 use it and `FaultyMonotonicTimeSource`, without threads. |
 | Determinism tests | Repeated runs with the same configuration, seed and applied command sequence (AC-ENGINE-37, AC-ENGINE-38). |
 | State invariant tests | [INV-007](../scope.md#state-invariants) after every tick of the pause and step scenarios. |
 | CLI tests | The parser on its own, and the CLI driven through in-memory input and output streams. |
