@@ -55,10 +55,6 @@ public class SimulationEngine {
     }
 
     public void registerSystem(SimulationSystem system) {
-        if (this.systemSchedule.isFrozen()) {
-            throw SystemScheduleRejection.FROZEN.exception();
-        }
-
         this.reentrantLock.lock();
 
         try {
