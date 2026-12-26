@@ -5,7 +5,7 @@ Use this list when reviewing tests in a change, a coverage report or a mutation 
 ## A test in a change
 
 - [ ] It fails without the change. For a bug fix, it reproduced the bug.
-- [ ] It asserts the specific outcome: the value, the state, or the exception type with its rule statement. It does not just assert that "no exception was thrown" or "something failed".
+- [ ] It asserts the specific outcome: the value, the state, or the exception type with its stable rule statement, or with its exact message when the message is user-facing. It does not just assert that "no exception was thrown" or "something failed".
 - [ ] Boundaries are covered on both sides: minimum, maximum, just inside, just outside, zero, negative and overflow, wherever they apply.
 - [ ] Rejections assert that the state did not change.
 - [ ] Its level and suffix match [testing-levels.md](testing-levels.md).

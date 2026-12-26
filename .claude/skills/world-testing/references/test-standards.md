@@ -9,6 +9,7 @@ How tests in this repository are written. The rules are canonical in the [testin
 - [ ] Each method is package-private, tests one behaviour, and is named after it: `rejectsNegativeStartingTicks`, not `testClock2`.
 - [ ] Arrange, act and assert are separated by blank lines.
 - [ ] Every assertion is AssertJ. No JUnit `Assertions`, no Hamcrest.
+- [ ] Every expected exception asserts its type and its stable rule statement with `withMessageStartingWith`, or its exact message with `withMessage` when the message is user-facing.
 - [ ] No comments in the Java source.
 - [ ] No `Thread.sleep`, no wall clock, no unseeded randomness, no `@Disabled`. Real time comes from `ManualMonotonicTimeSource`; only `SystemMonotonicTimeSourceIT` reads the real monotonic clock.
 - [ ] Fixtures are reused before new ones are written.
@@ -32,7 +33,7 @@ Use `@EnumSource` to cover every constant, and `@MethodSource` for typed values 
 
 ## Exceptions
 
-Assert the type. When more than one rule could reject the input, also assert the stable rule statement at the start of the message. Never assert interpolated values.
+For every exception the code under test throws, assert both the type and the stable rule statement at the start of the message, even when only one rule could reject the input. Never assert interpolated values.
 
 ```java
 assertThatIllegalArgumentException()
@@ -40,11 +41,13 @@ assertThatIllegalArgumentException()
         .withMessageStartingWith("completedTicks must not be negative");
 ```
 
-Assert the full message only when users see it, such as configuration errors that `Main` logs:
+When users see the message, such as configuration errors that `Main` logs, assert the exact message:
 
 ```java
 .withMessage("Configuration resource not found: config/does-not-exist.json");
 ```
+
+A throwable that the code propagates unchanged is asserted by identity, as in `assertThat(thrown).isSameAs(failure)`. A JDK exception that carries no message defined by the project, such as `UnsupportedOperationException` from an unmodifiable list, is asserted by type.
 
 When a failed operation must leave state unchanged, assert the state after the exception too.
 
