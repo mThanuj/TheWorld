@@ -5,11 +5,11 @@
 | Field | Value |
 |---|---|
 | Requirement IDs | [FR-TIME-001 to FR-TIME-011](../scope.md#simulation-time); [FR-PLAYER-002, FR-PLAYER-008](../scope.md#player-interaction); the engine-level parts of [FR-OBS-007, FR-OBS-009 and FR-OBS-010](../scope.md#observability); [NFR-DET-001, NFR-DET-002, NFR-ARCH-001 to NFR-ARCH-004, NFR-ARCH-009 to NFR-ARCH-011 and NFR-TEST-001](../scope.md#non-functional-requirements); [INV-007](../scope.md#state-invariants) |
-| Related decisions | D-001, D-006, D-017, D-023, and D-032 to D-071 ([decision register](../../decisions/README.md); see [Decision traceability](#decision-traceability)) |
+| Related decisions | D-001, D-006, D-017, D-023, D-032 to D-071 ([decision register](../../decisions/README.md); see [Decision traceability](#decision-traceability)), and [D-074](../../decisions/README.md#d-074-typed-rejection-reasons) for the [rejections](#rejections) |
 | Phase | 1 |
 | Milestone | 1.3 ([roadmap](../../roadmap.md#milestone-13-tasks), [implementation plan](../milestones/1.3-core-simulation-engine.md)) |
 | Approval status | The decisions are CONFIRMED (D-032 to D-071, 2026-12-23). The acceptance criteria, and every class, field and reason-code name that no decision names, are PROPOSED until owner review or their implementation task. |
-| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext`, the system abstraction `SimulationSystem`, the system schedule `SystemSchedule`, the synchronous tick executor `TickExecutor`, the monotonic time source `MonotonicTimeSource` with its adapter `SystemMonotonicTimeSource`, and the fixed-rate pacing arithmetic `TickPacer` are IMPLEMENTED (tasks 1.3.2 to 1.3.6 and increments 1.3.7.1 and 1.3.7.2; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context), [Synchronous tick execution](#synchronous-tick-execution) and [Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic)). The engine itself is not implemented: there is no tick loop, thread, pacing wait, command processing or snapshot, nothing drives `TickPacer`, and no engine startup freezes the schedule. |
+| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext`, the system abstraction `SimulationSystem`, the system schedule `SystemSchedule`, the synchronous tick executor `TickExecutor`, the monotonic time source `MonotonicTimeSource` with its adapter `SystemMonotonicTimeSource`, the fixed-rate pacing arithmetic `TickPacer`, and the construction of `SimulationEngine`, which owns them, are IMPLEMENTED (tasks 1.3.2 to 1.3.6 and increments 1.3.7.1 to 1.3.7.3; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context), [Synchronous tick execution](#synchronous-tick-execution), [Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic) and [Engine construction](#engine-construction)). Every documented rejection carries a typed reason ([Rejections](#rejections), D-074). The running engine is not implemented: there is no startup, tick loop, thread, pacing wait, shutdown, command processing or snapshot, nothing drives `TickPacer`, and no engine startup freezes the schedule. |
 
 ## Overview
 
@@ -150,8 +150,9 @@ flowchart TB
 | Event | A lightweight immutable record of something that happened in the simulation. | D-065 |
 | Event history | A bounded in-memory history of events. | D-066 |
 | Metrics | Engine-level and per-system performance measurements. | D-067 |
-| Monotonic time source | The real-time reading that pacing uses: nanoseconds from an arbitrary origin, compared only by subtraction. It is separate from simulated time and never feeds simulation decisions. IMPLEMENTED as the `MonotonicTimeSource` interface and the `SystemMonotonicTimeSource` adapter, which returns `System.nanoTime()`. `TickPacer` reads a `MonotonicTimeSource`; no engine uses either yet. | D-033, D-067 |
-| Tick pacer | The fixed-rate pacing arithmetic: the period, each tick's deadline, the remaining wait and overrun detection, measured on a monotonic time source. It neither waits nor runs ticks. IMPLEMENTED as `TickPacer`; nothing drives it yet. See [Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic). | D-033, D-064 |
+| Monotonic time source | The real-time reading that pacing uses: nanoseconds from an arbitrary origin, compared only by subtraction. It is separate from simulated time and never feeds simulation decisions. IMPLEMENTED as the `MonotonicTimeSource` interface and the `SystemMonotonicTimeSource` adapter, which returns `System.nanoTime()`. `TickPacer` reads a `MonotonicTimeSource`. `SimulationEngine` receives one and passes it to its `TickPacer` without reading it; `Main` does not create an engine yet. | D-033, D-067 |
+| Tick pacer | The fixed-rate pacing arithmetic: the period, each tick's deadline, the remaining wait and overrun detection, measured on a monotonic time source. It neither waits nor runs ticks. IMPLEMENTED as `TickPacer`; `SimulationEngine` creates one, and nothing drives it yet. See [Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic). | D-033, D-064 |
+| Simulation engine | Creates and owns the lifecycle, tick counter, schedule, tick executor and pacer of one engine instance. Callers construct it and register systems through it. IMPLEMENTED as `SimulationEngine`, construction and registration only. See [Engine construction](#engine-construction). | D-038, D-063, D-064 |
 
 ### System identifiers
 
@@ -168,16 +169,16 @@ The format means an identifier starts with an ASCII lowercase letter and contain
 
 ### System registration
 
-**IMPLEMENTED** in `SystemSchedule` (task 1.3.5). `register(SimulationSystem)` makes these checks in this order and throws on the first that fails. A failed registration leaves the registered systems and their order unchanged.
+**IMPLEMENTED** in `SystemSchedule` (task 1.3.5). `SimulationEngine.registerSystem` passes each system to its own schedule ([Engine construction](#engine-construction)). `register(SimulationSystem)` makes these checks in this order and throws on the first that fails. A failed registration leaves the registered systems and their order unchanged. The reasons are `SystemScheduleRejection` constants ([Rejections](#rejections)).
 
-| Check | Failure | Message starts with |
-|---|---|---|
-| The schedule is not frozen | `IllegalStateException` | `System schedule is frozen` |
-| The system is not null | `IllegalArgumentException` | `System must not be null` |
-| The identifier is not null | `IllegalArgumentException` | `System identifier must not be null` |
-| The identifier is not blank | `IllegalArgumentException` | `System identifier must not be blank` |
-| The identifier has the [identifier format](#system-identifiers) | `IllegalArgumentException` | `Invalid system identifier` |
-| No registered system has the identifier | `IllegalArgumentException` | `Duplicate system identifier` |
+| Check | Failure | Reason | Message starts with |
+|---|---|---|---|
+| The schedule is not frozen | `IllegalStateException` | `FROZEN` | `System schedule is frozen` |
+| The system is not null | `IllegalArgumentException` | `MISSING_SYSTEM` | `System must not be null` |
+| The identifier is not null | `IllegalArgumentException` | `MISSING_IDENTIFIER` | `System identifier must not be null` |
+| The identifier is not blank | `IllegalArgumentException` | `BLANK_IDENTIFIER` | `System identifier must not be blank` |
+| The identifier has the [identifier format](#system-identifiers) | `IllegalArgumentException` | `INVALID_IDENTIFIER` | `Invalid system identifier` |
+| No registered system has the identifier | `IllegalArgumentException` | `DUPLICATE_IDENTIFIER` | `Duplicate system identifier` |
 
 - Because the frozen check comes first, a frozen schedule rejects every registration with `IllegalStateException`, even a null system or an invalid identifier.
 - A new schedule is empty and not frozen. `freeze()` is permanent and idempotent, an empty schedule can be frozen, and `isFrozen()` reports the state.
@@ -223,14 +224,14 @@ The first tick executes at tick 0, which is Year 1, Month 1, Day 1, 00:00 (D-036
 
 **IMPLEMENTED** in `TickExecutor` (task 1.3.6). It runs steps 2 and 3 of [Tick execution](#tick-execution) for one tick, on the calling thread and without the simulation thread. Command processing (step 1, task 1.3.8), snapshot publication (step 4, task 1.3.11) and pacing (step 5, task 1.3.7) are not implemented; the pacing arithmetic exists separately in `TickPacer` ([Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic)), and nothing connects it to `TickExecutor`. `SystemSchedule` decides which systems run and in what order; `TickExecutor` only coordinates their execution.
 
-`TickExecutor(SimulationClock, EngineLifecycle, SystemSchedule)` receives existing instances through its constructor (D-064) and creates none of its own. All three are required: a null one is rejected with `IllegalArgumentException`, whose message starts with `Simulation clock must not be null`, `Engine lifecycle must not be null` or `System schedule must not be null`. Constructing an executor does not advance time, execute a system, start the lifecycle or freeze the schedule.
+`TickExecutor(SimulationClock, EngineLifecycle, SystemSchedule)` receives existing instances through its constructor (D-064) and creates none of its own. All three are required: a null one is rejected with `IllegalArgumentException`, whose reason is `TickExecutorRejection.MISSING_CLOCK`, `MISSING_LIFECYCLE` or `MISSING_SCHEDULE` and whose message starts with `Simulation clock must not be null`, `Engine lifecycle must not be null` or `System schedule must not be null`. Constructing an executor does not advance time, execute a system, start the lifecycle or freeze the schedule.
 
-`executeTick()` first checks its preconditions, in this order, outside the failure handling:
+`executeTick()` first checks its preconditions, in this order, outside the failure handling. The reasons are `TickExecutorRejection` constants.
 
-| Check | Failure | Message starts with |
-|---|---|---|
-| The lifecycle is RUNNING | `IllegalStateException` | `Cannot execute tick from` |
-| The schedule is frozen | `IllegalStateException` | `System schedule must be frozen` |
+| Check | Failure | Reason | Message starts with |
+|---|---|---|---|
+| The lifecycle is RUNNING | `IllegalStateException` | `NOT_RUNNING` | `Cannot execute tick from` |
+| The schedule is frozen | `IllegalStateException` | `SCHEDULE_NOT_FROZEN` | `System schedule must be frozen` |
 
 A failed precondition changes nothing: the engine does not move to FAILED, no system runs, and the clock and schedule are unchanged. A FAILED or STOPPED engine therefore runs no further ticks. A tick while PAUSED is rejected as well; stepping while PAUSED arrives with task 1.3.10 (D-051).
 
@@ -271,12 +272,12 @@ A system succeeds when `execute` returns normally. An exception it throws is a t
 
 A `TickPacer` belongs to a single thread, the simulation thread once the engine exists. It is not thread-safe. Pacers that share one time source keep separate state.
 
-**Construction.** `TickPacer(int ticksPerSecond, MonotonicTimeSource monotonicTimeSource)` receives its time source through its constructor (D-064) and does not read it. The checks run in this order:
+**Construction.** `TickPacer(int ticksPerSecond, MonotonicTimeSource monotonicTimeSource)` receives its time source through its constructor (D-064) and does not read it. The checks run in this order, and their reasons are `TickPacerRejection` constants:
 
-| Check | Failure | Message starts with |
-|---|---|---|
-| `ticksPerSecond` is positive | `IllegalArgumentException` | `Ticks per second must be positive` |
-| The time source is not null | `IllegalArgumentException` | `Monotonic time source must not be null` |
+| Check | Failure | Reason | Message starts with |
+|---|---|---|---|
+| `ticksPerSecond` is positive | `IllegalArgumentException` | `TICKS_PER_SECOND_NOT_POSITIVE` | `Ticks per second must be positive` |
+| The time source is not null | `IllegalArgumentException` | `MISSING_TIME_SOURCE` | `Monotonic time source must not be null` |
 
 **Period.** `periodNanos()` returns `Math.max(1L, 1_000_000_000L / ticksPerSecond)`: the whole nanoseconds per tick, truncated, with a minimum of 1 ns. Every positive `int` speed is accepted. Every speed from 1,000,000,000 ticks per second up has the 1 ns period; that is a limit of the representation, not a guarantee that the engine can run that fast. A pacer's period never changes. Runtime speed changes are deferred to task 1.3.10 (D-052). The period is real time only: `TickPacer` has no access to minutes per tick, which stay separate (D-034).
 
@@ -290,8 +291,8 @@ A `TickPacer` belongs to a single thread, the simulation thread once the engine 
 
 **Operations.**
 
-- `beginTick()` is rejected with `IllegalStateException`, whose message starts with `Tick already in progress`, while a tick is in progress; it does not read the time source in that case. Otherwise it reads the time source once. After the first tick, it is rejected with `IllegalStateException` starting `Next tick is not due` while the previous tick's deadline is still ahead. A tick may begin exactly at the deadline or later, and the first tick may begin at once. It then sets the deadline to that reading plus the period, and the tick is in progress.
-- `endTick()` is rejected with `IllegalStateException` starting `No tick in progress` when no tick is in progress, without reading the time source. Otherwise it reads the time source once, ends the tick and keeps the tick's deadline. It returns `true` when the tick ended after its deadline, an overrun. A tick that ends exactly at its deadline is not an overrun.
+- `beginTick()` is rejected with `IllegalStateException`, with the reason `TICK_IN_PROGRESS` and a message starting `Tick already in progress`, while a tick is in progress; it does not read the time source in that case. Otherwise it reads the time source once. After the first tick, it is rejected with `IllegalStateException`, reason `TICK_NOT_DUE`, starting `Next tick is not due`, while the previous tick's deadline is still ahead. A tick may begin exactly at the deadline or later, and the first tick may begin at once. It then sets the deadline to that reading plus the period, and the tick is in progress.
+- `endTick()` is rejected with `IllegalStateException`, reason `NO_TICK_IN_PROGRESS`, starting `No tick in progress`, when no tick is in progress, without reading the time source. Otherwise it reads the time source once, ends the tick and keeps the tick's deadline. It returns `true` when the tick ended after its deadline, an overrun. A tick that ends exactly at its deadline is not an overrun.
 - `remainingNanos()` returns the time until the current deadline, never less than 0. It changes no state, and calling it before the first tick establishes no deadline.
 - `isTickInProgress()` reports whether a tick is in progress.
 - A rejected operation changes nothing: not the tick in progress, the deadline or the period.
@@ -316,9 +317,40 @@ A `TickPacer` belongs to a single thread, the simulation thread once the engine 
 - Each accepted step runs one complete tick through the same steps as a running tick (D-051).
 - The simulation thread waits on the coordination condition and wakes for commands or shutdown (D-048).
 
+### Engine construction
+
+**IMPLEMENTED** in `SimulationEngine` in `com.theworld.simulation.engine` (increment 1.3.7.3). It covers construction and registration only. The engine does not run yet.
+
+`SimulationEngine(SimulationConfig, MonotonicTimeSource)` receives the validated configuration and a real-time source through its constructor (D-064). It creates and owns one instance of each of these, in this order:
+
+1. `EngineLifecycle`, which starts READY;
+2. `SimulationClock`, from the configuration, at zero completed ticks;
+3. `SystemSchedule`, empty and not frozen;
+4. `TickExecutor`, over that clock, lifecycle and schedule;
+5. `TickPacer`, from the configured ticks per second and the time source.
+
+The engine exposes none of them, and separate engines share none of them.
+
+**Validation.** The engine does not check its arguments itself; the owner settled this on 2026-12-26 (`7e8bdc5`). The components it creates reject what they cannot use:
+
+| Argument | Rejected by | Failure | Reason | Message starts with |
+|---|---|---|---|---|
+| A null configuration | `SimulationClock` | `IllegalArgumentException` | `SimulationClockRejection.MISSING_CONFIG` | `Simulation config must not be null` |
+| A null time source | `TickPacer` | `IllegalArgumentException` | `TickPacerRejection.MISSING_TIME_SOURCE` | `Monotonic time source must not be null` |
+
+`SimulationConfig` guarantees positive values, and `TickPacer` checks the ticks per second again. A rejected construction creates no engine and does not read the time source.
+
+**Construction effects.** Constructing an engine does not read the time source, start the lifecycle, freeze the schedule, execute a system, advance the clock or create a thread.
+
+**Operations.**
+
+- `status()` returns the lifecycle's current status, READY after construction, and changes nothing.
+- `registerSystem(SimulationSystem)` registers a system with the engine's schedule under the [System registration](#system-registration) rules, and throws what `SystemSchedule.register` throws. Registration neither executes the system nor changes the status, and a rejected registration keeps the earlier ones.
+- The engine has no other public operation yet: no start, pause, resume, stop, step, shutdown or snapshot. Synchronized startup (D-050), after which the schedule cannot change (D-038), is not implemented.
+
 ### Startup
 
-- A new engine is READY. Systems are registered before startup, and the schedule cannot change after it (D-038).
+- A new engine is READY. Systems are registered before startup, and the schedule cannot change after it (D-038). A new `SimulationEngine` is READY and accepts registrations ([Engine construction](#engine-construction)); startup itself is not implemented.
 - Startup and initialization are synchronized (D-050). Inferred: the start operation returns once the simulation thread has finished initializing, and the engine is then RUNNING.
 - After startup, only the simulation thread changes the lifecycle state (D-050).
 
@@ -368,8 +400,8 @@ stateDiagram-v2
 - Start is accepted only from READY, pause only from RUNNING, and resume only from PAUSED.
 - Stop is accepted from every non-terminal state, READY included. Stopping a STOPPED or FAILED engine does nothing, so a repeated stop is idempotent and a failed engine stays FAILED.
 - Fail is accepted from every non-terminal state.
-- Every other operation, including a redundant one such as pause while PAUSED, throws `IllegalStateException` and leaves the state unchanged.
-- Transition validity is decided in one place, `EngineStatus.canTransitionTo`. It rejects a null target with `IllegalArgumentException`.
+- Every other operation, including a redundant one such as pause while PAUSED, throws `IllegalStateException` and leaves the state unchanged. The reason is the `EngineLifecycleRejection` `CANNOT_START`, `CANNOT_PAUSE` or `CANNOT_RESUME` for a rejected start, pause or resume, and `INVALID_TRANSITION` for a fail from a terminal state.
+- Transition validity is decided in one place, `EngineStatus.canTransitionTo`. It rejects a null target with `IllegalArgumentException`, reason `EngineLifecycleRejection.MISSING_TARGET_STATUS`.
 - The lifecycle has no thread coordination yet. Ownership by the simulation thread (D-050) arrives with task 1.3.7.
 
 These rules govern the lifecycle operations, not commands. Which commands the engine accepts in each state, and the reason codes for rejected ones, belong to command processing (task 1.3.8).
@@ -416,6 +448,22 @@ At the default configuration, a day is 144 ticks, a month 4,320 ticks and a year
 | An unexpected exception during execution | The engine moves to FAILED. The remaining systems in the tick do not run and the counter does not advance. A failure status is published without exposing partially modified state, and the last valid snapshot is preserved. There is no rollback. IMPLEMENTED in `TickExecutor` except the snapshot parts, which need task 1.3.11 ([Synchronous tick execution](#synchronous-tick-execution)). | D-040, D-055 |
 | A result callback that blocks or throws | It does not block or fail the simulation thread. | D-058 |
 | The termination wait expires | The application reports it and does not claim a forced termination. | D-070 |
+
+### Rejections
+
+**IMPLEMENTED** in `com.theworld.validation` and the reason enums ([D-074](../../decisions/README.md#d-074-typed-rejection-reasons), `e6147b8`). Every rejection this specification documents is thrown as one of two exception types:
+
+| Kind | Exception | Extends |
+|---|---|---|
+| `ARGUMENT` | `RejectedArgumentException` | `IllegalArgumentException` |
+| `STATE` | `RejectedStateException` | `IllegalStateException` |
+
+- Each enforcing class has a public enum of its reasons in its own package, implementing `RejectionReason`. In the simulation packages these are `SystemScheduleRejection`, `TickExecutorRejection`, `EngineLifecycleRejection` (also used by `EngineStatus`), `SimulationContextRejection`, `SimulationClockRejection`, `SimulationCalendarRejection`, `SimulationDateTimeRejection` and `TickPacerRejection`. In configuration they are `SimulationConfigRejection` and `ConfigLoaderRejection`.
+- Each reason declares its kind and its stable message. The reason creates its own exception, so the kind decides the type and a throw site cannot pair a reason with the wrong type.
+- The exception's message is the reason's message followed by an optional detail, such as the status in `Cannot start from RUNNING`. `reason()` returns the reason, so callers can branch on it instead of parsing the message.
+- The exceptions' constructors are package-private. An architecture rule forbids any class outside `com.theworld.validation` from constructing an `IllegalArgumentException` or `IllegalStateException`.
+- Exceptions the JDK raises, such as the `ArithmeticException` of a clock overflow, keep their JDK types.
+- Command rejection results (D-057) are a separate mechanism. Whether they reuse `RejectionReason` is decided in task 1.3.8.
 
 ## Concurrency and determinism
 

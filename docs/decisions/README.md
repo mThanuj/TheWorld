@@ -51,7 +51,7 @@ All decisions are **CONFIRMED**.
 | [D-029](#d-029-observability) | Observability | Structured logging, inspection, events and metrics | CONFIRMED | Partially IMPLEMENTED: plain-text SLF4J and Logback logging only |
 | [D-030](#d-030-testing) | Testing | Comprehensive automated testing | CONFIRMED | Test levels, tooling and gates IMPLEMENTED ([D-072](#d-072-testing-architecture-and-tooling)); coverage of systems not yet built is pending |
 | [D-031](#d-031-development-methodology) | Development methodology | Incremental simulation development | CONFIRMED | Process decision, applied through the [roadmap](../roadmap.md) |
-| [D-032](#d-032-engine-lifecycle) | Engine lifecycle | Single engine lifecycle; stopped and failed engines cannot restart | CONFIRMED | Lifecycle states and transitions IMPLEMENTED and VERIFIED (task 1.3.3); no engine uses them yet |
+| [D-032](#d-032-engine-lifecycle) | Engine lifecycle | Single engine lifecycle; stopped and failed engines cannot restart | CONFIRMED | Lifecycle states and transitions IMPLEMENTED and VERIFIED (task 1.3.3); `SimulationEngine` owns a lifecycle and reports its READY status (increment 1.3.7.3), but no engine operation changes it yet |
 | [D-033](#d-033-tick-pacing) | Tick pacing | Fixed-rate pacing without catch-up or timing debt; overruns recorded | CONFIRMED | Pacing arithmetic IMPLEMENTED in `TickPacer` (increment 1.3.7.2) and VERIFIED by tests in CI; no engine applies it yet, and overrun metrics are not implemented |
 | [D-034](#d-034-tick-counter-and-calendar-separation) | Tick counter and calendar separation | Authoritative `long` tick counter with a separate calendar abstraction | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
 | [D-035](#d-035-simulation-calendar) | Simulation calendar | 24-hour days, 30-day months, 12-month years of 360 days, no leap years | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
@@ -83,7 +83,7 @@ All decisions are **CONFIRMED**.
 | [D-061](#d-061-determinism-scope) | Determinism scope | Same implementation, configuration, seed and applied commands | CONFIRMED | Not implemented |
 | [D-062](#d-062-system-identifiers) | System identifiers | Unique stable string identifiers | CONFIRMED | `id()` IMPLEMENTED (task 1.3.4); identifier validation and uniqueness IMPLEMENTED and VERIFIED in `SystemSchedule` (task 1.3.5) |
 | [D-063](#d-063-simulation-state-ownership) | Simulation state ownership | Single writer of mutable simulation state | CONFIRMED | Not implemented |
-| [D-064](#d-064-dependency-wiring) | Dependency wiring | Explicit constructor injection without a DI framework | CONFIRMED | Applied in `TickExecutor` (task 1.3.6) and `TickPacer` (increment 1.3.7.2); no engine wiring yet |
+| [D-064](#d-064-dependency-wiring) | Dependency wiring | Explicit constructor injection without a DI framework | CONFIRMED | Applied in `TickExecutor` (task 1.3.6), `TickPacer` (increment 1.3.7.2) and `SimulationEngine` (increment 1.3.7.3) |
 | [D-065](#d-065-simulation-events) | Simulation events | Lightweight immutable events | CONFIRMED | Not implemented |
 | [D-066](#d-066-event-history) | Event history | Bounded in-memory history, provisional capacity 1,024 | CONFIRMED | Not implemented |
 | [D-067](#d-067-performance-metrics) | Performance metrics | Engine-level and per-system metrics that never influence the simulation | CONFIRMED | Not implemented |
@@ -92,8 +92,8 @@ All decisions are **CONFIRMED**.
 | [D-070](#d-070-application-shutdown) | Application shutdown | Graceful shutdown with a bounded wait, provisional 10 seconds | CONFIRMED | Not implemented |
 | [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Applied to the tests of tasks 1.3.2 to 1.3.6, including the synchronous tick tests, and of increments 1.3.7.1 and 1.3.7.2; concurrency tests pending |
 | [D-072](#d-072-testing-architecture-and-tooling) | Testing architecture and tooling | Suffix-named test levels, AssertJ, seeded property checks without a library, ArchUnit, a JaCoCo gate on every build, PIT in a profile | CONFIRMED | IMPLEMENTED and VERIFIED by CI; mutation testing has local results only |
-| [D-073](#d-073-test-source-layout) | Test source layout | One test source root per level plus a fixtures root, each with its own resources | CONFIRMED | IMPLEMENTED; CI verification pending |
-| [D-074](#d-074-typed-rejection-reasons) | Typed rejection reasons | One rejection-reason enum per enforcing class carries each message, and each reason creates its own typed exception | CONFIRMED | Not implemented |
+| [D-073](#d-073-test-source-layout) | Test source layout | One test source root per level plus a fixtures root, each with its own resources | CONFIRMED | IMPLEMENTED and VERIFIED by CI |
+| [D-074](#d-074-typed-rejection-reasons) | Typed rejection reasons | One rejection-reason enum per enforcing class carries each message, and each reason creates its own typed exception | CONFIRMED | IMPLEMENTED and VERIFIED by CI; mutation testing has a local result only |
 
 ## Decisions
 
@@ -782,7 +782,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** The lifecycle states, their transitions and the [lifecycle operation rules](../phase-1/systems/core-simulation-engine.md#lifecycle-operation-rules) are IMPLEMENTED in `src/main/java/com/theworld/simulation/engine/EngineStatus.java` and `EngineLifecycle.java` (task 1.3.3). VERIFIED by `EngineStatusTest`, `EngineLifecycleTest` and `EngineLifecyclePropertyTest` in CI run 51763233423. No engine uses them yet.
+**Implementation:** The lifecycle states, their transitions and the [lifecycle operation rules](../phase-1/systems/core-simulation-engine.md#lifecycle-operation-rules) are IMPLEMENTED in `src/main/java/com/theworld/simulation/engine/EngineStatus.java` and `EngineLifecycle.java` (task 1.3.3). VERIFIED by `EngineStatusTest`, `EngineLifecycleTest` and `EngineLifecyclePropertyTest` in CI run 51763233423. `src/main/java/com/theworld/simulation/engine/SimulationEngine.java` (increment 1.3.7.3) creates its own `EngineLifecycle` and reports its status, READY after construction (`SimulationEngineTest.startsReadyWithAValidConfiguration`, CI runs 51891274944 and 51896147830). The engine has no lifecycle operation yet, so no engine changes the state.
 
 ### D-033 Tick pacing
 
@@ -1652,7 +1652,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Applied in `src/main/java/com/theworld/simulation/engine/TickExecutor.java` (task 1.3.6), which receives its clock, lifecycle and schedule through its constructor, creates none of them, and rejects a missing one (`TickExecutorTest.rejectsAMissingDependency`, CI run 51793661598). `src/main/java/com/theworld/simulation/pacing/TickPacer.java` (increment 1.3.7.2) receives its `MonotonicTimeSource` through its constructor and rejects a missing one (`TickPacerTest.rejectsAMissingTimeSource`, CI run 51813301935). No DI framework is used. No engine wires its components together yet. Applies to every Milestone 1.3 task.
+**Implementation:** Applied in `src/main/java/com/theworld/simulation/engine/TickExecutor.java` (task 1.3.6), which receives its clock, lifecycle and schedule through its constructor, creates none of them, and rejects a missing one (`TickExecutorTest.rejectsAMissingDependency`, CI run 51793661598). `src/main/java/com/theworld/simulation/pacing/TickPacer.java` (increment 1.3.7.2) receives its `MonotonicTimeSource` through its constructor and rejects a missing one (`TickPacerTest.rejectsAMissingTimeSource`, CI run 51813301935). `src/main/java/com/theworld/simulation/engine/SimulationEngine.java` (increment 1.3.7.3) receives its `SimulationConfig` and `MonotonicTimeSource` through its constructor and creates its lifecycle, clock, schedule, tick executor and pacer, passing each its collaborators through their constructors. It does not check its arguments itself: `SimulationClock` rejects a missing configuration and `TickPacer` a missing time source (`SimulationEngineTest.rejectsAMissingConfiguration` and `rejectsAMissingTimeSource`, CI runs 51891274944 and 51896147830). No DI framework is used. Applies to every Milestone 1.3 task.
 
 ### D-065 Simulation events
 
@@ -1948,7 +1948,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** IMPLEMENTED in `pom.xml` and `src/test/`, and enforced by the four layout rules in `TestSuiteArchitectureTest`, each of which was seen failing against a deliberately misplaced file in a copy of the repository. Observed locally on 2026-12-26: `./mvnw -B verify` ran 545 Surefire and 18 Failsafe tests with no failures, the coverage gate was met, and each of the seven category profiles ran its own level, 563 tests in total. A local `./mvnw -B verify -Pmutation` run by the owner on 2026-12-26 killed 140 of 140 mutants, with none lacking coverage. CI verification is pending.
+**Implementation:** IMPLEMENTED in `pom.xml` and `src/test/`, and enforced by the four layout rules in `TestSuiteArchitectureTest`, each of which was seen failing against a deliberately misplaced file in a copy of the repository. Observed locally on 2026-12-26: `./mvnw -B verify` ran 545 Surefire and 18 Failsafe tests with no failures, the coverage gate was met, and each of the seven category profiles ran its own level, 563 tests in total. A local `./mvnw -B verify -Pmutation` run by the owner on 2026-12-26 killed 140 of 140 mutants, with none lacking coverage. VERIFIED in CI run 51885774995 on `b33eab9`, which ran 545 Surefire and 18 Failsafe tests with no failures. In that run, `TestSuiteArchitectureTest` passed 8 tests, including the four layout rules `theTestSourceTreeHasOnlyTheLevelRootsWithJavaAndResourcesFolders`, `everyTestClassLivesInTheRootOfItsSuffix`, `fixturesHoldNoTestClasses` and `noResourcePathIsInMoreThanOneRoot`. Its JaCoCo report shows 98.46% line coverage (256 of 260) and 100% branch coverage (115 of 115).
 
 ### D-074 Typed rejection reasons
 
@@ -2017,7 +2017,18 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** Whether command rejection results ([D-057](#d-057-command-rejection-results)) reuse `RejectionReason` is decided in task 1.3.8.
 
-**Implementation:** Not implemented. The plan is RED tests by Claude, then the production implementation by the owner.
+**Implementation:** IMPLEMENTED in `e6147b8`; the RED tests were written before the production code. It adds `src/main/java/com/theworld/validation/` with `RejectionKind`, `RejectionReason`, `RejectedArgumentException` and `RejectedStateException`; the ten reason enums, 39 reasons in all, beside their enforcing classes in `com.theworld.config`, `com.theworld.simulation.engine`, `com.theworld.simulation.pacing` and `com.theworld.simulation.time`; throw sites that use only `REASON.exception()` or `REASON.exception(detail)`; the `Rejections` fixture in `src/test/fixtures/java/com/theworld/testing/`; and `com.theworld.validation` among PIT's target classes in `pom.xml`. No message text changed. The rejections and their reasons are listed in the [engine specification](../phase-1/systems/core-simulation-engine.md#rejections).
+
+VERIFIED in CI run 51896147830 on the documentation-only commit `c8d08c6`, whose source tree is that of `e6147b8`. It ran 655 Surefire and 18 Failsafe tests with no failures, errors or skipped tests:
+
+- The exception types: `RejectionReasonTest`, 8 tests, checks that an argument reason creates a `RejectedArgumentException` and a state reason a `RejectedStateException`, that each exposes its reason, that the message is the reason's message with the detail appended, and that a null reason or detail is rejected.
+- The catalogue: one test class per enum, `<Enum>Test`, in the unit root. Each has `declaresExactlyTheCataloguedReasons` and a parameterized `hasItsKindAndMessage` that pins every reason's kind and message text, 49 tests in all: `ConfigLoaderRejectionTest` 3, `SimulationConfigRejectionTest` 3, `EngineLifecycleRejectionTest` 6, `SimulationContextRejectionTest` 7, `SystemScheduleRejectionTest` 7, `TickExecutorRejectionTest` 6, `TickPacerRejectionTest` 6, `SimulationCalendarRejectionTest` 2, `SimulationClockRejectionTest` 3 and `SimulationDateTimeRejectionTest` 6.
+- The migrated tests: 21 test classes assert each rejection's exact type and reason through `Rejections.assertRejected` or `assertRejection`. The user-facing configuration messages are still asserted exactly, in `ConfigLoaderIT` and `PackagedApplicationE2EIT`.
+- The architecture rules: `ArchitectureTest`, 15 tests, passed `configurationDependsOnlyOnConfigurationAndValidationTypes`, `simulationDependsOnlyOnSimulationConfigurationAndValidationTypes`, `validationDependsOnNoOtherApplicationPackage` and `onlyValidationConstructsIllegalArgumentAndIllegalStateExceptions`.
+- Coverage: the JaCoCo report in the run's `test-reports` artifact shows 99.00% line coverage (396 of 400) and 100% branch coverage (119 of 119). Every class in `com.theworld.validation` and every reason enum is fully covered; the 4 uncovered lines are in `Main`.
+- The seven category profiles, run locally on `c8d08c6` on 2026-12-26, ran 537, 56, 39, 23, 14, 1 and 3 tests, the same 673 tests as CI.
+
+Mutation testing, a local result only: a `./mvnw -B verify -Pmutation` run reported by the owner on 2026-12-26, on the working tree then committed as `e6147b8`, killed 168 of 168 mutants, with none lacking coverage. Four are in `com.theworld.validation` and 20 in the reason enums, two each. The report in `target/pit-reports/` predates the commit by five minutes, and its mutant line numbers match it. The mutation workflow has not run yet.
 
 ## Recording new decisions
 
