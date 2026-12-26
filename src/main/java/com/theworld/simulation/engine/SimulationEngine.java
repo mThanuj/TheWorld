@@ -19,10 +19,7 @@ public class SimulationEngine {
             SimulationConfig simulationConfig,
             MonotonicTimeSource monotonicTimeSource
     ) {
-        validateSimulationConfig(simulationConfig);
         this.simulationConfig = simulationConfig;
-
-        validateMonotonicTimeSource(monotonicTimeSource);
         this.monotonicTimeSource = monotonicTimeSource;
 
         this.engineLifecycle = new EngineLifecycle();
@@ -38,18 +35,6 @@ public class SimulationEngine {
 
     public void registerSystem(SimulationSystem system) {
         this.systemSchedule.register(system);
-    }
-
-    private static void validateSimulationConfig(SimulationConfig simulationConfig) {
-        if (simulationConfig == null) {
-            throw new IllegalArgumentException("Simulation config must not be null");
-        }
-    }
-
-    private static void validateMonotonicTimeSource(MonotonicTimeSource monotonicTimeSource) {
-        if (monotonicTimeSource == null) {
-            throw new IllegalArgumentException("Monotonic time source must not be null");
-        }
     }
 
 }

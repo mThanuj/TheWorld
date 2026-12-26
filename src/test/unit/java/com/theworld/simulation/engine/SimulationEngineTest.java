@@ -17,6 +17,9 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 class SimulationEngineTest {
 
+    private static final String MISSING_CONFIG = "Simulation config must not be null";
+    private static final String MISSING_TIME_SOURCE = "Monotonic time source must not be null";
+
     private static final SimulationConfig DEFAULT_CONFIG = new SimulationConfig(10, 1);
 
     static Stream<Arguments> validConfigurations() {
@@ -32,13 +35,15 @@ class SimulationEngineTest {
     @Test
     void rejectsAMissingConfiguration() {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationEngine(null, () -> 0L));
+                .isThrownBy(() -> new SimulationEngine(null, () -> 0L))
+                .withMessageStartingWith(MISSING_CONFIG);
     }
 
     @Test
     void rejectsAMissingTimeSource() {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationEngine(DEFAULT_CONFIG, null));
+                .isThrownBy(() -> new SimulationEngine(DEFAULT_CONFIG, null))
+                .withMessageStartingWith(MISSING_TIME_SOURCE);
     }
 
     @Test
@@ -47,7 +52,8 @@ class SimulationEngineTest {
         MonotonicTimeSource source = countingReads(reads);
 
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SimulationEngine(null, source));
+                .isThrownBy(() -> new SimulationEngine(null, source))
+                .withMessageStartingWith(MISSING_CONFIG);
 
         assertThat(reads).hasValue(0);
     }

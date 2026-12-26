@@ -7,7 +7,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
-import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SimulationClockTest {
@@ -46,7 +45,9 @@ class SimulationClockTest {
 
     @Test
     void rejectsNullConfiguration() {
-        assertThatNullPointerException().isThrownBy(() -> new SimulationClock(null));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new SimulationClock(null))
+                .withMessageStartingWith("Simulation config must not be null");
     }
 
     @Test

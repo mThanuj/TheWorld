@@ -2,8 +2,6 @@ package com.theworld.simulation.time;
 
 import com.theworld.config.SimulationConfig;
 
-import java.util.Objects;
-
 public class SimulationClock {
 
     private long completedTicks;
@@ -14,7 +12,8 @@ public class SimulationClock {
     }
 
     SimulationClock(SimulationConfig simulationConfig, long completedTicks) {
-        this.minutesPerTick = Objects.requireNonNull(simulationConfig, "simulationConfig").minutesPerTick();
+        validateSimulationConfig(simulationConfig);
+        this.minutesPerTick = simulationConfig.minutesPerTick();
 
         if (completedTicks < 0) {
             throw new IllegalArgumentException("completedTicks must not be negative but was " + completedTicks);
@@ -41,6 +40,12 @@ public class SimulationClock {
 
     public int minutesPerTick() {
         return this.minutesPerTick;
+    }
+
+    private static void validateSimulationConfig(SimulationConfig simulationConfig) {
+        if (simulationConfig == null) {
+            throw new IllegalArgumentException("Simulation config must not be null");
+        }
     }
 
 }
