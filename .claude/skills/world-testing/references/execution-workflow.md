@@ -7,13 +7,13 @@ The fifteen steps for any test-writing or implementation task. Each step names w
 | 1. Understand the behaviour | Restate the requested behaviour in one sentence. Note inputs, outputs, errors and state changes. | The request, the roadmap task |
 | 2. Read the specification | Find the requirement IDs, decisions and acceptance criteria that govern it. | `docs/phase-1/scope.md`, `docs/decisions/README.md`, `docs/phase-1/systems/` |
 | 3. Inspect the production code | Read the affected classes and their callers. Note validation rules, boundaries and exception messages. | `src/main/java/com/theworld/` |
-| 4. Inspect the existing tests | Find the tests and fixtures for those classes, and what they already cover. | The same package under `src/test/java/` |
+| 4. Inspect the existing tests | Find the tests and fixtures for those classes, and what they already cover. | The same package under `src/test/<level>/java/` and `src/test/fixtures/java/` |
 | 5. Assess the impact | List the directly changed classes and the indirectly affected ones, such as callers and the packaged jar. | `git diff`, callers |
 | 6. Classify the levels | Fill the impact matrix. | [change-impact-matrix.md](change-impact-matrix.md) |
 | 7. Enumerate the cases | Positive, negative, boundary (minimum, maximum, just inside, just outside, zero, overflow) and exceptional cases. | The validation rules from step 3 |
 | 8. Find invariants and transitions | Which INV items, state machines or round trips apply. | [simulation-testing.md](simulation-testing.md) |
 | 9. Design the minimum set | One test per behaviour. Tables for families of cases. Properties for "for all inputs" claims. | [test-standards.md](test-standards.md) |
-| 10. Implement | Follow the repository conventions. A bug fix starts with the failing test. | [test-standards.md](test-standards.md) |
+| 10. Implement | Follow the repository conventions. Create each test class in the source root of its suffix (`src/test/<level>/java`) and each new helper in `src/test/fixtures/java`, in the package of the code under test. A bug fix starts with the failing test. | [test-standards.md](test-standards.md) |
 | 11. Run targeted tests | Run the new or changed classes and see them pass. For a new test, also see it fail against a broken copy of the code, or before the fix. | Commands below |
 | 12. Run the mandatory suites | `./mvnw -B verify`. For configuration or simulation logic, also `-Pmutation`. | Commands below |
 | 13. Investigate failures | Find the root cause. Do not retry blindly, weaken assertions or skip tests. | Surefire or Failsafe reports |

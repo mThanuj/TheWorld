@@ -127,7 +127,7 @@ The configuration file is packaged inside the jar. To change it, edit `src/main/
 | [Testing strategy](docs/testing/testing-strategy.md) | Test levels, techniques, tooling, conventions, quality gates and commands |
 | [Architecture](docs/architecture.md) | Implemented and planned technical architecture and architectural constraints |
 | [Roadmap](docs/roadmap.md) | Milestones, current task and progress |
-| [Decision register](docs/decisions/README.md) | Confirmed decisions D-001 to D-072 |
+| [Decision register](docs/decisions/README.md) | Confirmed decisions D-001 to D-073 |
 | [Contributing](CONTRIBUTING.md) | Development workflow, standards and conventions |
 
 ## Repository structure
@@ -160,11 +160,15 @@ TheWorld/
 │   │   └── resources/
 │   │       ├── config/simulation.json  Default simulation configuration
 │   │       └── logback.xml           Runtime logging configuration
-│   └── test/
-│       ├── java/com/theworld/        Tests, in the packages they test
-│       │   ├── architecture/         ArchUnit rules
-│       │   └── testing/              Shared test infrastructure
-│       └── resources/                Test fixtures and test logging configuration
+│   └── test/                         One source root per test level (D-073), each with java/ and resources/
+│       ├── unit/                     *Test
+│       ├── component/                *ComponentTest
+│       ├── property/                 *PropertyTest
+│       ├── architecture/             *ArchitectureTest: ArchUnit rules
+│       ├── integration/              *IT, with the configuration test files
+│       ├── system/                   *SystemIT
+│       ├── e2e/                      *E2EIT, with the class-path overlays
+│       └── fixtures/                 Fakes, fixtures, PropertyCheck and test logging configuration
 ├── CLAUDE.md                         Mandatory rules for Claude Code sessions
 ├── CONTRIBUTING.md
 ├── README.md

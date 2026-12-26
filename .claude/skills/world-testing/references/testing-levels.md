@@ -6,15 +6,17 @@ How to choose the level for a test. The level table, with runners, profiles and 
 
 Answer these in order and stop at the first yes.
 
-| Question | Level | Suffix |
-|---|---|---|
-| Is it a structural rule about packages, dependencies or naming? | Architecture | `*ArchitectureTest` in `com.theworld.architecture` |
-| Is it a claim "for all inputs" or "for any sequence"? | Property | `*PropertyTest` |
-| Does it need the packaged jar, a separate JVM, the exit status or the real log file? | End-to-end | `*E2EIT` |
-| Does it go through `Main` or the whole application in-process? | System | `*SystemIT` |
-| Does it cross a real infrastructure boundary: class-path resources, Jackson, files, threads, clocks? | Integration | `*IT` |
-| Does it need several production classes of one concern working together? | Component | `*ComponentTest` |
-| Otherwise | Unit | `*Test` |
+| Question | Level | Suffix | Source root |
+|---|---|---|---|
+| Is it a structural rule about packages, dependencies or naming? | Architecture | `*ArchitectureTest` in `com.theworld.architecture` | `src/test/architecture/java` |
+| Is it a claim "for all inputs" or "for any sequence"? | Property | `*PropertyTest` | `src/test/property/java` |
+| Does it need the packaged jar, a separate JVM, the exit status or the real log file? | End-to-end | `*E2EIT` | `src/test/e2e/java` |
+| Does it go through `Main` or the whole application in-process? | System | `*SystemIT` | `src/test/system/java` |
+| Does it cross a real infrastructure boundary: class-path resources, Jackson, files, threads, clocks? | Integration | `*IT` | `src/test/integration/java` |
+| Does it need several production classes of one concern working together? | Component | `*ComponentTest` | `src/test/component/java` |
+| Otherwise | Unit | `*Test` | `src/test/unit/java` |
+
+The class goes in the package of the code it tests, under the root of its level. Helpers that are not tests go in `src/test/fixtures/java`, and resources in the `resources` folder of the level whose tests read them ([source roots](../../../../docs/testing/testing-strategy.md#source-roots)).
 
 Prefer the lowest level that can observe the behaviour. Add a higher level only for what the lower one cannot see.
 
@@ -34,5 +36,6 @@ Prefer the lowest level that can observe the behaviour. Add a higher level only 
 
 - Surefire runs `*Test` classes in the `test` phase. Failsafe runs `*IT` classes in `integration-test`, after the jar is built.
 - Both plugins fail when they discover no tests. A class with any other suffix fails `TestSuiteArchitectureTest`.
+- A test in the wrong root, a helper in a test root, a test in `fixtures`, an extra folder under `src/test` or a resource path used by two roots fails the layout rules in `TestSuiteArchitectureTest` (D-073).
 - Failsafe tests get the jar path in the system property `theworld.jar`.
 - Each category profile skips the coverage gate. Only plain `verify` and `-Pfull` check coverage.

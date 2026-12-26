@@ -10,7 +10,7 @@ paths:
 These apply whenever you read or change production code, tests or the build. The canonical rules are in [docs/testing/testing-strategy.md](../../docs/testing/testing-strategy.md); the procedure is the `world-testing` skill.
 
 - The class suffix decides the runner: `*Test`, `*ComponentTest`, `*PropertyTest` and `*ArchitectureTest` run on Surefire; `*IT`, `*SystemIT` and `*E2EIT` run on Failsafe after packaging. Any other name fails the build.
-- Tests mirror the production package. Test classes and methods are package-private and named after the behaviour.
+- Tests mirror the production package, in the source root of their level: `src/test/<level>/java`, where the level matches the suffix. Helpers that are not tests live in `src/test/fixtures/java`, and resources in the `resources` folder of the level that reads them (D-073). Test classes and methods are package-private and named after the behaviour.
 - AssertJ only. For exceptions, assert the type and, when several rules could reject the input, the rule statement with `withMessageStartingWith`. Full messages only for user-facing errors.
 - No comments in Java main or test code.
 - No `Thread.sleep`, no wall clock and no unseeded randomness in tests or simulation code. ArchUnit enforces the bans on sleeps and unseeded randomness in tests, and on the wall clock and unseeded randomness in simulation code. Advance simulated time explicitly.

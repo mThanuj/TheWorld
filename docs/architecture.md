@@ -73,7 +73,7 @@ Known gaps ([OQ-027](phase-1/scope.md#open-questions)): numeric strings such as 
 
 ### Logging
 
-SLF4J API 2.0.19 with Logback Classic 1.6.10. The application logs to the console and to `${LOG_DIR:-logs}/theworld.log`. The file rolls daily or at 10 MB, is gzipped, and is kept for 30 days up to 1 GB of archives. Log lines use a plain-text pattern. Structured logging ([FR-OBS-001](phase-1/scope.md#observability)) is not implemented yet. Tests use `src/test/resources/logback-test.xml` and log to the console only.
+SLF4J API 2.0.19 with Logback Classic 1.6.10. The application logs to the console and to `${LOG_DIR:-logs}/theworld.log`. The file rolls daily or at 10 MB, is gzipped, and is kept for 30 days up to 1 GB of archives. Log lines use a plain-text pattern. Structured logging ([FR-OBS-001](phase-1/scope.md#observability)) is not implemented yet. Tests use `src/test/fixtures/resources/logback-test.xml` and log to the console only.
 
 ### Simulation time, lifecycle and context
 

@@ -10,7 +10,7 @@ What the tests must prove is specified elsewhere:
 | State invariants INV-001 to INV-008 | [Phase 1 scope](../phase-1/scope.md#state-invariants) |
 | Phase 1 acceptance criteria | [Phase 1 scope](../phase-1/scope.md#acceptance-criteria) |
 | Engine-specific test coverage | [Core simulation engine](../phase-1/systems/core-simulation-engine.md#testing-strategy) |
-| Testing decisions | [D-030](../decisions/README.md#d-030-testing), [D-071](../decisions/README.md#d-071-engine-testing-approach), [D-072](../decisions/README.md#d-072-testing-architecture-and-tooling) |
+| Testing decisions | [D-030](../decisions/README.md#d-030-testing), [D-071](../decisions/README.md#d-071-engine-testing-approach), [D-072](../decisions/README.md#d-072-testing-architecture-and-tooling), [D-073](../decisions/README.md#d-073-test-source-layout) |
 | Contributor checklist | [CONTRIBUTING.md](../../CONTRIBUTING.md#testing-expectations) |
 | Tool versions | [README technology stack](../../README.md#technology-stack) |
 
@@ -50,7 +50,7 @@ Surefire runs in the `test` phase, before packaging. Failsafe runs in the `integ
 | Regression | IMPLEMENTED | A bug fix starts with a test that fails without the fix. The test is named after the behaviour, not the bug, for example `advanceThatWouldOverflowElapsedMinutesFailsWithoutChangingTheClock`. |
 | Architecture | IMPLEMENTED | ArchUnit rules called from Jupiter tests. See [Architecture rules](#architecture-rules). |
 | Mutation | IMPLEMENTED | PIT through the `mutation` profile and the weekly mutation workflow. See [Coverage and mutation](#coverage-and-mutation). |
-| Scenario | DEFERRED | Needs a world and humans (milestones 1.4 and 1.7). **PROPOSED:** in-process `*ComponentTest` classes that build a small seeded world from a fixture under `src/test/resources/scenarios/`, advance it a fixed number of ticks, and assert outcomes and the [state invariants](../phase-1/scope.md#state-invariants). |
+| Scenario | DEFERRED | Needs a world and humans (milestones 1.4 and 1.7). **PROPOSED:** in-process `*ComponentTest` classes that build a small seeded world from a fixture under `src/test/component/resources/scenarios/`, advance it a fixed number of ticks, and assert outcomes and the [state invariants](../phase-1/scope.md#state-invariants). |
 | Concurrency | DEFERRED | Needs the threaded engine (tasks 1.3.7 to 1.3.9). Tests are `*IT` classes that wait on observable conditions, such as latches and published snapshots, and never on fixed sleeps ([D-071](../decisions/README.md#d-071-engine-testing-approach)). |
 | Determinism and replay | DEFERRED | Task 1.3.14: run the same configuration, seed and applied commands twice and compare snapshots ([D-061](../decisions/README.md#d-061-determinism-scope)). |
 | Statistical | DEFERRED | Needs the seeded random source (task 1.3.12, [D-060](../decisions/README.md#d-060-random-source)). **PROPOSED:** fixed seeds, a stated sample size, and a tolerance derived from the expected distribution, with the false-failure probability recorded in the test name or the strategy. |
@@ -83,12 +83,32 @@ Versions are in the [README technology stack](../../README.md#technology-stack),
 
 ## Layout and naming
 
-- Tests live in the same package as the code they test, under `src/test/java`. Package-private production members are testable without widening their visibility.
+- Tests live in the same package as the code they test, in the source root of their level (see [Source roots](#source-roots)). Package-private production members are testable without widening their visibility.
 - Architecture tests live in `com.theworld.architecture`. Shared test infrastructure lives in `com.theworld.testing`.
-- Package-private helpers next to the tests are fixtures, not tests. They carry no suffix and declare no test methods. Examples: `SimulationClocks`, `EngineLifecycles`, `LifecycleOperation`.
+- Package-private helpers are fixtures, not tests. They live in `src/test/fixtures/java`, in the package of the code they serve, carry no suffix and declare no test methods. Examples: `SimulationClocks`, `EngineLifecycles`, `LifecycleOperation`.
 - Test classes and test methods are package-private.
 - Method names describe the behaviour in camel case, without a `test` prefix: `rejectsNegativeStartingTicks`, `tickRateDoesNotChangeTheSimulatedDateTime`.
 - Surefire includes only `**/*Test.java` and Failsafe only `**/*IT.java`. Names such as `IT*` or `*ITCase` are not run. `TestSuiteArchitectureTest.testClassesUseARunnerSuffix` fails the build if a class with test methods has any other name.
+
+### Source roots
+
+Each level has its own source root ([D-073](../decisions/README.md#d-073-test-source-layout)). Every root keeps the production packages, and Maven compiles them all into `target/test-classes`, so the suffix still decides the runner and the profile. The folder must agree with it.
+
+| Root | Java | Resources |
+|---|---|---|
+| `src/test/unit/` | `*Test` other than the three below | |
+| `src/test/component/` | `*ComponentTest` | |
+| `src/test/property/` | `*PropertyTest` | |
+| `src/test/architecture/` | `*ArchitectureTest` | |
+| `src/test/integration/` | `*IT` other than `*SystemIT` and `*E2EIT` | `config/*.json` for `ConfigLoaderIT` |
+| `src/test/system/` | `*SystemIT` | |
+| `src/test/e2e/` | `*E2EIT` | `e2e/<case>/config/simulation.json` class-path overlays |
+| `src/test/fixtures/` | Every class without a test suffix | `logback-test.xml` |
+
+- Each root holds `java/` and, when needed, `resources/`. Nothing else lives under `src/test`.
+- A test of a fixture is a test: `PropertyCheckTest` lives in `unit`.
+- A resource lives in the root of the level whose tests read it. A resource that several levels or the test runtime need lives in `fixtures`.
+- No resource path appears in two roots. All roots share one output folder, so a duplicate would silently replace the other copy.
 
 ## Implementation standards
 
@@ -138,8 +158,11 @@ Versions are in the [README technology stack](../../README.md#technology-stack),
 | `staticFieldsAreFinal` | No static mutable state |
 | `noClassWritesToStandardStreams`, `noClassUsesJavaUtilLogging`, `loggersArePrivateStaticFinalAndNamedLog` | The logging conventions in [CONTRIBUTING.md](../../CONTRIBUTING.md#java-coding-standards) |
 | `testClassesUseARunnerSuffix`, `propertyChecksLiveInPropertyTests`, `testsUseOnlySeededRandomness`, `testsDoNotSleep` | The test suite's own conventions |
+| `theTestSourceTreeHasOnlyTheLevelRootsWithJavaAndResourcesFolders`, `everyTestClassLivesInTheRootOfItsSuffix`, `fixturesHoldNoTestClasses`, `noResourcePathIsInMoreThanOneRoot` | The test source layout ([Source roots](#source-roots)). They read the source tree from the `theworld.basedir` property that Surefire sets. |
 
 ## Fixtures
+
+Java fixtures live in `src/test/fixtures/java`, in the package shown.
 
 | Fixture | Location | Use |
 |---|---|---|
@@ -152,9 +175,9 @@ Versions are in the [README technology stack](../../README.md#technology-stack),
 | `FaultySimulationClock` | `com.theworld.simulation.engine` | A hand-written `SimulationClock` subclass, not a mock. `failNextReadWith(failure)` makes the next read of the tick count, elapsed minutes or minutes per tick throw once, and a second constructor argument makes `minutesPerTick()` report a different value, so tests can produce failures while a tick prepares its context. It depends on `SimulationClock` staying non-final |
 | `ManualMonotonicTimeSource(initialNanos)`, `nanoTime()`, `advanceNanos(nanos)` | `com.theworld.simulation.pacing` | A `MonotonicTimeSource` whose reading changes only when a test advances it. The reading is an `AtomicLong`; advancing adds a non-negative number of nanoseconds with ordinary `long` wraparound, and a negative advance fails the test. It never reads real time |
 | `FaultyMonotonicTimeSource(initialNanos)`, `nanoTime()`, `advanceNanos(nanos)`, `failNextReadWith(failure)` | `com.theworld.simulation.pacing` | A deterministic `MonotonicTimeSource` test double built on `ManualMonotonicTimeSource`, not a mock. `failNextReadWith(failure)` makes the next read throw the given `RuntimeException` or `Error` once, without consuming a reading; arming a second failure before the first is thrown, or passing another kind of throwable, fails the test. It never reads real time |
-| Configuration files | `src/test/resources/config/<case>.json` | One file per case, named after it, for example `null-minutes-per-tick.json` |
-| End-to-end class-path overlays | `src/test/resources/e2e/<case>/config/simulation.json` | Placed before the jar on the class path to replace the bundled configuration |
-| Test logging | `src/test/resources/logback-test.xml` | Console only, so tests never write to `logs/` |
+| Configuration files | `src/test/integration/resources/config/<case>.json` | One file per case, named after it, for example `null-minutes-per-tick.json` |
+| End-to-end class-path overlays | `src/test/e2e/resources/e2e/<case>/config/simulation.json` | Placed before the jar on the class path to replace the bundled configuration |
+| Test logging | `src/test/fixtures/resources/logback-test.xml` | Console only, so tests never write to `logs/` |
 
 ## Change-impact assessment
 
@@ -207,25 +230,25 @@ Mutation testing stays out of `ci.yml` so pull-request feedback stays fast. Both
 
 ## Commands
 
-Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-class totals of CI run 51813301935 on `243d77d`, grouped by level.
+Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-class totals of a local `./mvnw -B verify` on 2026-12-26 with the source roots of D-073, grouped by level. CI verification is pending.
 
 | Command | Runs | Tests |
 |---|---|---|
-| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 541 + 18 |
-| `./mvnw -B test` | Surefire levels only, without packaging | 541 |
+| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 545 + 18 |
+| `./mvnw -B test` | Surefire levels only, without packaging | 545 |
 | `./mvnw -B test -Punit` | Unit tests | 465 |
 | `./mvnw -B test -Pcomponent` | Component tests | 23 |
 | `./mvnw -B test -Pproperty` | Property tests | 36 |
-| `./mvnw -B test -Parchitecture` | Architecture tests | 17 |
+| `./mvnw -B test -Parchitecture` | Architecture tests | 21 |
 | `./mvnw -B verify -Pintegration` | Integration tests, after packaging | 14 |
 | `./mvnw -B verify -Psystem` | System tests, after packaging | 1 |
 | `./mvnw -B verify -Pe2e` | End-to-end tests against the packaged jar | 3 |
 | `./mvnw -B verify -Pmutation` | PIT only. Maven must run on JDK 25. | Mutation report in `target/pit-reports/` |
-| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 541 + 18, then mutation |
+| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 545 + 18, then mutation |
 | `./mvnw -B test -Dtest=SimulationClockTest` | One Surefire class | |
 | `./mvnw -B test -Dtest=SimulationCalendarPropertyTest -Dtheworld.property.seed=42` | Property tests over another sample set | |
 
-The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 559 tests as `verify`.
+The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 563 tests as `verify`.
 
 ## Troubleshooting
 

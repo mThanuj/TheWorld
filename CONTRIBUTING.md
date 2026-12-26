@@ -85,11 +85,11 @@ The [testing strategy](docs/testing/testing-strategy.md) is canonical. It define
 - A bug fix starts with a test that reproduces the bug.
 - Name test classes by level. `*Test`, `*ComponentTest`, `*PropertyTest` and `*ArchitectureTest` run on Surefire; `*IT`, `*SystemIT` and `*E2EIT` run on Failsafe. Any other name fails the build.
 - Use AssertJ for every assertion. Make test classes and methods package-private, and name methods after the behaviour.
-- Keep fixtures under `src/test/resources`, one per scenario, named after the case. Example: `config/null-minutes-per-tick.json`.
+- Put each test class in the source root of its level, `src/test/<level>/java`, and every helper in `src/test/fixtures/java`, both in the package of the code under test ([source roots](docs/testing/testing-strategy.md#source-roots)). Keep resource fixtures in the `resources` folder of the level that reads them, one per scenario, named after the case. Example: `src/test/integration/resources/config/null-minutes-per-tick.json`.
 - Use parameterized tests for families of similar cases, and give every row a readable name (a leading `scenario` column, or a `name` pattern built from the arguments).
 - Assert the exception type. When more than one rule could reject the same input, also assert the stable rule statement at the start of the message. Assert a full message only when it is user-facing, such as a configuration error. Otherwise assert the exact resulting state. Do not assert only that something failed.
 - Keep tests deterministic: fixed seeds, manual tick advancement, no sleeps and no dependence on the wall clock.
-- Tests log to the console only (`src/test/resources/logback-test.xml`) and write files only to temporary directories.
+- Tests log to the console only (`src/test/fixtures/resources/logback-test.xml`) and write files only to temporary directories.
 
 ## Java coding standards
 

@@ -58,6 +58,34 @@
     </dependencies>
 
     <build>
+        <!-- One test source root per level plus fixtures (D-073); build-helper-maven-plugin adds the other Java roots. -->
+        <testSourceDirectory>src/test/unit/java</testSourceDirectory>
+        <testResources>
+            <testResource>
+                <directory>src/test/unit/resources</directory>
+            </testResource>
+            <testResource>
+                <directory>src/test/component/resources</directory>
+            </testResource>
+            <testResource>
+                <directory>src/test/property/resources</directory>
+            </testResource>
+            <testResource>
+                <directory>src/test/architecture/resources</directory>
+            </testResource>
+            <testResource>
+                <directory>src/test/integration/resources</directory>
+            </testResource>
+            <testResource>
+                <directory>src/test/system/resources</directory>
+            </testResource>
+            <testResource>
+                <directory>src/test/e2e/resources</directory>
+            </testResource>
+            <testResource>
+                <directory>src/test/fixtures/resources</directory>
+            </testResource>
+        </testResources>
         <!-- Pins plugins that run only via default lifecycle bindings, so no version comes from the Maven install. -->
         <pluginManagement>
             <plugins>
@@ -170,6 +198,32 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- Adds the test source roots other than src/test/unit/java (D-073). -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.6.2</version>
+                <executions>
+                    <execution>
+                        <id>add-test-source-roots</id>
+                        <phase>generate-test-sources</phase>
+                        <goals>
+                            <goal>add-test-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>src/test/component/java</source>
+                                <source>src/test/property/java</source>
+                                <source>src/test/architecture/java</source>
+                                <source>src/test/integration/java</source>
+                                <source>src/test/system/java</source>
+                                <source>src/test/e2e/java</source>
+                                <source>src/test/fixtures/java</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- Compiles for Java 25 (maven.compiler.release) on the JDK 25 toolchain selected above. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -183,7 +237,8 @@
                 </configuration>
             </plugin>
             <!-- Runs JUnit Platform tests named *Test (unit, component, property, architecture) on the JDK 25 toolchain.
-                 Explicit includes keep Surefire and Failsafe disjoint; an empty run fails instead of passing silently. -->
+                 Explicit includes keep Surefire and Failsafe disjoint; an empty run fails instead of passing silently.
+                 theworld.basedir lets TestSuiteArchitectureTest check the test source layout (D-073). -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
@@ -194,6 +249,9 @@
                         <include>**/*Test.java</include>
                     </includes>
                     <failIfNoTests>true</failIfNoTests>
+                    <systemPropertyVariables>
+                        <theworld.basedir>${project.basedir}</theworld.basedir>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
             <!-- Runs tests named *IT (integration, *SystemIT, *E2EIT) after packaging; failures fail the build in verify.

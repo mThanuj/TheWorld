@@ -10,6 +10,8 @@ Decisions D-032 to D-071 were approved by the owner on 2026-12-23, at the end of
 
 D-072 was approved by the owner on 2026-12-25 with the testing architecture plan. Its alternatives and reasons are the ones discussed in that plan.
 
+D-073 was approved by the owner on 2026-12-26 in the test layout design discussion. Its alternatives and reasons are the ones discussed there.
+
 ## Summary
 
 All decisions are **CONFIRMED**.
@@ -88,6 +90,7 @@ All decisions are **CONFIRMED**.
 | [D-070](#d-070-application-shutdown) | Application shutdown | Graceful shutdown with a bounded wait, provisional 10 seconds | CONFIRMED | Not implemented |
 | [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Applied to the tests of tasks 1.3.2 to 1.3.6, including the synchronous tick tests, and of increments 1.3.7.1 and 1.3.7.2; concurrency tests pending |
 | [D-072](#d-072-testing-architecture-and-tooling) | Testing architecture and tooling | Suffix-named test levels, AssertJ, seeded property checks without a library, ArchUnit, a JaCoCo gate on every build, PIT in a profile | CONFIRMED | IMPLEMENTED and VERIFIED by CI; mutation testing has local results only |
+| [D-073](#d-073-test-source-layout) | Test source layout | One test source root per level plus a fixtures root, each with its own resources | CONFIRMED | IMPLEMENTED; CI verification pending |
 
 ## Decisions
 
@@ -728,7 +731,7 @@ Event retention and metrics: narrowed by [D-066](#d-066-event-history) and [D-06
 
 Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-architecture-and-tooling).
 
-**Implementation:** Test infrastructure IMPLEMENTED: the levels, tools and gates of [D-072](#d-072-testing-architecture-and-tooling), with tests under `src/test/java/com/theworld/`. Comprehensive coverage is pending, because most of the systems to test do not exist yet.
+**Implementation:** Test infrastructure IMPLEMENTED: the levels, tools and gates of [D-072](#d-072-testing-architecture-and-tooling), with tests in the level source roots under `src/test/` ([D-073](#d-073-test-source-layout)). Comprehensive coverage is pending, because most of the systems to test do not exist yet.
 
 ### D-031 Development methodology
 
@@ -1889,7 +1892,60 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** Deferred tools and techniques, with what brings each in, are listed in the [testing strategy](../testing/testing-strategy.md#deferred-capabilities).
 
-**Implementation:** IMPLEMENTED in `pom.xml`, `src/test/java/com/theworld/`, `.github/workflows/ci.yml`, `.github/workflows/mutation.yml` and `.github/scripts/summarize_tests.py`. CI run 51763233423 succeeded on `8c6eb94`, which verifies the test levels, the coverage gate, the test summary and the report upload. Mutation testing has run only locally, with the results recorded in the [testing strategy](../testing/testing-strategy.md#coverage-and-mutation); the weekly mutation workflow has not run yet.
+**Implementation:** IMPLEMENTED in `pom.xml`, `src/test/`, `.github/workflows/ci.yml`, `.github/workflows/mutation.yml` and `.github/scripts/summarize_tests.py`. CI run 51763233423 succeeded on `8c6eb94`, which verifies the test levels, the coverage gate, the test summary and the report upload. Mutation testing has run only locally, with the results recorded in the [testing strategy](../testing/testing-strategy.md#coverage-and-mutation); the weekly mutation workflow has not run yet.
+
+### D-073 Test source layout
+
+**Status:** CONFIRMED
+
+**Recorded:** 2026-12-26
+
+**Context:** Every package folder under `src/test/java` mixed test classes of every level with fixtures and fakes; `simulation/engine/` held 11 test classes and 6 helpers. The owner found the test side cluttered and asked for a planned structure that separates the kinds of tests, and the helpers, physically. Tests and fixtures rely on package-private access, so they must keep the production packages.
+
+**Alternatives considered:**
+
+| Option | Summary | Why not selected |
+|---|---|---|
+| B — Three roots by role | `src/test/java` for every Surefire level, `src/integrationTest/java` for every Failsafe level, `src/testFixtures/java` for helpers | Unit, component and property tests would still share folders |
+| C — Grouped roots | Unit and component together, then property, architecture, the Failsafe levels and fixtures | The groupings are judgment calls that drift as levels are added |
+| Sub-packages per level | For example `com.theworld.simulation.engine.property` | Breaks the package-private access that tests and fixtures rely on, and would force wider production visibility |
+| One shared resources root | Keep `src/test/resources` for every level | The owner chose to split the resources per level as well |
+
+**Selected approach:**
+
+- Eight test source roots under `src/test`, named after the Maven profiles: `unit`, `component`, `property`, `architecture`, `integration`, `system`, `e2e` and `fixtures`. Each has a `java/` folder and, when needed, a `resources/` folder. Test classes keep the production packages.
+- A test class lives in the root of its suffix, matched most specific first: `FooComponentTest` belongs in `component`, not `unit`. Every class without a test suffix lives in `fixtures`, even when only one level uses it. A test of a fixture is a test, so `PropertyCheckTest` lives in `unit`.
+- A resource lives in the resources folder of the level whose tests read it. A resource that several levels or the test runtime need, such as `logback-test.xml`, lives in `fixtures`. No resource path appears in more than one root.
+- `src/test/java` and `src/test/resources` are removed. `pom.xml` sets `src/test/unit/java` as the test source directory, adds the other seven Java roots with `build-helper-maven-plugin`, and lists the resources folder of every root.
+- Four rules in `TestSuiteArchitectureTest` enforce the layout: `src/test` holds only the eight root folders, each holding only `java/` and `resources/`; every test file has its root's suffix; no fixture file ends in `Test` or `IT`; and no resource path appears in two roots.
+- The suffixes, runners and profiles of [D-072](#d-072-testing-architecture-and-tooling) are unchanged. The folder must agree with the suffix.
+
+**Rationale:** Recommendation accepted for the roots: the folder is the level, matching the profile names one to one; packages, runners and test code stay unchanged, because files are only moved; and the build enforces every rule. For resources, the owner chose to split them per level, against the recommendation to keep one shared root, without stating a reason.
+
+**Benefits:**
+
+- Each folder holds one kind of test class, or only helpers.
+- Package-private access, the runners and the profiles are unchanged, and no test code changes.
+- A misplaced file fails the build.
+
+**Trade-offs:**
+
+- Eight roots, and one more build plugin.
+- The tests of one class are spread across up to four roots, so seeing them together needs IDE navigation.
+- The resource split is organizational only. Every root is copied into the same `target/test-classes`, so any test can still load any resource.
+- Some roots are small: `system` and `e2e` hold one class each.
+
+**Consequences:**
+
+- The 40 Java files and 13 resource files under `src/test` move with unchanged contents.
+- `TestSuiteArchitectureTest` gains four rules that read the source tree, located through a `theworld.basedir` system property set by Surefire.
+- The testing strategy, CONTRIBUTING, the README source tree, the architecture document, the roadmap's key-file paths, `.claude/rules/testing.md` and the `world-testing` skill describe the new layout once it is implemented.
+
+**Affected requirements:** [NFR-TEST-001](../phase-1/scope.md#non-functional-requirements): what is tested does not change; the suite that satisfies it is organized by level. Builds on [D-072](#d-072-testing-architecture-and-tooling).
+
+**Future considerations:** None recorded.
+
+**Implementation:** IMPLEMENTED in `pom.xml` and `src/test/`, and enforced by the four layout rules in `TestSuiteArchitectureTest`, each of which was seen failing against a deliberately misplaced file in a copy of the repository. Observed locally on 2026-12-26: `./mvnw -B verify` ran 545 Surefire and 18 Failsafe tests with no failures, the coverage gate was met, and each of the seven category profiles ran its own level, 563 tests in total. A local `./mvnw -B verify -Pmutation` run by the owner on 2026-12-26 killed 140 of 140 mutants, with none lacking coverage. CI verification is pending.
 
 ## Recording new decisions
 

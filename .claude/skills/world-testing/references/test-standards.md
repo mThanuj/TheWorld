@@ -4,7 +4,8 @@ How tests in this repository are written. The rules are canonical in the [testin
 
 ## Checklist
 
-- [ ] The class is package-private and its name has the right suffix.
+- [ ] The class is package-private, its name has the right suffix, and it lives in the source root of that suffix (`src/test/<level>/java`), in the package of the code under test.
+- [ ] New helpers live in `src/test/fixtures/java`, and new resources in the `resources` folder of the level that reads them, at a path no other root uses.
 - [ ] Each method is package-private, tests one behaviour, and is named after it: `rejectsNegativeStartingTicks`, not `testClock2`.
 - [ ] Arrange, act and assert are separated by blank lines.
 - [ ] Every assertion is AssertJ. No JUnit `Assertions`, no Hamcrest.
@@ -71,7 +72,7 @@ void conversionRoundTripsToElapsedMinutes() {
 | A real-time reading that a test controls | `ManualMonotonicTimeSource(initialNanos)`, advanced with `advanceNanos(nanos)` |
 | A lifecycle in a given status | `EngineLifecycles.inStatus(status)` |
 | Lifecycle operations as data | `LifecycleOperation` |
-| A configuration file | `src/test/resources/config/<case>.json`, one per case |
-| Replacing the bundled configuration in an end-to-end test | `src/test/resources/e2e/<case>/config/simulation.json`, first on the class path |
+| A configuration file | `src/test/integration/resources/config/<case>.json`, one per case |
+| Replacing the bundled configuration in an end-to-end test | `src/test/e2e/resources/e2e/<case>/config/simulation.json`, first on the class path |
 
-A new fixture lives next to the tests that use it, is package-private, has no test methods, and asserts that its own setup succeeded.
+A new fixture lives in `src/test/fixtures/java`, in the package of the tests that use it, is package-private, has no test methods, and asserts that its own setup succeeded.
