@@ -9,7 +9,7 @@
 | Phase | 1 |
 | Milestone | 1.3 ([roadmap](../../roadmap.md#milestone-13-tasks), [implementation plan](../milestones/1.3-core-simulation-engine.md)) |
 | Approval status | The decisions are CONFIRMED (D-032 to D-071, 2026-12-23). The acceptance criteria, and every class, field and reason-code name that no decision names, are PROPOSED until owner review or their implementation task. |
-| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext`, the system abstraction `SimulationSystem`, the system schedule `SystemSchedule`, the synchronous tick executor `TickExecutor`, and the monotonic time source `MonotonicTimeSource` with its adapter `SystemMonotonicTimeSource` are IMPLEMENTED (tasks 1.3.2 to 1.3.6 and increment 1.3.7.1; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context) and [Synchronous tick execution](#synchronous-tick-execution)). The engine itself is not implemented: there is no tick loop, thread, pacing, command processing or snapshot, and no engine startup freezes the schedule. |
+| Implementation status | In progress. The tick counter, calendar, lifecycle state, `SimulationContext`, the system abstraction `SimulationSystem`, the system schedule `SystemSchedule`, the synchronous tick executor `TickExecutor`, the monotonic time source `MonotonicTimeSource` with its adapter `SystemMonotonicTimeSource`, and the fixed-rate pacing arithmetic `TickPacer` are IMPLEMENTED (tasks 1.3.2 to 1.3.6 and increments 1.3.7.1 and 1.3.7.2; see the [architecture](../../architecture.md#simulation-time-lifecycle-and-context), [Synchronous tick execution](#synchronous-tick-execution) and [Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic)). The engine itself is not implemented: there is no tick loop, thread, pacing wait, command processing or snapshot, nothing drives `TickPacer`, and no engine startup freezes the schedule. |
 
 ## Overview
 
@@ -150,7 +150,8 @@ flowchart TB
 | Event | A lightweight immutable record of something that happened in the simulation. | D-065 |
 | Event history | A bounded in-memory history of events. | D-066 |
 | Metrics | Engine-level and per-system performance measurements. | D-067 |
-| Monotonic time source | The real-time reading that pacing uses: nanoseconds from an arbitrary origin, compared only by subtraction. It is separate from simulated time and never feeds simulation decisions. IMPLEMENTED as the `MonotonicTimeSource` interface and the `SystemMonotonicTimeSource` adapter, which returns `System.nanoTime()`; nothing uses them yet. | D-033, D-067 |
+| Monotonic time source | The real-time reading that pacing uses: nanoseconds from an arbitrary origin, compared only by subtraction. It is separate from simulated time and never feeds simulation decisions. IMPLEMENTED as the `MonotonicTimeSource` interface and the `SystemMonotonicTimeSource` adapter, which returns `System.nanoTime()`. `TickPacer` reads a `MonotonicTimeSource`; no engine uses either yet. | D-033, D-067 |
+| Tick pacer | The fixed-rate pacing arithmetic: the period, each tick's deadline, the remaining wait and overrun detection, measured on a monotonic time source. It neither waits nor runs ticks. IMPLEMENTED as `TickPacer`; nothing drives it yet. See [Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic). | D-033, D-064 |
 
 ### System identifiers
 
@@ -220,7 +221,7 @@ The first tick executes at tick 0, which is Year 1, Month 1, Day 1, 00:00 (D-036
 
 ### Synchronous tick execution
 
-**IMPLEMENTED** in `TickExecutor` (task 1.3.6). It runs steps 2 and 3 of [Tick execution](#tick-execution) for one tick, on the calling thread and without the simulation thread. Command processing (step 1, task 1.3.8), snapshot publication (step 4, task 1.3.11) and pacing (step 5, task 1.3.7) are not implemented. `SystemSchedule` decides which systems run and in what order; `TickExecutor` only coordinates their execution.
+**IMPLEMENTED** in `TickExecutor` (task 1.3.6). It runs steps 2 and 3 of [Tick execution](#tick-execution) for one tick, on the calling thread and without the simulation thread. Command processing (step 1, task 1.3.8), snapshot publication (step 4, task 1.3.11) and pacing (step 5, task 1.3.7) are not implemented; the pacing arithmetic exists separately in `TickPacer` ([Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic)), and nothing connects it to `TickExecutor`. `SystemSchedule` decides which systems run and in what order; `TickExecutor` only coordinates their execution.
 
 `TickExecutor(SimulationClock, EngineLifecycle, SystemSchedule)` receives existing instances through its constructor (D-064) and creates none of its own. All three are required: a null one is rejected with `IllegalArgumentException`, whose message starts with `Simulation clock must not be null`, `Engine lifecycle must not be null` or `System schedule must not be null`. Constructing an executor does not advance time, execute a system, start the lifecycle or freeze the schedule.
 
@@ -255,12 +256,59 @@ A system succeeds when `execute` returns normally. An exception it throws is a t
 
 ### Running and pacing
 
-- At a speed of S ticks per second, the pacing period is 1/S seconds (FR-TIME-003, D-033).
+- At a speed of S ticks per second, the pacing period is 1/S seconds, in whole nanoseconds (FR-TIME-003, D-033; see [Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic)).
 - Pacing is fixed-rate. It never skips or merges ticks, never catches up, and accumulates no timing debt. Overruns are recorded in the metrics (D-033, D-067).
-- **PROPOSED** formalization of D-033, to settle in task 1.3.7: each deadline is one period after the previous one. When a tick ends after the next deadline (an overrun), the next tick starts at once and the schedule restarts from that tick's start, so no debt carries forward.
+- **CONFIRMED** formalization of D-033, approved by the owner on 2026-12-25 with increment 1.3.7.2: each tick's deadline is one period after that tick's actual start. After an overrun, or a late start, the schedule restarts from the actual start, so no debt carries forward. This replaces the earlier PROPOSED formalization, in which each deadline was one period after the previous deadline. The rules are in [Fixed-rate pacing arithmetic](#fixed-rate-pacing-arithmetic).
 - Pacing reads real time. Real-time measurements never feed simulation decisions (D-067, NFR-DET-002).
-- Real time comes from a `MonotonicTimeSource`, IMPLEMENTED in increment 1.3.7.1 ([architecture](../../architecture.md#simulation-time-lifecycle-and-context)). The pacing that reads it is not implemented.
+- Real time comes from a `MonotonicTimeSource`, IMPLEMENTED in increment 1.3.7.1 ([architecture](../../architecture.md#simulation-time-lifecycle-and-context)). `TickPacer` reads it (increment 1.3.7.2). The engine loop that waits for the deadline and drives `TickPacer` is not implemented.
 - A speed change alters the pacing period only. Minutes per tick stay constant for the engine instance (D-052).
+
+### Fixed-rate pacing arithmetic
+
+**IMPLEMENTED** in `TickPacer` in `com.theworld.simulation.pacing` (increment 1.3.7.2). Its tests passed in CI run 51813301935, and a local mutation run on 2026-12-26 killed all 23 of its mutants. The rules below are **CONFIRMED** by the owner (2026-12-25).
+
+`TickPacer` is the deterministic arithmetic behind step 5 of [Tick execution](#tick-execution), and nothing more. It does not own or advance simulated time. It does not execute systems, create threads, sleep, block, process commands, publish snapshots or change the lifecycle. Waiting for the deadline while staying responsive to commands and shutdown (D-048) belongs to the engine loop, which is not implemented.
+
+A `TickPacer` belongs to a single thread, the simulation thread once the engine exists. It is not thread-safe. Pacers that share one time source keep separate state.
+
+**Construction.** `TickPacer(int ticksPerSecond, MonotonicTimeSource monotonicTimeSource)` receives its time source through its constructor (D-064) and does not read it. The checks run in this order:
+
+| Check | Failure | Message starts with |
+|---|---|---|
+| `ticksPerSecond` is positive | `IllegalArgumentException` | `Ticks per second must be positive` |
+| The time source is not null | `IllegalArgumentException` | `Monotonic time source must not be null` |
+
+**Period.** `periodNanos()` returns `Math.max(1L, 1_000_000_000L / ticksPerSecond)`: the whole nanoseconds per tick, truncated, with a minimum of 1 ns. Every positive `int` speed is accepted. Every speed from 1,000,000,000 ticks per second up has the 1 ns period; that is a limit of the representation, not a guarantee that the engine can run that fast. A pacer's period never changes. Runtime speed changes are deferred to task 1.3.10 (D-052). The period is real time only: `TickPacer` has no access to minutes per tick, which stay separate (D-034).
+
+**States.**
+
+| State | `isTickInProgress()` | `remainingNanos()` |
+|---|---|---|
+| Initial: no tick has begun | `false` | 0, without reading the time source. No deadline exists. |
+| Active: a tick has begun and not ended | `true` | The time until the tick's deadline, or 0 once the deadline is reached |
+| Between ticks: the last tick has ended | `false` | The time until the ended tick's deadline, or 0 once the deadline is reached |
+
+**Operations.**
+
+- `beginTick()` is rejected with `IllegalStateException`, whose message starts with `Tick already in progress`, while a tick is in progress; it does not read the time source in that case. Otherwise it reads the time source once. After the first tick, it is rejected with `IllegalStateException` starting `Next tick is not due` while the previous tick's deadline is still ahead. A tick may begin exactly at the deadline or later, and the first tick may begin at once. It then sets the deadline to that reading plus the period, and the tick is in progress.
+- `endTick()` is rejected with `IllegalStateException` starting `No tick in progress` when no tick is in progress, without reading the time source. Otherwise it reads the time source once, ends the tick and keeps the tick's deadline. It returns `true` when the tick ended after its deadline, an overrun. A tick that ends exactly at its deadline is not an overrun.
+- `remainingNanos()` returns the time until the current deadline, never less than 0. It changes no state, and calling it before the first tick establishes no deadline.
+- `isTickInProgress()` reports whether a tick is in progress.
+- A rejected operation changes nothing: not the tick in progress, the deadline or the period.
+- A failure of the time source, whether a `RuntimeException` or an `Error`, propagates unchanged from `beginTick()`, `endTick()` or `remainingNanos()`, and leaves the pacer as it was, with no partial transition.
+- `TickPacer` does not handle engine failure. How the engine reacts to a failure while pacing is part of the engine integration, which is future work.
+
+**Fixed-rate rule.**
+
+- A tick's deadline is its actual start plus one period. Ticks that begin at their deadlines begin one period apart, whatever their execution times: the execution time comes out of the waiting budget, and after a timely tick ends, `remainingNanos()` is the unused part of the period.
+- After an overrun, the next tick may begin immediately, and its deadline is one period after its own actual start.
+- A tick that begins later than its predecessor's deadline, for any reason, is rebased the same way: its deadline is one period after its actual start. The late start does not change the previous tick's result, and is not itself an overrun.
+- No timing debt carries forward. There are no catch-up ticks, and no tick is skipped or merged.
+- For example, at a period of 500 ns, a tick that begins at 0 and ends at 700 overruns. The next tick may begin at 700, with a deadline of 1,200; if it ends at 800, 400 ns of waiting remain.
+- `endTick()` reports each overrun individually. Persistent overrun counts and metrics are deferred to task 1.3.12 (D-067).
+- These rules are arithmetic on the time source's readings. When the threaded engine actually begins each tick depends on operating-system scheduling: a late wake-up moves every later deadline by the delay. Scheduling behaviour is verified only once the engine thread exists.
+
+**Timestamps.** Readings are signed `long` nanoseconds from an arbitrary origin, and `TickPacer` treats them as opaque. A reading may be negative, and adding the period to it may wrap past `Long.MAX_VALUE`. `TickPacer` compares readings only by subtraction, so its results depend only on the differences between readings, as long as every interval it compares fits in a non-negative `long` (about 292 years). This wraparound concerns real-time readings, not simulated time: `SimulationClock` keeps its checked arithmetic and fails on overflow, while `TickPacer` uses ordinary `long` arithmetic.
 
 ### Pausing and stepping
 
@@ -437,8 +485,8 @@ Test levels, naming and conventions are defined in the [testing strategy](../../
 
 | Category | Engine coverage |
 |---|---|
-| Unit tests (`*Test`) | Calendar conversion, lifecycle transitions, schedule registration, synchronous tick execution without the simulation thread, command validation and processing order, snapshot immutability, random source reproducibility, event history bounds, and the CLI parser. |
-| Concurrency integration tests (`*IT`) | The threaded engine: pacing, coordination, shutdown and result-delivery isolation. Tests wait on observable conditions such as latches and published snapshots, never on fixed sleeps (D-071). **PROPOSED:** pacing tests use a controllable time source. The `ManualMonotonicTimeSource` test fixture provides one (increment 1.3.7.1). |
+| Unit tests (`*Test`) | Calendar conversion, lifecycle transitions, schedule registration, synchronous tick execution without the simulation thread, the pacing arithmetic against a controlled time source, command validation and processing order, snapshot immutability, random source reproducibility, event history bounds, and the CLI parser. |
+| Concurrency integration tests (`*IT`) | The threaded engine: pacing, coordination, shutdown and result-delivery isolation. Tests wait on observable conditions such as latches and published snapshots, never on fixed sleeps (D-071). **PROPOSED:** pacing tests use a controllable time source. The `ManualMonotonicTimeSource` test fixture provides one (increment 1.3.7.1); the pacing arithmetic tests of increment 1.3.7.2 use it and `FaultyMonotonicTimeSource`, without threads. |
 | Determinism tests | Repeated runs with the same configuration, seed and applied command sequence (AC-ENGINE-37, AC-ENGINE-38). |
 | State invariant tests | [INV-007](../scope.md#state-invariants) after every tick of the pause and step scenarios. |
 | CLI tests | The parser on its own, and the CLI driven through in-memory input and output streams. |

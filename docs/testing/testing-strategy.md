@@ -110,7 +110,7 @@ Versions are in the [README technology stack](../../README.md#technology-stack),
 | Test code uses no unseeded randomness | `TestSuiteArchitectureTest.testsUseOnlySeededRandomness`, with the same list except `SecureRandom` |
 | Tests never sleep | `TestSuiteArchitectureTest.testsDoNotSleep` |
 | Simulated time moves only when a test advances it | Convention: `SimulationClocks.advancedBy` and explicit `advance()` calls |
-| Real time moves only when a test advances it | Convention: pacing tests use `ManualMonotonicTimeSource`. `SystemMonotonicTimeSourceIT` is the only test that reads the real monotonic clock, approved by the owner on 2026-12-25: it brackets one adapter reading between two `System.nanoTime()` readings, and its result does not depend on how much time passes |
+| Real time moves only when a test advances it | Convention: pacing tests use `ManualMonotonicTimeSource`, or `FaultyMonotonicTimeSource`, which is built on it. `SystemMonotonicTimeSourceIT` is the only test that reads the real monotonic clock, approved by the owner on 2026-12-25: it brackets one adapter reading between two `System.nanoTime()` readings, and its result does not depend on how much time passes |
 | Out-of-process waits are bounded | `PackagedApplicationE2EIT` waits at most 30 seconds and force-destroys the process |
 | Tests write only to temporary directories | End-to-end tests set `-DLOG_DIR` to a JUnit `@TempDir`; in-process tests log to the console only (`logback-test.xml`) |
 
@@ -151,6 +151,7 @@ Versions are in the [README technology stack](../../README.md#technology-stack),
 | `TickExecutorFixture.running(…)`, `clockAt(…)`, `frozenScheduleOf(…)` | `com.theworld.simulation.engine` | A RUNNING lifecycle, a frozen schedule of the given systems, a clock advanced through its public API, and a `TickExecutor` over them; fails if setup does not reach the requested state |
 | `FaultySimulationClock` | `com.theworld.simulation.engine` | A hand-written `SimulationClock` subclass, not a mock. `failNextReadWith(failure)` makes the next read of the tick count, elapsed minutes or minutes per tick throw once, and a second constructor argument makes `minutesPerTick()` report a different value, so tests can produce failures while a tick prepares its context. It depends on `SimulationClock` staying non-final |
 | `ManualMonotonicTimeSource(initialNanos)`, `nanoTime()`, `advanceNanos(nanos)` | `com.theworld.simulation.pacing` | A `MonotonicTimeSource` whose reading changes only when a test advances it. The reading is an `AtomicLong`; advancing adds a non-negative number of nanoseconds with ordinary `long` wraparound, and a negative advance fails the test. It never reads real time |
+| `FaultyMonotonicTimeSource(initialNanos)`, `nanoTime()`, `advanceNanos(nanos)`, `failNextReadWith(failure)` | `com.theworld.simulation.pacing` | A deterministic `MonotonicTimeSource` test double built on `ManualMonotonicTimeSource`, not a mock. `failNextReadWith(failure)` makes the next read throw the given `RuntimeException` or `Error` once, without consuming a reading; arming a second failure before the first is thrown, or passing another kind of throwable, fails the test. It never reads real time |
 | Configuration files | `src/test/resources/config/<case>.json` | One file per case, named after it, for example `null-minutes-per-tick.json` |
 | End-to-end class-path overlays | `src/test/resources/e2e/<case>/config/simulation.json` | Placed before the jar on the class path to replace the bundled configuration |
 | Test logging | `src/test/resources/logback-test.xml` | Console only, so tests never write to `logs/` |
@@ -206,25 +207,25 @@ Mutation testing stays out of `ci.yml` so pull-request feedback stays fast. Both
 
 ## Commands
 
-Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-class totals of CI run 51798949957 on `619b44d`, grouped by level.
+Run from the repository root. On Windows, use `mvnw.cmd`. Counts are the per-class totals of CI run 51813301935 on `243d77d`, grouped by level.
 
 | Command | Runs | Tests |
 |---|---|---|
-| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 351 + 18 |
-| `./mvnw -B test` | Surefire levels only, without packaging | 351 |
-| `./mvnw -B test -Punit` | Unit tests | 286 |
+| `./mvnw -B verify` | Everything CI runs: enforcer, compilation, every Surefire and Failsafe level, packaging and the coverage gate | 541 + 18 |
+| `./mvnw -B test` | Surefire levels only, without packaging | 541 |
+| `./mvnw -B test -Punit` | Unit tests | 465 |
 | `./mvnw -B test -Pcomponent` | Component tests | 23 |
-| `./mvnw -B test -Pproperty` | Property tests | 25 |
+| `./mvnw -B test -Pproperty` | Property tests | 36 |
 | `./mvnw -B test -Parchitecture` | Architecture tests | 17 |
 | `./mvnw -B verify -Pintegration` | Integration tests, after packaging | 14 |
 | `./mvnw -B verify -Psystem` | System tests, after packaging | 1 |
 | `./mvnw -B verify -Pe2e` | End-to-end tests against the packaged jar | 3 |
 | `./mvnw -B verify -Pmutation` | PIT only. Maven must run on JDK 25. | Mutation report in `target/pit-reports/` |
-| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 351 + 18, then mutation |
+| `./mvnw -B verify -Pfull` | Everything in `verify`, then PIT. Maven must run on JDK 25. | 541 + 18, then mutation |
 | `./mvnw -B test -Dtest=SimulationClockTest` | One Surefire class | |
 | `./mvnw -B test -Dtest=SimulationCalendarPropertyTest -Dtheworld.property.seed=42` | Property tests over another sample set | |
 
-The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 369 tests as `verify`.
+The category profiles turn off the coverage gate, because a single category cannot reach the bundle-wide threshold. Each test class runs in exactly one category profile, and together the seven profiles run the same 559 tests as `verify`.
 
 ## Troubleshooting
 

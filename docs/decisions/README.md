@@ -48,7 +48,7 @@ All decisions are **CONFIRMED**.
 | [D-030](#d-030-testing) | Testing | Comprehensive automated testing | CONFIRMED | Test levels, tooling and gates IMPLEMENTED ([D-072](#d-072-testing-architecture-and-tooling)); coverage of systems not yet built is pending |
 | [D-031](#d-031-development-methodology) | Development methodology | Incremental simulation development | CONFIRMED | Process decision, applied through the [roadmap](../roadmap.md) |
 | [D-032](#d-032-engine-lifecycle) | Engine lifecycle | Single engine lifecycle; stopped and failed engines cannot restart | CONFIRMED | Lifecycle states and transitions IMPLEMENTED and VERIFIED (task 1.3.3); no engine uses them yet |
-| [D-033](#d-033-tick-pacing) | Tick pacing | Fixed-rate pacing without catch-up or timing debt; overruns recorded | CONFIRMED | Not implemented; the monotonic time source it will read is IMPLEMENTED (increment 1.3.7.1) |
+| [D-033](#d-033-tick-pacing) | Tick pacing | Fixed-rate pacing without catch-up or timing debt; overruns recorded | CONFIRMED | Pacing arithmetic IMPLEMENTED in `TickPacer` (increment 1.3.7.2) and VERIFIED by tests in CI; no engine applies it yet, and overrun metrics are not implemented |
 | [D-034](#d-034-tick-counter-and-calendar-separation) | Tick counter and calendar separation | Authoritative `long` tick counter with a separate calendar abstraction | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
 | [D-035](#d-035-simulation-calendar) | Simulation calendar | 24-hour days, 30-day months, 12-month years of 360 days, no leap years | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
 | [D-036](#d-036-calendar-epoch) | Calendar epoch | Year 1, Month 1, Day 1, 00:00 at tick zero | CONFIRMED | IMPLEMENTED and VERIFIED (task 1.3.2) |
@@ -79,14 +79,14 @@ All decisions are **CONFIRMED**.
 | [D-061](#d-061-determinism-scope) | Determinism scope | Same implementation, configuration, seed and applied commands | CONFIRMED | Not implemented |
 | [D-062](#d-062-system-identifiers) | System identifiers | Unique stable string identifiers | CONFIRMED | `id()` IMPLEMENTED (task 1.3.4); identifier validation and uniqueness IMPLEMENTED and VERIFIED in `SystemSchedule` (task 1.3.5) |
 | [D-063](#d-063-simulation-state-ownership) | Simulation state ownership | Single writer of mutable simulation state | CONFIRMED | Not implemented |
-| [D-064](#d-064-dependency-wiring) | Dependency wiring | Explicit constructor injection without a DI framework | CONFIRMED | Applied in `TickExecutor` (task 1.3.6); no engine wiring yet |
+| [D-064](#d-064-dependency-wiring) | Dependency wiring | Explicit constructor injection without a DI framework | CONFIRMED | Applied in `TickExecutor` (task 1.3.6) and `TickPacer` (increment 1.3.7.2); no engine wiring yet |
 | [D-065](#d-065-simulation-events) | Simulation events | Lightweight immutable events | CONFIRMED | Not implemented |
 | [D-066](#d-066-event-history) | Event history | Bounded in-memory history, provisional capacity 1,024 | CONFIRMED | Not implemented |
 | [D-067](#d-067-performance-metrics) | Performance metrics | Engine-level and per-system metrics that never influence the simulation | CONFIRMED | Not implemented |
 | [D-068](#d-068-cli-input-and-output) | CLI input and output | Standard Java input and output, no CLI framework | CONFIRMED | Not implemented |
 | [D-069](#d-069-cli-command-parsing) | CLI command parsing | Dedicated parser separate from engine command processing | CONFIRMED | Not implemented |
 | [D-070](#d-070-application-shutdown) | Application shutdown | Graceful shutdown with a bounded wait, provisional 10 seconds | CONFIRMED | Not implemented |
-| [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Applied to the tests of tasks 1.3.2 to 1.3.6, including the synchronous tick tests, and of increment 1.3.7.1; concurrency tests pending |
+| [D-071](#d-071-engine-testing-approach) | Engine testing approach | Deterministic unit tests and controlled concurrency integration tests | CONFIRMED | Applied to the tests of tasks 1.3.2 to 1.3.6, including the synchronous tick tests, and of increments 1.3.7.1 and 1.3.7.2; concurrency tests pending |
 | [D-072](#d-072-testing-architecture-and-tooling) | Testing architecture and tooling | Suffix-named test levels, AssertJ, seeded property checks without a library, ArchUnit, a JaCoCo gate on every build, PIT in a profile | CONFIRMED | IMPLEMENTED and VERIFIED by CI; mutation testing has local results only |
 
 ## Decisions
@@ -799,12 +799,18 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 - At S ticks per second, ticks are paced 1/S seconds apart.
 - After an overrun, the next tick starts late. No burst of catch-up ticks follows, and simulated time per tick is unchanged.
 - Each overrun is recorded in the engine metrics (D-067).
+- Settled by the owner on 2026-12-25 in increment 1.3.7.2. The full rules are in the [engine specification](../phase-1/systems/core-simulation-engine.md#fixed-rate-pacing-arithmetic).
+  - First tick: the first tick may begin immediately.
+  - Period: `Math.max(1L, 1_000_000_000L / ticksPerSecond)` nanoseconds, truncated, with a minimum of 1 ns. Every positive speed is accepted.
+  - Deadlines: each tick's deadline is one period after its actual start. After an overrun the next tick may begin immediately, and is paced from its own start. A late start rebases the same way and does not change the previous tick's result. This replaces the PROPOSED formalization in which each deadline was one period after the previous deadline.
+  - Exact deadline: a tick that ends exactly at its deadline is not an overrun; a tick that ends after it is.
+  - Reporting: each overrun is reported when its tick ends. Persistent counts and metrics stay with D-067.
 
 **Affected requirements:** [FR-TIME-003, FR-TIME-004](../phase-1/scope.md#simulation-time); resolves [OQ-028](../phase-1/scope.md#resolved-questions) together with D-032.
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented. The monotonic time source that pacing will read, `MonotonicTimeSource` with its adapter `SystemMonotonicTimeSource`, is IMPLEMENTED in `src/main/java/com/theworld/simulation/pacing/` (increment 1.3.7.1) and VERIFIED in CI run 51798949957. The fixed-rate pacing, the overrun handling and their tests are planned in task 1.3.7, starting with increment 1.3.7.2.
+**Implementation:** The pacing arithmetic is IMPLEMENTED in `src/main/java/com/theworld/simulation/pacing/TickPacer.java` (increment 1.3.7.2). It reads the monotonic time source `MonotonicTimeSource`, whose adapter `SystemMonotonicTimeSource` is IMPLEMENTED in the same package (increment 1.3.7.1) and VERIFIED in CI run 51798949957. `TickPacerTest` and `TickPacerPropertyTest` passed in CI run 51813301935, and a local mutation run on 2026-12-26 killed all 23 `TickPacer` mutants. Nothing drives `TickPacer` yet: the engine and its loop, which wait for the deadline on the simulation thread (task 1.3.7), and the overrun metrics (task 1.3.12) are not implemented, so the threaded pacing is not verified.
 
 ### D-034 Tick counter and calendar separation
 
@@ -1640,7 +1646,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Applied in `src/main/java/com/theworld/simulation/engine/TickExecutor.java` (task 1.3.6), which receives its clock, lifecycle and schedule through its constructor, creates none of them, and rejects a missing one (`TickExecutorTest.rejectsAMissingDependency`, CI run 51793661598). No DI framework is used. No engine wires its components together yet. Applies to every Milestone 1.3 task.
+**Implementation:** Applied in `src/main/java/com/theworld/simulation/engine/TickExecutor.java` (task 1.3.6), which receives its clock, lifecycle and schedule through its constructor, creates none of them, and rejects a missing one (`TickExecutorTest.rejectsAMissingDependency`, CI run 51793661598). `src/main/java/com/theworld/simulation/pacing/TickPacer.java` (increment 1.3.7.2) receives its `MonotonicTimeSource` through its constructor and rejects a missing one (`TickPacerTest.rejectsAMissingTimeSource`, CI run 51813301935). No DI framework is used. No engine wires its components together yet. Applies to every Milestone 1.3 task.
 
 ### D-065 Simulation events
 
@@ -1720,7 +1726,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Not implemented: no metrics exist yet (task 1.3.12). The architecture rules `simulatedTimeDoesNotDependOnRealTimePacing` and `simulationSystemsAndTheirContextDoNotDependOnRealTimePacing` already keep `com.theworld.simulation.time`, `SimulationSystem` implementations and `SimulationContext` from depending on the real-time package `com.theworld.simulation.pacing` (increment 1.3.7.1, CI run 51798949957). They check direct dependencies only, not every indirect data flow.
+**Implementation:** Not implemented: no metrics exist yet (task 1.3.12). `TickPacer.endTick()` reports whether each tick overran (increment 1.3.7.2), but nothing counts or records overruns. The architecture rules `simulatedTimeDoesNotDependOnRealTimePacing` and `simulationSystemsAndTheirContextDoNotDependOnRealTimePacing` already keep `com.theworld.simulation.time`, `SimulationSystem` implementations and `SimulationContext` from depending on the real-time package `com.theworld.simulation.pacing` (increment 1.3.7.1, CI run 51798949957). They check direct dependencies only, not every indirect data flow.
 
 ### D-068 CLI input and output
 
@@ -1827,7 +1833,7 @@ Test levels, tooling and quality gates: narrowed by [D-072](#d-072-testing-archi
 
 **Future considerations:** None recorded.
 
-**Implementation:** Applied so far to the tests of tasks 1.3.2 to 1.3.6 and increment 1.3.7.1, which are deterministic and use no threads. `TestSuiteArchitectureTest.testsDoNotSleep` rejects sleeps in tests. The `ManualMonotonicTimeSource` fixture lets pacing tests control real time; `SystemMonotonicTimeSourceIT` is the only test that reads the real monotonic clock, and its result does not depend on how much time passes (CI run 51798949957). The synchronous tick tests of task 1.3.6 (`TickExecutorTest`, `TickExecutorComponentTest`, `TickExecutorPropertyTest` and `TickExecutorClockOverflowComponentTest`) execute ticks without the simulation thread and passed in CI run 51793661598. Concurrency tests arrive with tasks 1.3.7 to 1.3.9, and determinism tests with task 1.3.14.
+**Implementation:** Applied so far to the tests of tasks 1.3.2 to 1.3.6 and increments 1.3.7.1 and 1.3.7.2, which are deterministic and use no threads. `TestSuiteArchitectureTest.testsDoNotSleep` rejects sleeps in tests. The `ManualMonotonicTimeSource` fixture lets pacing tests control real time; `SystemMonotonicTimeSourceIT` is the only test that reads the real monotonic clock, and its result does not depend on how much time passes (CI run 51798949957). The pacing arithmetic tests of increment 1.3.7.2, `TickPacerTest` and `TickPacerPropertyTest`, control real time with `ManualMonotonicTimeSource` and `FaultyMonotonicTimeSource`, and passed in CI run 51813301935. The synchronous tick tests of task 1.3.6 (`TickExecutorTest`, `TickExecutorComponentTest`, `TickExecutorPropertyTest` and `TickExecutorClockOverflowComponentTest`) execute ticks without the simulation thread and passed in CI run 51793661598. Concurrency tests arrive with tasks 1.3.7 to 1.3.9, and determinism tests with task 1.3.14.
 
 ### D-072 Testing architecture and tooling
 
